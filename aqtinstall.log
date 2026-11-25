@@ -1,0 +1,36 @@
+2026-11-21 13:53:45,128 - aqt.metadata - DEBUG - metadata 17416 Connection to 'https://download.qt.io' failed. Retrying with fallback 'https://mirrors.aliyun.com/qt/'.
+2026-11-21 13:54:04,689 - aqt.main - ERROR - installer 17416 Failure to connect to https://mirrors.aliyun.com/qt/online/qtsdkrepository/windows_x86/desktop/: SSLError
+==============================Suggested follow-up:==============================
+* Please use 'aqt list-qt windows desktop' to check that versions of qt exist within the spec '6.8'.
+2026-11-21 14:01:05,183 - aqt.metadata - DEBUG - metadata 22672 Connection to 'https://download.qt.io' failed. Retrying with fallback 'https://ftp.jaist.ac.jp/pub/qtproject/'.
+2026-11-21 14:01:24,410 - aqt.main - ERROR - installer 22672 Failure to connect to https://ftp.jaist.ac.jp/pub/qtproject/online/qtsdkrepository/windows_x86/desktop/: SSLError
+2026-11-21 14:02:17,239 - aqt.main - INFO - installer 22392 aqtinstall(aqt) v3.3.0 on Python 3.13.2 [CPython MSC v.1942 64 bit (AMD64)]
+2026-11-21 14:02:17,239 - aqt.helper - DEBUG - helper 22392 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml.sha256
+2026-11-21 14:02:37,748 - aqt.helper - DEBUG - helper 22392 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml.sha256
+2026-11-21 14:02:58,147 - aqt.helper - DEBUG - helper 22392 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml.sha256
+2026-11-21 14:03:18,563 - aqt.helper - DEBUG - helper 22392 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml.sha256
+2026-11-21 14:03:38,790 - aqt.helper - DEBUG - helper 22392 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml.sha256
+2026-11-21 14:03:58,877 - aqt.archives - WARNING - archives 22392 Failed to download checksum for the file 'online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml'. This may happen on unofficial mirrors.
+2026-11-21 14:04:18,513 - aqt.helper - WARNING - helper 22392 Connection to 'https://qt.io' failed. Retrying with fallback 'https://ftp.yz.yamagata-u.ac.jp/pub/qtproject/'.
+2026-11-21 14:04:18,514 - aqt.helper - DEBUG - helper 22392 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml.sha256
+2026-11-21 14:04:38,477 - aqt.helper - DEBUG - helper 22392 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml.sha256
+2026-11-21 14:04:58,699 - aqt.helper - DEBUG - helper 22392 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml.sha256
+2026-11-21 14:05:19,359 - aqt.helper - DEBUG - helper 22392 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml.sha256
+2026-11-21 14:05:39,819 - aqt.helper - DEBUG - helper 22392 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml.sha256
+2026-11-21 14:06:00,505 - aqt.archives - WARNING - archives 22392 Failed to download checksum for the file 'online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml'. This may happen on unofficial mirrors.
+2026-11-21 14:06:20,003 - aqt.main - ERROR - installer 22392 Failure to connect to https://ftp.yz.yamagata-u.ac.jp/pub/qtproject/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml: SSLError
+2026-11-21 14:07:47,582 - aqt.main - INFO - installer 20608 aqtinstall(aqt) v3.3.0 on Python 3.13.2 [CPython MSC v.1942 64 bit (AMD64)]
+2026-11-21 14:07:47,583 - aqt.helper - DEBUG - helper 20608 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml.sha256
+2026-11-21 14:08:08,238 - aqt.helper - DEBUG - helper 20608 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml.sha256
+2026-11-21 14:08:28,815 - aqt.helper - DEBUG - helper 20608 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml.sha256
+2026-11-21 14:08:49,291 - aqt.helper - DEBUG - helper 20608 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml.sha256
+2026-11-21 14:09:09,470 - aqt.helper - DEBUG - helper 20608 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml.sha256
+2026-11-21 14:09:30,094 - aqt.archives - WARNING - archives 20608 Failed to download checksum for the file 'online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml'. This may happen on unofficial mirrors.
+2026-11-21 14:09:50,477 - aqt.helper - WARNING - helper 20608 Connection to 'https://download.qt.io' failed. Retrying with fallback 'https://master.qt.io/'.
+2026-11-21 14:09:50,478 - aqt.helper - DEBUG - helper 20608 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml.sha256
+2026-11-21 14:10:11,048 - aqt.helper - DEBUG - helper 20608 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml.sha256
+2026-11-21 14:10:31,810 - aqt.helper - DEBUG - helper 20608 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml.sha256
+2026-11-21 14:10:52,190 - aqt.helper - DEBUG - helper 20608 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml.sha256
+2026-11-21 14:11:12,780 - aqt.helper - DEBUG - helper 20608 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml.sha256
+2026-11-21 14:11:33,179 - aqt.archives - WARNING - archives 20608 Failed to download checksum for the file 'online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml'. This may happen on unofficial mirrors.
+2026-11-21 14:11:53,961 - aqt.main - ERROR - installer 20608 Failure to connect to https://master.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml: SSLError

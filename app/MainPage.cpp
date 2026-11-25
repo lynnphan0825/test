@@ -1,0 +1,149 @@
+#include "MainPage.h"
+
+#include <QVBoxLayout>
+#include <QHBoxLayout>
+#include <QStyle>
+
+#include "FrameThread.h"
+#include "LanguageManager.h"
+
+MainPage::MainPage(QWidget* parent)
+    : QFrame(parent) {
+    setObjectName("pageFrame");
+
+    auto* layout = new QVBoxLayout(this);
+    layout->setSpacing(0);
+    layout->setContentsMargins(0, 0, 0, 0);
+
+    view_ = new FrameView(this);
+    layout->addWidget(view_, 1);
+
+    resultBanner_ = new QFrame(this);
+    resultBanner_->setObjectName("resultBanner");
+    resultBanner_->setFixedHeight(110);
+
+    auto* bannerLayout = new QHBoxLayout(resultBanner_);
+    bannerLayout->setContentsMargins(24, 16, 24, 16);
+    bannerLayout->setSpacing(24);
+
+    auto* countLayout = new QVBoxLayout();
+    countLayout->setSpacing(4);
+    okCountLabel_ = new QLabel("0", this);
+    okCountLabel_->setObjectName("countLabel");
+    okCountLabel_->setStyleSheet("color: #2E7D32;");
+    ngCountLabel_ = new QLabel("0", this);
+    ngCountLabel_->setObjectName("countLabel");
+    ngCountLabel_->setStyleSheet("color: #C62828;");
+    countLayout->addWidget(okCountLabel_);
+    countLayout->addWidget(ngCountLabel_);
+    bannerLayout->addLayout(countLayout);
+
+    resultStateLabel_ = new QLabel("IDLE", this);
+    resultStateLabel_->setObjectName("resultState");
+    bannerLayout->addWidget(resultStateLabel_, 1);
+
+    layout->addWidget(resultBanner_);
+
+    auto* buttonLayout = new QHBoxLayout();
+    buttonLayout->setSpacing(16);
+    buttonLayout->setContentsMargins(24, 16, 24, 16);
+
+    startButton_ = new QPushButton(this);
+    startButton_->setObjectName("startButton");
+    stopButton_ = new QPushButton(this);
+    stopButton_->setObjectName("stopButton");
+    triggerButton_ = new QPushButton(this);
+    triggerButton_->setObjectName("triggerButton");
+
+    buttonLayout->addWidget(startButton_);
+    buttonLayout->addWidget(stopButton_);
+    buttonLayout->addWidget(triggerButton_);
+    buttonLayout->addStretch();
+
+    layout->addLayout(buttonLayout);
+
+    connect(startButton_, &QPushButton::clicked, this, &MainPage::startRequested);
+    connect(stopButton_, &QPushButton::clicked, this, &MainPage::stopRequested);
+    connect(triggerButton_, &QPushButton::clicked, this, &MainPage::triggerRequested);
+
+    retranslate();
+    setResultState(ResultState::Idle);
+}
+
+MainPage::~MainPage() = default;
+
+void MainPage::setFrameThread(FrameThread* thread) { thread_ = thread; }
+
+void MainPage::setResultState(ResultState state) {
+    currentState_ = state;
+    updateResultBanner();
+}
+
+void MainPage::setOkCount(int count) {
+    okCount_ = count;
+    okCountLabel_->setText(QString::number(count));
+}
+
+void MainPage::setNgCount(int count) {
+    ngCount_ = count;
+    ngCountLabel_->setText(QString::number(count));
+}
+
+void MainPage::setPreviewImage(const QImage& image) {
+    view_->setImage(image);
+}
+
+void MainPage::retranslate() {
+    auto& lm = LanguageManager::instance();
+    startButton_->setText(lm.text("action.start"));
+    stopButton_->setText(lm.text("action.stop"));
+    triggerButton_->setText(lm.text("action.trigger"));
+    updateResultBanner();
+}
+
+void MainPage::updateResultBanner() {
+    auto& lm = LanguageManager::instance();
+    resultStateLabel_->setText(lm.text(resultStateKey(currentState_)));
+    resultStateLabel_->setStyleSheet("color: " + resultStateColor(currentState_) + ";");
+
+    const QString stateName = resultStateKey(currentState_).replace("result.", "");
+    resultBanner_->setProperty("state", stateName);
+    resultBanner_->style()->unpolish(resultBanner_);
+    resultBanner_->style()->polish(resultBanner_);
+}
+
+QString MainPage::resultStateKey(ResultState state) const {
+    switch (state) {
+    case ResultState::Idle:
+        return "result.idle";
+    case ResultState::Ready:
+        return "result.ready";
+    case ResultState::Capturing:
+        return "result.capturing";
+    case ResultState::Processing:
+        return "result.processing";
+    case ResultState::Pass:
+        return "result.pass";
+    case ResultState::Fail:
+        return "result.fail";
+    }
+    return "result.idle";
+}
+
+QString MainPage::resultStateColor(ResultState state) const {
+    switch (state) {
+    case ResultState::Idle:
+        return "#616161";
+    case ResultState::Ready:
+        return "#2E7D32";
+    case ResultState::Capturing:
+        return "#F9A825";
+    case ResultState::Processing:
+        return "#F9A825";
+    case ResultState::Pass:
+        return "#2E7D32";
+    case ResultState::Fail:
+        return "#C62828";
+    }
+    return "#616161";
+}

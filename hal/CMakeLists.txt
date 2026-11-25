@@ -1,0 +1,29 @@
+# Hardware abstraction layer.
+#
+# This is the ONLY place vendor SDKs are allowed to appear. Nothing above this
+# directory may include MvCameraControl.h or APS_* headers.
+
+if(AOI_WITH_HIKROBOT)
+  if(NOT DEFINED AOI_MVS_ROOT OR AOI_MVS_ROOT STREQUAL "")
+    set(AOI_MVS_ROOT "$ENV{MVS_ROOT}")
+  endif()
+
+  if(NOT AOI_MVS_ROOT)
+    message(FATAL_ERROR
+      "AOI_WITH_HIKROBOT=ON requires the MVS SDK root.\n"
+      "Configure with: -DAOI_MVS_ROOT=\"C:/Program Files (x86)/MVS\"\n"
+      "Verify the Includes and Libraries/win64 paths exist on the AOI PC.")
+  endif()
+
+  add_library(aoi_hal STATIC src/HikCamera.cpp)
+  target_link_libraries(aoi_hal PUBLIC aoi_core)
+
+  target_include_directories(aoi_hal PUBLIC include)
+  target_include_directories(aoi_hal PRIVATE "${AOI_MVS_ROOT}/Development/Includes")
+  target_link_directories(aoi_hal PRIVATE "${AOI_MVS_ROOT}/Development/Libraries/win64")
+  target_link_libraries(aoi_hal PRIVATE MvCameraControl)
+
+  target_compile_definitions(aoi_hal PUBLIC AOI_WITH_HIKROBOT=1)
+else()
+  message(STATUS "AOI_WITH_HIKROBOT=OFF: HikCamera is not compiled. Enable it on the AOI PC.")
+endif()

@@ -1,0 +1,28 @@
+{
+  "version": "0.2.1",
+  "configurations": [
+    {
+      "name": "aoi_app (MSVC)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${command:cmake.launchTargetPath}",
+      "args": [ "${workspaceFolder}/data/samples" ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "stopAtEntry": false,
+      "environment": [
+        { "name": "PATH", "value": "C:\\Qt\\6.8.3\\msvc2022_64\\bin;${env:PATH}" }
+      ]
+    },
+    {
+      "name": "aoi_tests (MSVC)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/out/build/x64-Release/tests/aoi_tests.exe",
+      "args": [ "${workspaceFolder}/data/samples" ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "stopAtEntry": false
+    }
+  ]
+}

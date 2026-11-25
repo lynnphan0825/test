@@ -1,0 +1,68 @@
+option(AOI_BUILD_APP "Build the Qt frontend" ON)
+
+set(CMAKE_AUTOMOC ON)
+
+if(NOT CMAKE_PREFIX_PATH)
+  file(GLOB _qt_versions "C:/Qt/6.*")
+  list(SORT _qt_versions)
+  list(REVERSE _qt_versions)
+  foreach(_v IN LISTS _qt_versions)
+    if(EXISTS "${_v}/msvc2022_64/lib/cmake/Qt6/Qt6Config.cmake")
+      set(CMAKE_PREFIX_PATH "${_v}/msvc2022_64")
+      break()
+    endif()
+  endforeach()
+endif()
+
+find_package(Qt6 REQUIRED COMPONENTS Widgets)
+message(STATUS "Qt6 found at: ${Qt6_DIR}")
+
+qt_add_executable(aoi_app
+  main.cpp
+  MainWindow.cpp
+  FrameView.cpp
+  FrameThread.cpp
+  LanguageManager.cpp
+  InfoPanel.cpp
+  MainPage.cpp
+  CameraPage.cpp
+  RecipePage.cpp
+  DiagnosticsPage.cpp
+  SettingsPage.cpp
+)
+
+target_link_libraries(aoi_app PRIVATE aoi_core Qt6::Widgets)
+
+if(TARGET aoi_hal)
+  target_link_libraries(aoi_app PRIVATE aoi_hal)
+endif()
+
+target_compile_definitions(aoi_app PRIVATE
+  AOI_I18N_DIR="${CMAKE_CURRENT_SOURCE_DIR}/i18n"
+)
+
+if(WIN32)
+  get_target_property(_qmake_location Qt6::qmake IMPORTED_LOCATION)
+  get_filename_component(_qt_bin_dir "${_qmake_location}" DIRECTORY)
+
+  add_custom_command(TARGET aoi_app POST_BUILD
+    COMMAND "${_qt_bin_dir}/windeployqt.exe"
+    ARGS --no-translations "$<TARGET_FILE:aoi_app>"
+    COMMENT "Deploying Qt runtime beside aoi_app.exe"
+    VERBATIM)
+endif()
+
+# Runs before every aoi_app build, so editing theme.qss or an i18n file takes
+# effect without touching any source file. POST_BUILD alone was not enough:
+# asset-only changes leave the target up to date, so the copy never ran.
+add_custom_target(aoi_assets
+  COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:aoi_app>/i18n"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
+          "${CMAKE_CURRENT_SOURCE_DIR}/theme.qss"
+          "$<TARGET_FILE_DIR:aoi_app>/theme.qss"
+  COMMAND ${CMAKE_COMMAND} -E copy_directory
+          "${CMAKE_CURRENT_SOURCE_DIR}/i18n"
+          "$<TARGET_FILE_DIR:aoi_app>/i18n"
+  COMMENT "Syncing theme.qss and i18n to the output directory"
+  VERBATIM)
+add_dependencies(aoi_app aoi_assets)

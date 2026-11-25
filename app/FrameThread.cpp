@@ -1,0 +1,77 @@
+#include "FrameThread.h"
+
+#include <memory>
+
+#include "aoi/FileCamera.h"
+
+#if defined(AOI_WITH_HIKROBOT)
+#include "aoi/hal/HikCamera.h"
+#endif
+
+namespace {
+
+QImage toQImage(const aoi::Frame& frame) {
+    if (frame.empty()) {
+        return {};
+    }
+
+    const int stride = static_cast<int>(frame.stride);
+    switch (frame.format) {
+    case aoi::PixelFormat::Bgr8:
+        return QImage(frame.data.data(), frame.width, frame.height, stride, QImage::Format_BGR888).copy();
+    case aoi::PixelFormat::Mono8:
+        return QImage(frame.data.data(), frame.width, frame.height, stride, QImage::Format_Grayscale8).copy();
+    default:
+        return {};
+    }
+}
+
+std::unique_ptr<aoi::ICamera> makeCamera(const aoi::CameraConfig& cfg) {
+    if (cfg.source == "gigE") {
+#if defined(AOI_WITH_HIKROBOT)
+        return std::make_unique<aoi::HikCamera>();
+#else
+        return nullptr;
+#endif
+    }
+    return std::make_unique<aoi::FileCamera>();
+}
+
+} // namespace
+
+FrameThread::FrameThread(aoi::CameraConfig cfg, QObject* parent)
+    : QThread(parent), cfg_(std::move(cfg)) {}
+
+FrameThread::~FrameThread() {
+    requestStop();
+    wait();
+}
+
+void FrameThread::requestStop() { stop_.store(true); }
+
+void FrameThread::run() {
+    const auto camera = makeCamera(cfg_);
+    if (!camera) {
+        emit failed(QStringLiteral("camera source '%1' not available in this build")
+                        .arg(QString::fromStdString(cfg_.source)));
+        return;
+    }
+
+    if (!camera->open(cfg_)) {
+        emit failed(QStringLiteral("%1: failed to open").arg(QString::fromLatin1(camera->name())));
+        return;
+    }
+
+    aoi::Frame frame;
+    while (!stop_.load()) {
+        if (!camera->grab(frame, 500)) {
+            continue;
+        }
+        const QImage image = toQImage(frame);
+        if (!image.isNull()) {
+            emit frameReady(image, static_cast<quint64>(frame.frameId));
+        };
+    }
+
+    camera->close();
+}

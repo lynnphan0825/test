@@ -1,0 +1,310 @@
+﻿/* ==========================================================================
+   LIGHT INDUSTRIAL THEME FOR AOI OPERATOR STATION
+   ========================================================================== */
+
+/* --- 1. SHARED BASE STYLES (Grouped to reduce repetition) --- */
+
+/* Main background */
+QMainWindow, QWidget, QStackedWidget, QFrame#pageFrame {
+    background-color: #EAECF0;
+    color: #1A1D20;
+    font-family: "Segoe UI";
+    font-size: 13px;
+}
+
+/* Elevated surfaces: toolbars, panels, inputs, tooltips */
+QToolBar, QStatusBar, QFrame#infoPanel, QComboBox, QComboBox QAbstractItemView, QPlainTextEdit, QToolTip {
+    background-color: #EEEEEE;
+    color: #1A1D20;
+}
+
+/* Muted and secondary text labels */
+QLabel#mutedLabel, QLabel#sectionLabel, QStatusBar {
+    color: #5F6368;
+}
+
+/* Monospace font for numeric metrics and logs */
+QLabel#valueLabel, QLabel#disabledValueLabel, QLabel#countLabel, QPlainTextEdit {
+    font-family: "Consolas";
+}
+
+/* --- 2. TOOLBAR & NAVIGATION --- */
+
+QToolBar {
+    border-bottom: 2px solid #000;
+    spacing: 8px;
+    padding: 4px 8px;
+}
+
+QToolBar QToolButton {
+    background-color: transparent;
+    border: 2px solid #C5C1C1;
+    border-radius: 12px;
+    padding: 8px 12px;
+    color: #1A1D20;
+    font-size: 15px;
+    font-weight: bold;
+}
+
+QToolBar QToolButton:hover {
+    background-color: #E8ECEF;
+    border-color: #000;
+}
+
+QToolBar QToolButton:checked {
+    background-color: #2C3947;
+    border-color: #000;
+    color: #FFFFFF;
+}
+
+QToolBar QToolButton:disabled {
+    color: #9AA0A6;
+    border-color: #E8ECEF;
+}
+
+/* --- 3. STATUS BAR & DROPDOWNS --- */
+
+QStatusBar {
+    border-top: 1px solid #D0D7DE;
+    font-size: 12px;
+}
+
+QComboBox {
+    border: 1px solid #000;
+    border-radius: 4px;
+    padding: 6px 12px;
+    min-width: 76px;
+    
+}
+
+QComboBox:hover {
+    border-color: #1976D2;
+}
+
+QComboBox::drop-down {
+    border: none;
+    width: 24px;
+}
+
+QComboBox::down-arrow {
+    image: none;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 5px solid #5F6368;
+    margin-right: 8px;
+}
+
+QComboBox QAbstractItemView {
+    border: 1px solid #C4CDD5;
+    selection-background-color: #1976D2;
+    selection-color: #FFFFFF;
+}
+
+/* --- 4. ACTION BUTTONS --- */
+
+QPushButton {
+    background-color: #E8ECEF;
+    border: 2px solid #000;
+    border-radius: 12px;
+    padding: 12px 24px;
+    color: #1A1D20;
+    font-size: 18px;
+    font-weight: 800;
+    min-height: 48px;
+    min-width: 120px;
+}
+
+QPushButton:hover {
+    background-color: #DCE2E8;
+    border-color: #8C959F;
+}
+
+QPushButton:pressed {
+    background-color: #CFD7DF;
+}
+
+QPushButton:disabled {
+    background-color: #F4F6F8;
+    border-color: #E1E4E8;
+    color: #A0A6AC;
+}
+
+/* Semantic action buttons (White text on solid background) */
+QPushButton#startButton, QPushButton#stopButton, QPushButton#simulatePassButton, QPushButton#simulateFailButton {
+    color: #FFFFFF;
+}
+
+QPushButton#startButton {
+    background-color: #1976D2;
+    border-color: #1976D2;
+}
+QPushButton#startButton:hover {
+    background-color: #1565C0;
+}
+
+QPushButton#stopButton, QPushButton#simulateFailButton {
+    background-color: #D32F2F;
+    border-color: #D32F2F;
+}
+QPushButton#stopButton:hover, QPushButton#simulateFailButton:hover {
+    background-color: #B71C1C;
+}
+
+QPushButton#triggerButton {
+    background-color: #F9A825;
+    border-color: #F9A825;
+    color: #1A1D20;
+}
+QPushButton#triggerButton:hover {
+    background-color: #F57F17;
+}
+
+QPushButton#simulatePassButton {
+    background-color: #2E7D32;
+    border-color: #2E7D32;
+}
+QPushButton#simulatePassButton:hover {
+    background-color: #1B5E20;
+}
+
+/* --- 5. LABELS & INFO PANELS --- */
+
+QLabel#mutedLabel {
+    font-size: 11px;
+}
+
+QLabel#sectionLabel {
+    font-size: 11px;
+    font-weight: 600;
+}
+
+QLabel#valueLabel {
+    color: #1A1D20;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+QLabel#disabledValueLabel {
+    color: #A0A6AC;
+    font-size: 16px;
+}
+
+QFrame#infoPanel {
+    border-right: 1px solid #D0D7DE;
+}
+
+QFrame#separator {
+    background-color: #D0D7DE;
+    max-height: 1px;
+}
+
+/* --- 6. AOI INSPECTION RESULT BANNER --- */
+
+QFrame#resultBanner {
+    border: 2px solid #2C3947;
+    margin-top: 4px;
+}
+
+QFrame#resultBanner[state="idle"] {
+    background-color: #E8ECEF;
+}
+
+QFrame#resultBanner[state="ready"] {
+    background-color: #2E7D32;
+}
+
+QFrame#resultBanner[state="capturing"], QFrame#resultBanner[state="processing"] {
+    background-color: #F9A825;
+}
+
+QFrame#resultBanner[state="pass"] {
+    background-color: #2E7D32;
+}
+
+QFrame#resultBanner[state="fail"] {
+    background-color: #D32F2F;
+}
+
+/* High-contrast text colors inside status banners */
+QFrame#resultBanner[state="idle"] QLabel#resultState {
+    color: #1A1D20;
+}
+QFrame#resultBanner[state="ready"] QLabel#resultState,
+QFrame#resultBanner[state="pass"] QLabel#resultState,
+QFrame#resultBanner[state="fail"] QLabel#resultState {
+    color: #FFFFFF;
+}
+QFrame#resultBanner[state="capturing"] QLabel#resultState,
+QFrame#resultBanner[state="processing"] QLabel#resultState {
+    color: #1A1D20;
+}
+
+QLabel#resultState {
+    font-size: 64px;
+    font-weight: 700;
+}
+
+QLabel#countLabel {
+    font-size: 48px;
+    font-weight: 700;
+    margin-right: 8px;
+}
+
+/* --- 7. LOG CONSOLE & TOOLTIPS --- */
+
+QPlainTextEdit {
+    border: 1px solid #D0D7DE;
+    border-radius: 4px;
+    padding: 8px;
+    color: #33383D;
+    font-size: 12px;
+}
+
+QPlainTextEdit:disabled {
+    background-color: #F4F6F8;
+    color: #A0A6AC;
+}
+
+QToolTip {
+    border: 1px solid #C4CDD5;
+    padding: 6px 10px;
+    font-size: 12px;
+}
+
+/* --- 8. SCROLLBARS --- */
+
+QScrollBar:vertical, QScrollBar:horizontal {
+    background-color: #F4F6F8;
+    border-radius: 6px;
+}
+
+QScrollBar:vertical {
+    width: 12px;
+}
+
+QScrollBar:horizontal {
+    height: 12px;
+}
+
+QScrollBar::handle:vertical, QScrollBar::handle:horizontal {
+    background-color: #C4CDD5;
+    border-radius: 6px;
+}
+
+QScrollBar::handle:vertical {
+    min-height: 30px;
+}
+
+QScrollBar::handle:horizontal {
+    min-width: 30px;
+}
+
+QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover {
+    background-color: #1976D2;
+}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical,
+QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
+    width: 0px;
+    height: 0px;
+}
