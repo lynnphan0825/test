@@ -30,10 +30,10 @@ MainPage::MainPage(QWidget* parent)
     countLayout->setSpacing(4);
     okCountLabel_ = new QLabel("0", this);
     okCountLabel_->setObjectName("countLabel");
-    okCountLabel_->setStyleSheet("color: #2E7D32;");
+    okCountLabel_->setProperty("state", "ok");
     ngCountLabel_ = new QLabel("0", this);
     ngCountLabel_->setObjectName("countLabel");
-    ngCountLabel_->setStyleSheet("color: #C62828;");
+    ngCountLabel_->setProperty("state", "ng");
     countLayout->addWidget(okCountLabel_);
     countLayout->addWidget(ngCountLabel_);
     bannerLayout->addLayout(countLayout);
@@ -104,7 +104,6 @@ void MainPage::retranslate() {
 void MainPage::updateResultBanner() {
     auto& lm = LanguageManager::instance();
     resultStateLabel_->setText(lm.text(resultStateKey(currentState_)));
-    resultStateLabel_->setStyleSheet("color: " + resultStateColor(currentState_) + ";");
 
     const QString stateName = resultStateKey(currentState_).replace("result.", "");
     resultBanner_->setProperty("state", stateName);
@@ -128,22 +127,4 @@ QString MainPage::resultStateKey(ResultState state) const {
         return "result.fail";
     }
     return "result.idle";
-}
-
-QString MainPage::resultStateColor(ResultState state) const {
-    switch (state) {
-    case ResultState::Idle:
-        return "#616161";
-    case ResultState::Ready:
-        return "#2E7D32";
-    case ResultState::Capturing:
-        return "#F9A825";
-    case ResultState::Processing:
-        return "#F9A825";
-    case ResultState::Pass:
-        return "#2E7D32";
-    case ResultState::Fail:
-        return "#C62828";
-    }
-    return "#616161";
 }

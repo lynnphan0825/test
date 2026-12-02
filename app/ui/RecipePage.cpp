@@ -20,18 +20,18 @@ RecipePage::RecipePage(QWidget* parent)
     recipeList_->setObjectName("recipeList");
     recipeList_->setStyleSheet(R"(
         QListWidget {
-            background-color: #26282C;
-            border: 1px solid #34373C;
+            background-color: #EEEEEE;
+            border: 2px solid #000;
             border-radius: 4px;
-            color: #E6E6E6;
+            color: #000;
             font-size: 14px;
         }
         QListWidget::item {
             padding: 12px;
-            border-bottom: 1px solid #34373C;
+            border-bottom: 2px solid #000;
         }
         QListWidget::item:selected {
-            background-color: #2D7FF9;
+            background-color: #1F6F5F;
         }
     )");
 
@@ -44,7 +44,7 @@ RecipePage::RecipePage(QWidget* parent)
 
     auto* detailFrame = new QFrame(this);
     detailFrame->setFrameShape(QFrame::StyledPanel);
-    detailFrame->setStyleSheet("background-color: #26282C; border: 1px solid #34373C; border-radius: 4px;");
+    detailFrame->setStyleSheet("background-color: #EEEEEE; border: 2px solid #000; border-radius: 4px;");
 
     auto* detailLayout = new QVBoxLayout(detailFrame);
     detailLayout->setContentsMargins(16, 16, 16, 16);

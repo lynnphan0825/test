@@ -34,7 +34,6 @@ signals:
 private:
     void updateResultBanner();
     QString resultStateKey(ResultState state) const;
-    QString resultStateColor(ResultState state) const;
 
     FrameView* view_ = nullptr;
     QFrame* resultBanner_ = nullptr;

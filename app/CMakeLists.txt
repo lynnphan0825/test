@@ -19,16 +19,23 @@ message(STATUS "Qt6 found at: ${Qt6_DIR}")
 
 qt_add_executable(aoi_app
   main.cpp
-  MainWindow.cpp
-  FrameView.cpp
-  FrameThread.cpp
-  LanguageManager.cpp
-  InfoPanel.cpp
-  MainPage.cpp
-  CameraPage.cpp
-  RecipePage.cpp
-  DiagnosticsPage.cpp
-  SettingsPage.cpp
+  ui/MainWindow.cpp
+  ui/FrameView.cpp
+  ui/InfoPanel.cpp
+  ui/MainPage.cpp
+  ui/CameraPage.cpp
+  ui/RecipePage.cpp
+  ui/DiagnosticsPage.cpp
+  ui/SettingsPage.cpp
+  services/FrameThread.cpp
+  services/LanguageManager.cpp
+)
+
+# Flat includes ("MainWindow.h", "LanguageManager.h") resolve through these
+# directories, so moving files between ui/ and services/ needs no include edits.
+target_include_directories(aoi_app PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/ui
+  ${CMAKE_CURRENT_SOURCE_DIR}/services
 )
 
 target_link_libraries(aoi_app PRIVATE aoi_core Qt6::Widgets)

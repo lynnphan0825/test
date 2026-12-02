@@ -1,13 +1,27 @@
-﻿/* ==========================================================================
-   LIGHT INDUSTRIAL THEME FOR AOI OPERATOR STATION
-   ========================================================================== */
+﻿/* ============================================================
+   THEME — AoiSystem station
+   INDEX
+   01 PALETTE        (all colours used below)
+   02 BASE           QWidget / QMainWindow
+   03 TOP NAV        QToolBar, QToolButton
+   04 STATUS BAR     QStatusBar
+   05 DROPDOWNS      QComboBox
+   06 BUTTONS        QPushButton + startButton/stopButton/triggerButton
+   07 TEXT ROLES     sectionLabel / valueLabel / mutedLabel / countLabel
+   08 INFO PANEL     #infoPanel, #separator
+   09 RESULT BANNER  #resultBanner[state=...]
+   10 PAGES          #pageFrame
+   11 DIAGNOSTICS    QPlainTextEdit
+   12 SCROLLBARS
+   ============================================================ */
+
 
 /* --- 1. SHARED BASE STYLES (Grouped to reduce repetition) --- */
 
 /* Main background */
 QMainWindow, QWidget, QStackedWidget, QFrame#pageFrame {
-    background-color: #EAECF0;
-    color: #1A1D20;
+    background-color: #EEEEEE;
+    color: #000;
     font-family: "Segoe UI";
     font-size: 13px;
 }
@@ -15,12 +29,12 @@ QMainWindow, QWidget, QStackedWidget, QFrame#pageFrame {
 /* Elevated surfaces: toolbars, panels, inputs, tooltips */
 QToolBar, QStatusBar, QFrame#infoPanel, QComboBox, QComboBox QAbstractItemView, QPlainTextEdit, QToolTip {
     background-color: #EEEEEE;
-    color: #1A1D20;
+    color: #000;
 }
 
 /* Muted and secondary text labels */
 QLabel#mutedLabel, QLabel#sectionLabel, QStatusBar {
-    color: #5F6368;
+    color: #000;
 }
 
 /* Monospace font for numeric metrics and logs */
@@ -52,7 +66,7 @@ QToolBar QToolButton:hover {
 }
 
 QToolBar QToolButton:checked {
-    background-color: #2C3947;
+    background-color: #1F6F5F;
     border-color: #000;
     color: #FFFFFF;
 }
@@ -134,34 +148,35 @@ QPushButton#startButton, QPushButton#stopButton, QPushButton#simulatePassButton,
     color: #FFFFFF;
 }
 
+
 QPushButton#startButton {
-    background-color: #1976D2;
-    border-color: #1976D2;
+    background-color: #16c47f;
+    border-color: #000;
 }
 QPushButton#startButton:hover {
-    background-color: #1565C0;
+    background-color: #13ad70;
 }
 
 QPushButton#stopButton, QPushButton#simulateFailButton {
-    background-color: #D32F2F;
-    border-color: #D32F2F;
+    background-color: #F93827;
+    border-color: #000;
 }
 QPushButton#stopButton:hover, QPushButton#simulateFailButton:hover {
-    background-color: #B71C1C;
+    background-color: #fa4f40;
 }
 
 QPushButton#triggerButton {
-    background-color: #F9A825;
-    border-color: #F9A825;
-    color: #1A1D20;
+    background-color: #FF9D23;
+    border-color: #000;
+    color: #fff;
 }
 QPushButton#triggerButton:hover {
-    background-color: #F57F17;
+    background-color: #ffa83d;
 }
 
 QPushButton#simulatePassButton {
-    background-color: #2E7D32;
-    border-color: #2E7D32;
+    background-color: #16c47f;
+    border-color: #000;
 }
 QPushButton#simulatePassButton:hover {
     background-color: #1B5E20;
@@ -210,19 +225,19 @@ QFrame#resultBanner[state="idle"] {
 }
 
 QFrame#resultBanner[state="ready"] {
-    background-color: #2E7D32;
+    background-color: #16c47f;
 }
 
 QFrame#resultBanner[state="capturing"], QFrame#resultBanner[state="processing"] {
-    background-color: #F9A825;
+    background-color: #FF9D23;
 }
 
 QFrame#resultBanner[state="pass"] {
-    background-color: #2E7D32;
+    background-color: #16c47f;
 }
 
 QFrame#resultBanner[state="fail"] {
-    background-color: #D32F2F;
+    background-color: #F93827;
 }
 
 /* High-contrast text colors inside status banners */
@@ -244,10 +259,17 @@ QLabel#resultState {
     font-weight: 700;
 }
 
+/* Count labels in result banner (OK = green, NG = red) */
+QLabel#countLabel[state="ok"] {
+    color: #2E7D32;
+}
+QLabel#countLabel[state="ng"] {
+    color: #C62828;
+}
 QLabel#countLabel {
     font-size: 48px;
     font-weight: 700;
-    margin-right: 8px;
+    margin-right: 6px;
 }
 
 /* --- 7. LOG CONSOLE & TOOLTIPS --- */
