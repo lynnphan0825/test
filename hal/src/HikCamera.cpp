@@ -185,7 +185,8 @@ bool HikCamera::grab(Frame& out, int timeoutMs) {
     f.stride = static_cast<std::size_t>(f.width) * static_cast<std::size_t>(f.channels);
     f.frameId = frame.stFrameInfo.nFrameNum;
     const auto bytes = static_cast<std::size_t>(frame.stFrameInfo.nFrameLen);
-    f.data.assign(frame.pBufAddr, frame.pBufAddr + bytes);
+    const auto* src = static_cast<std::uint8_t*>(frame.pBufAddr);
+    f.data.assign(src, src + bytes);
 
     MV_CC_FreeImageBuffer(handle_, &frame);
 

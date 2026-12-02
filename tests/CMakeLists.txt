@@ -22,3 +22,15 @@ add_executable(test_productdata test_productdata.cpp
                ${CMAKE_SOURCE_DIR}/app/services/ProductData.cpp)
 target_link_libraries(test_productdata PRIVATE aoi_core Qt6::Core)
 add_test(NAME productdata COMMAND test_productdata)
+
+add_executable(verify_hikcamera
+    verify_hikcamera_compiles.cpp
+    ${CMAKE_SOURCE_DIR}/hal/src/HikCamera.cpp
+    mock/MockMvCamera.cpp)
+target_include_directories(verify_hikcamera PRIVATE
+    ${CMAKE_SOURCE_DIR}/hal/include
+    ${CMAKE_SOURCE_DIR}/core/include
+    ${CMAKE_SOURCE_DIR}/tests/mock)
+target_compile_definitions(verify_hikcamera PRIVATE AOI_WITH_HIKROBOT=1)
+target_link_libraries(verify_hikcamera PRIVATE aoi_core)
+add_test(NAME hikcamera_compiles COMMAND verify_hikcamera)
