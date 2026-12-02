@@ -54,18 +54,26 @@ InfoPanel::InfoPanel(QWidget* parent)
     layout->addSpacing(8);
     oeeALabelCaption_ = createSectionLabel(lm.text("panel.availability"));
     oeeALabel_ = createDisabledValueLabel();
+    oeeALabel_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    oeeALabel_->setMinimumWidth(80);
     layout->addWidget(oeeALabelCaption_);
     layout->addWidget(oeeALabel_);
     oeePLabelCaption_ = createSectionLabel(lm.text("panel.performance"));
     oeePLabel_ = createDisabledValueLabel();
+    oeePLabel_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    oeePLabel_->setMinimumWidth(80);
     layout->addWidget(oeePLabelCaption_);
     layout->addWidget(oeePLabel_);
     oeeQLabelCaption_ = createSectionLabel(lm.text("panel.quality"));
     oeeQLabel_ = createDisabledValueLabel();
+    oeeQLabel_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    oeeQLabel_->setMinimumWidth(80);
     layout->addWidget(oeeQLabelCaption_);
     layout->addWidget(oeeQLabel_);
     oeeTotalLabelCaption_ = createSectionLabel(lm.text("panel.oee_total"));
     oeeTotalLabel_ = createDisabledValueLabel();
+    oeeTotalLabel_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    oeeTotalLabel_->setMinimumWidth(80);
     layout->addWidget(oeeTotalLabelCaption_);
     layout->addWidget(oeeTotalLabel_);
     layout->addSpacing(12);
@@ -76,6 +84,8 @@ InfoPanel::InfoPanel(QWidget* parent)
     layout->addWidget(cycleSectionLabel_);
     layout->addSpacing(8);
     cycleTimeLabel_ = createValueLabel();
+    cycleTimeLabel_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    cycleTimeLabel_->setMinimumWidth(80);
     layout->addWidget(cycleTimeLabel_);
     layout->addSpacing(12);
     layout->addWidget(createSeparator());
@@ -86,6 +96,8 @@ InfoPanel::InfoPanel(QWidget* parent)
     layout->addSpacing(8);
     cameraResLabel_ = createValueLabel();
     cameraFpsLabel_ = createValueLabel();
+    cameraFpsLabel_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    cameraFpsLabel_->setMinimumWidth(80);
     layout->addWidget(cameraResLabel_);
     layout->addWidget(cameraFpsLabel_);
 

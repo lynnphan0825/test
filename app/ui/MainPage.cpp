@@ -44,6 +44,8 @@ MainPage::MainPage(QWidget* parent)
 
     resultStateLabel_ = new QLabel("IDLE", this);
     resultStateLabel_->setObjectName("resultState");
+    resultStateLabel_->setAlignment(Qt::AlignCenter);
+    resultStateLabel_->setMinimumWidth(280);
     bannerLayout->addWidget(resultStateLabel_, 1);
 
     layout->addWidget(resultBanner_);
