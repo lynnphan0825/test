@@ -1,54 +1,120 @@
-// Mock implementation of MVS SDK functions for HikCamera compile verification.
-// Link-only: provides symbol bodies so HikCamera.cpp builds when linked against
-// the mock header instead of the real MvCameraControl.lib.
-
 #include "MvCameraControl.h"
+#include "MockMvCamera.h"
 
+#include <atomic>
+#include <cstdint>
 #include <cstdio>
 
-int  MV_CC_Initialize() { return MV_OK; }
+namespace {
+
+struct MockState {
+    std::atomic<int> initCount{0};
+    std::atomic<int> enumCount{0};
+    std::atomic<int> openCount{0};
+    std::atomic<int> closeCount{0};
+    std::atomic<int> startGrabbingCount{0};
+    std::atomic<int> stopGrabbingCount{0};
+    std::atomic<int> createHandleCount{0};
+    std::atomic<int> destroyHandleCount{0};
+    std::atomic<unsigned int> frameNum{0};
+    std::atomic<bool> grabbing{false};
+
+    std::uint8_t fakeFrame[64];
+    bool hasDevice = true;
+    int  grabReturn = MV_OK;
+};
+
+MockState& state() {
+    static MockState s;
+    s.fakeFrame[0] = 0xDE; s.fakeFrame[1] = 0xAD; s.fakeFrame[2] = 0xBE; s.fakeFrame[3] = 0xEF;
+    return s;
+}
+
+}
+
+void MockMvCamera_Reset() {
+    auto& s = state();
+    s.initCount = 0; s.enumCount = 0; s.openCount = 0;
+    s.closeCount = 0; s.startGrabbingCount = 0; s.stopGrabbingCount = 0;
+    s.createHandleCount = 0; s.destroyHandleCount = 0;
+    s.frameNum = 0; s.grabbing = false;
+    s.hasDevice = true; s.grabReturn = MV_OK;
+}
+
+int MockMvCamera_OpenCount() { return state().openCount; }
+int MockMvCamera_StartGrabbingCount() { return state().startGrabbingCount; }
+int MockMvCamera_FrameCount() { return static_cast<int>(state().frameNum); }
+
+void MockMvCamera_SetHasDevice(bool v) { state().hasDevice = v; }
+void MockMvCamera_SetGrabReturn(int rc) { state().grabReturn = rc; }
+
+int  MV_CC_Initialize() { state().initCount++; return MV_OK; }
 int  MV_CC_Finalize()   { return MV_OK; }
 
-int MV_CC_EnumDevices(unsigned int, MV_CC_DEVICE_INFO_LIST* pst) {
-    if (pst) pst->nDeviceNum = 0;
+int MV_CC_EnumDevices(unsigned int enumMask, MV_CC_DEVICE_INFO_LIST* pst) {
+    state().enumCount++;
+    if (!pst) return MV_OK;
+    if (!state().hasDevice || !(enumMask & MV_GIGE_DEVICE)) {
+        pst->nDeviceNum = 0;
+        return MV_OK;
+    }
+    static MV_CC_DEVICE_INFO dev;
+    dev.nTLayerType = MV_GIGE_DEVICE;
+    dev.SpecialInfo.stGigEInfo.nCurrentIp = 0xC0A80164; // 192.168.1.100
+    pst->pDeviceInfo[0] = &dev;
+    pst->nDeviceNum = 1;
     return MV_OK;
 }
 
 int MV_CC_CreateHandle(void** handle, const MV_CC_DEVICE_INFO*) {
     if (handle) *handle = reinterpret_cast<void*>(0x1);
+    state().createHandleCount++;
     return MV_OK;
 }
 
-int MV_CC_DestroyHandle(void*) { return MV_OK; }
+int MV_CC_DestroyHandle(void*) {
+    state().destroyHandleCount++;
+    return MV_OK;
+}
 
-int MV_CC_OpenDevice(void*, unsigned int, unsigned short)  { return MV_OK; }
-int MV_CC_CloseDevice(void*)                              { return MV_OK; }
-int MV_CC_StartGrabbing(void*)                             { return MV_OK; }
-int MV_CC_StopGrabbing(void*)                              { return MV_OK; }
+int MV_CC_OpenDevice(void*, unsigned int, unsigned short) {
+    state().openCount++;
+    return MV_OK;
+}
+
+int MV_CC_CloseDevice(void*) {
+    state().closeCount++;
+    return MV_OK;
+}
+
+int MV_CC_StartGrabbing(void*) {
+    state().startGrabbingCount++;
+    state().grabbing = true;
+    return MV_OK;
+}
+
+int MV_CC_StopGrabbing(void*) {
+    state().stopGrabbingCount++;
+    state().grabbing = false;
+    return MV_OK;
+}
 
 int MV_CC_GetImageBuffer(void*, MV_FRAME_OUT* pst, int) {
+    if (!state().grabbing) return 1;
     if (pst) {
-        pst->pBufAddr = nullptr;
-        pst->stFrameInfo = MV_FRAME_OUT_INFO_EX{};
+        pst->pBufAddr = state().fakeFrame;
+        pst->stFrameInfo.nWidth = 8;
+        pst->stFrameInfo.nHeight = 8;
+        pst->stFrameInfo.nFrameLen = sizeof(state().fakeFrame);
+        pst->stFrameInfo.enPixelType = PixelType_Gvsp_Mono8;
+        pst->stFrameInfo.nFrameNum = state().frameNum++;
     }
-    return MV_OK;
+    return state().grabReturn;
 }
 
 int MV_CC_FreeImageBuffer(void*, MV_FRAME_OUT*) { return MV_OK; }
 
-int MV_CC_SetEnumValue(void*, const char*, unsigned int) {
-    std::fprintf(stderr, "[mock] MV_CC_SetEnumValue\n");
-    return MV_OK;
-}
-int MV_CC_SetFloatValue(void*, const char*, float) {
-    std::fprintf(stderr, "[mock] MV_CC_SetFloatValue\n");
-    return MV_OK;
-}
-int MV_CC_SetBoolValue(void*, const char*, bool) {
-    std::fprintf(stderr, "[mock] MV_CC_SetBoolValue\n");
-    return MV_OK;
-}
-int MV_CC_SetIntValue(void*, const char*, int) {
-    std::fprintf(stderr, "[mock] MV_CC_SetIntValue\n");
-    return MV_OK;
-}
+int MV_CC_SetEnumValue(void*, const char*, unsigned int) { return MV_OK; }
+int MV_CC_SetFloatValue(void*, const char*, float) { return MV_OK; }
+int MV_CC_SetBoolValue(void*, const char*, bool) { return MV_OK; }
+int MV_CC_SetIntValue(void*, const char*, int) { return MV_OK; }

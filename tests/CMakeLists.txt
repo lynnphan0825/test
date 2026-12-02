@@ -34,3 +34,18 @@ target_include_directories(verify_hikcamera PRIVATE
 target_compile_definitions(verify_hikcamera PRIVATE AOI_WITH_HIKROBOT=1)
 target_link_libraries(verify_hikcamera PRIVATE aoi_core)
 add_test(NAME hikcamera_compiles COMMAND verify_hikcamera)
+
+# End-to-end HikCamera flow against the mock MVS SDK. Verifies the actual
+# open() -> grab() -> close() sequence calls MVS in the right order and
+# that the frame buffer round-trip works.
+add_executable(verify_hikcamera_integration
+    verify_hikcamera_integration.cpp
+    ${CMAKE_SOURCE_DIR}/hal/src/HikCamera.cpp
+    mock/MockMvCamera.cpp)
+target_include_directories(verify_hikcamera_integration PRIVATE
+    ${CMAKE_SOURCE_DIR}/hal/include
+    ${CMAKE_SOURCE_DIR}/core/include
+    ${CMAKE_SOURCE_DIR}/tests/mock)
+target_compile_definitions(verify_hikcamera_integration PRIVATE AOI_WITH_HIKROBOT=1)
+target_link_libraries(verify_hikcamera_integration PRIVATE aoi_core)
+add_test(NAME hikcamera_integration COMMAND verify_hikcamera_integration)
