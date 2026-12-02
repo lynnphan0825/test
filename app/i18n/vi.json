@@ -83,5 +83,6 @@
   "import.image": "Nhập ảnh BMP",
   "import.data": "Nhập dữ liệu sản phẩm (CSV)",
   "import.success": "Đã nạp %1 mục",
-  "import.failed": "Không thể nạp file: %1"
+  "import.failed": "Không thể nạp file: %1",
+  "settings.apply": "Áp dụng"
 }

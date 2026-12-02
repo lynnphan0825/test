@@ -83,5 +83,6 @@
   "import.image": "Import BMP image",
   "import.data": "Import product data (CSV)",
   "import.success": "Loaded %1 entries",
-  "import.failed": "Cannot load file: %1"
+  "import.failed": "Cannot load file: %1",
+  "settings.apply": "Apply"
 }

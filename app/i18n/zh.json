@@ -83,5 +83,6 @@
   "import.image": "导入BMP图像",
   "import.data": "导入产品数据（CSV）",
   "import.success": "已加载 %1 项",
-  "import.failed": "无法加载文件: %1"
+  "import.failed": "无法加载文件: %1",
+  "settings.apply": "应用"
 }

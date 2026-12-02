@@ -130,7 +130,6 @@ void MainWindow::setupToolBar() {
     modeAction_ = new QAction(this);
     modeAction_->setCheckable(true);
     toolBar_->addAction(modeAction_);
-    applyModeToUi();
 
     toolBar_->addSeparator();
 
@@ -192,6 +191,43 @@ void MainWindow::setupCentralWidget() {
 
     diagnosticsPage_->setCameraSource(QString::fromStdString(cfg_.source));
     diagnosticsPage_->setResolution(res);
+
+    settingsPage_->setConnectionType(QString::fromStdString(cfg_.source));
+    settingsPage_->setCameraIp(QString::fromStdString(cfg_.ip));
+    settingsPage_->setExposure(static_cast<int>(cfg_.exposureUs));
+    settingsPage_->setGain(cfg_.gainDb);
+    settingsPage_->setBlackLevel(cfg_.blackLevel);
+    settingsPage_->setFrameRate(cfg_.frameRateFps);
+    connect(settingsPage_, &SettingsPage::applyRequested, this,
+            [this](const QString& type, const QString&, const QString& ip,
+                   int exposureUs, double gainDb, int blackLevel, double frameRateFps) {
+        cfg_.source = type.toStdString();
+        cfg_.ip = ip.toStdString();
+        cfg_.exposureUs = exposureUs;
+        cfg_.gainDb = static_cast<float>(gainDb);
+        cfg_.blackLevel = blackLevel;
+        cfg_.frameRateFps = static_cast<float>(frameRateFps);
+        cfg_.frameRateEnabled = frameRateFps > 0.0f;
+
+        cameraPage_->setCameraSource(type);
+        cameraPage_->setCameraIp(ip);
+        cameraPage_->setCameraExposure(exposureUs);
+        cameraPage_->setCameraGain(static_cast<float>(gainDb));
+        cameraPage_->setCameraBlackLevel(blackLevel);
+        cameraPage_->setCameraFrameRate(static_cast<float>(frameRateFps));
+        diagnosticsPage_->setCameraSource(type);
+
+        if (thread_) {
+            thread_->requestStop();
+            thread_->wait();
+            delete thread_;
+            thread_ = new FrameThread(cfg_, this);
+            connect(thread_, &FrameThread::frameReady, this, &MainWindow::onFrame);
+            connect(thread_, &FrameThread::failed, this, &MainWindow::onFailed);
+            thread_->start();
+            mainPage_->setFrameThread(thread_);
+        }
+    });
 }
 
 void MainWindow::setupStatusBar() {
