@@ -18,25 +18,17 @@
 
 ## Switching to Prod mode (real Hikrobot GigE camera)
 
-The default build does NOT include Hikrobot MVS SDK (laptop does not have it). To activate HikCamera on the production PC:
+The default build does NOT include Hikrobot MVS SDK (laptop does not have it). To activate HikCamera on the production PC, an automated script is provided:
 
 1. Install **Hikrobot MVS SDK** on the production PC (free download from hikrobotics.com).
-2. Open a Developer Command Prompt for VS 2022 in this folder.
-3. Reconfigure CMake:
+2. Open a Developer Command Prompt for VS 2022.
+3. Run the provided script:
    ```bat
-   cmake -B build -G "Visual Studio 17 2022" -A x64 ^
-       -DCMAKE_PREFIX_PATH="C:/Qt/6.8.3/msvc2022_64" ^
-       -DCMAKE_BUILD_TYPE=Release ^
-       -DAOI_BUILD_TESTS=OFF -DAOI_BUILD_APP=ON ^
-       -DAOI_WITH_HIKROBOT=ON ^
-       -DAOI_MVS_ROOT="C:/Program Files (x86)/MVS"
+   cd <extracted-folder>
+   build_production.bat
    ```
-4. Rebuild:
-   ```bat
-   cmake --build build --config Release --parallel
-   ```
-5. Re-run `windeployqt` (or run `deploy.bat` again).
-6. Launch. The toggle button switches to `[Prod]`, HikCamera backend activates.
+   This configures CMake with `-DAOI_WITH_HIKROBOT=ON -DAOI_MVS_ROOT=<auto-detected>`, builds Release, and runs `windeployqt` to gather Qt DLLs.
+4. Launch the new binary at `build\app\Release\aoi_app.exe`. The toggle button switches to `[Prod]`, HikCamera backend activates.
 
 ## Camera configuration
 
