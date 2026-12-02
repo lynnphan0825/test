@@ -20,13 +20,18 @@ public:
     };
     QVector<Entry> entries() const { return entries_; }
     void clear();
-    void append(const QString& level, const QString& msg);
+
+    QString logFilePath() const { return logPath_; }
 
 signals:
     void entryAdded(const Entry& e);
 
 private:
-    AppLogger() = default;
+    AppLogger();
+    ~AppLogger() = default;
+    void append(const QString& level, const QString& msg);
+
     QVector<Entry> entries_;
+    QString logPath_;
     static constexpr int kMaxEntries = 500;
 };

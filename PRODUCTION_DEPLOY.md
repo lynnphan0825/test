@@ -79,6 +79,24 @@ README.txt                  - one-page summary
 - No recipe YAML (just simple product CSV)
 - HikCamera only activates when MVS SDK is installed + cmake reconfigured
 
+## Diagnostics — sending logs back to developer
+
+After running the app on the production PC, you'll have logs at:
+
+```
+<package-dir>\logs\aoi-YYYY-MM-DD.log
+```
+
+(rotated daily; yesterday's becomes `aoi-YYYY-MM-DD.log.old`)
+
+To bundle logs + manifest into a single zip to send back:
+
+```bat
+collect_logs.bat
+```
+
+This produces `support_bundle_YYYYMMDD.zip` in the package directory. Send that zip back and the developer can diagnose any issues remotely.
+
 ## Troubleshooting
 
 | Symptom | Likely cause | Fix |

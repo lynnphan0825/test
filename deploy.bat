@@ -41,6 +41,11 @@ if exist "%AOI_ROOT%\PRODUCTION_DEPLOY.md" (
     copy /Y "%AOI_ROOT%\PRODUCTION_DEPLOY.md" "%OUT_DIR%\PRODUCTION_DEPLOY.md" >nul
 )
 
+REM Log collection script for support
+if exist "%AOI_ROOT%\collect_logs.bat" (
+    copy /Y "%AOI_ROOT%\collect_logs.bat" "%OUT_DIR%\collect_logs.bat" >nul
+)
+
 REM Quick-start batch for production PC
 (
     echo @echo off

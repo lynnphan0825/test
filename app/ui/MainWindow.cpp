@@ -77,6 +77,12 @@ MainWindow::MainWindow(aoi::CameraConfig cfg, QWidget* parent)
     stackedWidget_->setCurrentIndex(0);
 
     AppLogger::instance().info("AoiSystem MVP started");
+    AppLogger::instance().info(QString("mode=Dev camera.source=%1 path=%2")
+        .arg(QString::fromStdString(cfg_.source))
+        .arg(QString::fromStdString(cfg_.filePattern)));
+    AppLogger::instance().info(QString("log file: %1")
+        .arg(AppLogger::instance().logFilePath()));
+    AppLogger::instance().info("Send logs/<today>.log back to developer to diagnose issues");
 }
 
 MainWindow::~MainWindow() {
