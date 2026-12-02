@@ -1,0 +1,82 @@
+@echo off
+REM Package AoiSystem MVP for deployment to the production PC.
+REM Output: AoiSystem_v0.1.0_x64.zip with aoi_app.exe, Qt DLLs, plugins, i18n, theme.
+
+setlocal
+
+set "AOI_ROOT=C:\Users\LYNN_PHAN\Desktop\opencode_project\AoiSystem"
+set "BUILD_DIR=%AOI_ROOT%\out\build\x64-Release\app"
+set "OUT_DIR=%AOI_ROOT%\out\package"
+set "OUT_ZIP=%AOI_ROOT%\out\AoiSystem_v0.1.0_x64.zip"
+
+if not exist "%OUT_DIR%" mkdir "%OUT_DIR%"
+if exist "%OUT_ZIP%" del "%OUT_ZIP%"
+
+echo === Copying executable + assets ===
+copy /Y "%BUILD_DIR%\aoi_app.exe"        "%OUT_DIR%\" >nul
+copy /Y "%BUILD_DIR%\aoi_core.lib"        "%OUT_DIR%\" >nul
+copy /Y "%BUILD_DIR%\aoi_tests.exe"       "%OUT_DIR%\" >nul
+copy /Y "%BUILD_DIR%\theme.qss"           "%OUT_DIR%\" >nul
+copy /Y "%BUILD_DIR%\*.dll"               "%OUT_DIR%\" >nul
+
+REM Qt platform / format / style plugins (sub-folders)
+xcopy /E /I /Y "%BUILD_DIR%\platforms"      "%OUT_DIR%\platforms\"     >nul
+xcopy /E /I /Y "%BUILD_DIR%\imageformats"   "%OUT_DIR%\imageformats\"  >nul
+xcopy /E /I /Y "%BUILD_DIR%\iconengines"   "%OUT_DIR%\iconengines\"  >nul
+xcopy /E /I /Y "%BUILD_DIR%\styles"         "%OUT_DIR%\styles\"        >nul
+xcopy /E /I /Y "%BUILD_DIR%\tls"            "%OUT_DIR%\tls\"           >nul
+xcopy /E /I /Y "%BUILD_DIR%\generic"        "%OUT_DIR%\generic\"       >nul
+xcopy /E /I /Y "%BUILD_DIR%\networkinformation" "%OUT_DIR%\networkinformation\" >nul
+
+REM i18n (so vi.json / en.json / zh.json ship together with the exe)
+xcopy /E /I /Y "%BUILD_DIR%\i18n"            "%OUT_DIR%\i18n\"          >nul
+
+REM Sample data so FileCamera has something to play on first launch
+if exist "%AOI_ROOT%\data\samples" (
+    xcopy /E /I /Y "%AOI_ROOT%\data\samples" "%OUT_DIR%\data\samples\" >nul
+)
+
+REM Quick-start batch for production PC
+(
+    echo @echo off
+    echo cd /d %%~dp0
+    echo start "" "aoi_app.exe"
+) > "%OUT_DIR%\start.bat"
+
+REM README
+(
+    echo AoiSystem MVP v0.1.0 ^(2026-12-02^)
+    echo.
+    echo Production-deploy bundle.
+    echo.
+    echo Run:
+    echo   start.bat                     - launch app
+    echo.
+    echo Folder structure:
+    echo   aoi_app.exe                  - main binary
+    echo   aoi_core.lib                 - core static lib
+    echo   aoi_tests.exe                - test runner
+    echo   Qt6*.dll                     - Qt runtime
+    echo   platforms\ imageformats\ ... - Qt plugins
+    echo   i18n\                        - translations (en/vi/zh^)
+    echo   theme.qss                    - stylesheet
+    echo   data\samples\                - sample BMP images for FileCamera
+    echo   start.bat                    - launcher
+    echo.
+    echo Build mode:
+    echo   Without MVS SDK  = FileCamera only (default^)
+    echo   With MVS SDK     = run cmake with -DAOI_WITH_HIKROBOT=ON -DAOI_MVS_ROOT=...
+    echo.
+    echo To activate real GigE camera:
+    echo   1. Install Hikrobot MVS SDK on this PC.
+    echo   2. Reconfigure: cmake -B build -DAOI_WITH_HIKROBOT=ON -DAOI_MVS_ROOT=...
+    echo   3. Rebuild + redeploy.
+) > "%OUT_DIR%\README.txt"
+
+echo === Creating zip ===
+powershell -NoProfile -Command "Compress-Archive -Path '%OUT_DIR%\*' -DestinationPath '%OUT_ZIP%' -Force"
+
+echo === Done ===
+echo Package: %OUT_ZIP%
+echo Contents: %OUT_DIR%
+endlocal
