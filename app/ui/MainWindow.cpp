@@ -128,6 +128,8 @@ void MainWindow::setupToolBar() {
     toolBar_->addAction(diagnosticsAction_);
     toolBar_->addAction(settingsAction_);
 
+    mainAction_->setChecked(true);
+
     toolBar_->addSeparator();
 
     importAction_ = new QAction(lm.text("action.import"), this);
@@ -143,7 +145,7 @@ void MainWindow::setupToolBar() {
     languageCombo_->addItem(lm.text("lang.en"), static_cast<int>(Language::English));
     languageCombo_->addItem(lm.text("lang.vi"), static_cast<int>(Language::Vietnamese));
     languageCombo_->addItem(lm.text("lang.zh"), static_cast<int>(Language::Chinese));
-    languageCombo_->setCurrentIndex(1);
+    languageCombo_->setCurrentIndex(0);
     languageCombo_->setMinimumWidth(120);
     toolBar_->addWidget(languageCombo_);
 
@@ -462,7 +464,14 @@ void MainWindow::onFrame(const QImage& image, quint64 frameId) {
         resolutionReported_ = true;
     }
 
-    if (stackedWidget_->currentIndex() == 0) mainPage_->setPreviewImage(image);
+    if (stackedWidget_->currentIndex() == 0) {
+        const auto st = InspectionRunner::instance().state();
+        const bool inspecting = (st == InspectionState::Capturing ||
+                                 st == InspectionState::Processing);
+        if (inspecting || !mainPage_->hasPreview()) {
+            mainPage_->setPreviewImage(image);
+        }
+    }
     if (stackedWidget_->currentIndex() == 1) cameraPage_->setPreviewImage(image);
 
     auto& lm = LanguageManager::instance();

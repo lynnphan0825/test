@@ -8,7 +8,7 @@
 int main(int argc, char** argv) {
     QApplication app(argc, argv);
 
-    LanguageManager::instance().setLanguage(Language::Vietnamese);
+    LanguageManager::instance().setLanguage(Language::English);
 
     aoi::CameraConfig cfg;
     cfg.source = "file";

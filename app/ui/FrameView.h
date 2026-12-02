@@ -10,6 +10,7 @@ public:
     explicit FrameView(QWidget* parent = nullptr);
 
     void setImage(const QImage& image);
+    bool hasImage() const { return !image_.isNull(); }
 
 protected:
     void paintEvent(QPaintEvent* event) override;

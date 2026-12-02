@@ -22,6 +22,8 @@ InfoPanel::InfoPanel(QWidget* parent)
     recipeVersionLabel_ = createValueLabel();
     lotIdLabel_ = createValueLabel();
     lotCountLabel_ = createValueLabel();
+    lotCountLabel_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    lotCountLabel_->setMinimumWidth(80);
     layout->addWidget(productNameLabel_);
     layout->addWidget(recipeVersionLabel_);
     layout->addWidget(lotIdLabel_);
@@ -34,7 +36,11 @@ InfoPanel::InfoPanel(QWidget* parent)
     layout->addWidget(resultSectionLabel_);
     layout->addSpacing(8);
     okCountLabel_ = createValueLabel();
+    okCountLabel_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    okCountLabel_->setMinimumWidth(80);
     ngCountLabel_ = createValueLabel();
+    ngCountLabel_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    ngCountLabel_->setMinimumWidth(80);
     yieldLabel_ = createValueLabel();
     layout->addWidget(okCountLabel_);
     layout->addWidget(ngCountLabel_);

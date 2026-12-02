@@ -156,6 +156,11 @@ QPushButton#startButton {
 QPushButton#startButton:hover {
     background-color: #13ad70;
 }
+QPushButton#startButton:disabled {
+    background-color: #C8CCD0;
+    color: #6F7378;
+    border-color: #B0B4B8;
+}
 
 QPushButton#stopButton, QPushButton#simulateFailButton {
     background-color: #F93827;
@@ -163,6 +168,11 @@ QPushButton#stopButton, QPushButton#simulateFailButton {
 }
 QPushButton#stopButton:hover, QPushButton#simulateFailButton:hover {
     background-color: #fa4f40;
+}
+QPushButton#stopButton:disabled {
+    background-color: #C8CCD0;
+    color: #6F7378;
+    border-color: #B0B4B8;
 }
 
 QPushButton#triggerButton {

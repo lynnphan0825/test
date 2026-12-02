@@ -23,6 +23,7 @@ public:
     void setNgCount(int count);
     void setPreviewImage(const QImage& image);
     void setProdMode(bool isProd);
+    bool hasPreview() const { return view_->hasImage(); }
     int okCount() const { return okCount_; }
     int ngCount() const { return ngCount_; }
     void retranslate();

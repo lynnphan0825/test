@@ -31,9 +31,13 @@ MainPage::MainPage(QWidget* parent)
     okCountLabel_ = new QLabel("0", this);
     okCountLabel_->setObjectName("countLabel");
     okCountLabel_->setProperty("state", "ok");
+    okCountLabel_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    okCountLabel_->setMinimumWidth(80);
     ngCountLabel_ = new QLabel("0", this);
     ngCountLabel_->setObjectName("countLabel");
     ngCountLabel_->setProperty("state", "ng");
+    ngCountLabel_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    ngCountLabel_->setMinimumWidth(80);
     countLayout->addWidget(okCountLabel_);
     countLayout->addWidget(ngCountLabel_);
     bannerLayout->addLayout(countLayout);
