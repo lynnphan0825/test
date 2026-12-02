@@ -22,8 +22,6 @@ InfoPanel::InfoPanel(QWidget* parent)
     recipeVersionLabel_ = createValueLabel();
     lotIdLabel_ = createValueLabel();
     lotCountLabel_ = createValueLabel();
-    lotCountLabel_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    lotCountLabel_->setMinimumWidth(80);
     layout->addWidget(productNameLabel_);
     layout->addWidget(recipeVersionLabel_);
     layout->addWidget(lotIdLabel_);
@@ -36,11 +34,7 @@ InfoPanel::InfoPanel(QWidget* parent)
     layout->addWidget(resultSectionLabel_);
     layout->addSpacing(8);
     okCountLabel_ = createValueLabel();
-    okCountLabel_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    okCountLabel_->setMinimumWidth(80);
     ngCountLabel_ = createValueLabel();
-    ngCountLabel_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    ngCountLabel_->setMinimumWidth(80);
     yieldLabel_ = createValueLabel();
     layout->addWidget(okCountLabel_);
     layout->addWidget(ngCountLabel_);
@@ -54,26 +48,18 @@ InfoPanel::InfoPanel(QWidget* parent)
     layout->addSpacing(8);
     oeeALabelCaption_ = createSectionLabel(lm.text("panel.availability"));
     oeeALabel_ = createDisabledValueLabel();
-    oeeALabel_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    oeeALabel_->setMinimumWidth(80);
     layout->addWidget(oeeALabelCaption_);
     layout->addWidget(oeeALabel_);
     oeePLabelCaption_ = createSectionLabel(lm.text("panel.performance"));
     oeePLabel_ = createDisabledValueLabel();
-    oeePLabel_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    oeePLabel_->setMinimumWidth(80);
     layout->addWidget(oeePLabelCaption_);
     layout->addWidget(oeePLabel_);
     oeeQLabelCaption_ = createSectionLabel(lm.text("panel.quality"));
     oeeQLabel_ = createDisabledValueLabel();
-    oeeQLabel_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    oeeQLabel_->setMinimumWidth(80);
     layout->addWidget(oeeQLabelCaption_);
     layout->addWidget(oeeQLabel_);
     oeeTotalLabelCaption_ = createSectionLabel(lm.text("panel.oee_total"));
     oeeTotalLabel_ = createDisabledValueLabel();
-    oeeTotalLabel_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    oeeTotalLabel_->setMinimumWidth(80);
     layout->addWidget(oeeTotalLabelCaption_);
     layout->addWidget(oeeTotalLabel_);
     layout->addSpacing(12);
@@ -84,8 +70,6 @@ InfoPanel::InfoPanel(QWidget* parent)
     layout->addWidget(cycleSectionLabel_);
     layout->addSpacing(8);
     cycleTimeLabel_ = createValueLabel();
-    cycleTimeLabel_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    cycleTimeLabel_->setMinimumWidth(80);
     layout->addWidget(cycleTimeLabel_);
     layout->addSpacing(12);
     layout->addWidget(createSeparator());
@@ -96,8 +80,6 @@ InfoPanel::InfoPanel(QWidget* parent)
     layout->addSpacing(8);
     cameraResLabel_ = createValueLabel();
     cameraFpsLabel_ = createValueLabel();
-    cameraFpsLabel_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    cameraFpsLabel_->setMinimumWidth(80);
     layout->addWidget(cameraResLabel_);
     layout->addWidget(cameraFpsLabel_);
 
