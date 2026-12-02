@@ -5,7 +5,7 @@ REM Output: AoiSystem_v0.1.0_x64.zip with aoi_app.exe, Qt DLLs, plugins, i18n, t
 setlocal
 
 set "AOI_ROOT=C:\Users\LYNN_PHAN\Desktop\opencode_project\AoiSystem"
-set "BUILD_DIR=%AOI_ROOT%\out\build\x64-Release\app"
+set "BUILD_DIR=%AOI_ROOT%\out\build\x64-Release"
 set "OUT_DIR=%AOI_ROOT%\out\package"
 set "OUT_ZIP=%AOI_ROOT%\out\AoiSystem_v0.1.0_x64.zip"
 
@@ -13,23 +13,23 @@ if not exist "%OUT_DIR%" mkdir "%OUT_DIR%"
 if exist "%OUT_ZIP%" del "%OUT_ZIP%"
 
 echo === Copying executable + assets ===
-copy /Y "%BUILD_DIR%\aoi_app.exe"        "%OUT_DIR%\" >nul
-copy /Y "%BUILD_DIR%\aoi_core.lib"        "%OUT_DIR%\" >nul
-copy /Y "%BUILD_DIR%\aoi_tests.exe"       "%OUT_DIR%\" >nul
-copy /Y "%BUILD_DIR%\theme.qss"           "%OUT_DIR%\" >nul
-copy /Y "%BUILD_DIR%\*.dll"               "%OUT_DIR%\" >nul
+copy /Y "%BUILD_DIR%\app\Release\aoi_app.exe"   "%OUT_DIR%\" >nul
+copy /Y "%BUILD_DIR%\core\Release\aoi_core.lib" "%OUT_DIR%\" >nul
+copy /Y "%BUILD_DIR%\tests\Release\aoi_tests.exe" "%OUT_DIR%\" >nul
+copy /Y "%BUILD_DIR%\app\Release\theme.qss"     "%OUT_DIR%\" >nul
+copy /Y "%BUILD_DIR%\app\Release\*.dll"         "%OUT_DIR%\" >nul
 
 REM Qt platform / format / style plugins (sub-folders)
-xcopy /E /I /Y "%BUILD_DIR%\platforms"      "%OUT_DIR%\platforms\"     >nul
-xcopy /E /I /Y "%BUILD_DIR%\imageformats"   "%OUT_DIR%\imageformats\"  >nul
-xcopy /E /I /Y "%BUILD_DIR%\iconengines"   "%OUT_DIR%\iconengines\"  >nul
-xcopy /E /I /Y "%BUILD_DIR%\styles"         "%OUT_DIR%\styles\"        >nul
-xcopy /E /I /Y "%BUILD_DIR%\tls"            "%OUT_DIR%\tls\"           >nul
-xcopy /E /I /Y "%BUILD_DIR%\generic"        "%OUT_DIR%\generic\"       >nul
-xcopy /E /I /Y "%BUILD_DIR%\networkinformation" "%OUT_DIR%\networkinformation\" >nul
+xcopy /E /I /Y "%BUILD_DIR%\app\Release\platforms"      "%OUT_DIR%\platforms\"     >nul
+xcopy /E /I /Y "%BUILD_DIR%\app\Release\imageformats"   "%OUT_DIR%\imageformats\"  >nul
+xcopy /E /I /Y "%BUILD_DIR%\app\Release\iconengines"   "%OUT_DIR%\iconengines\"  >nul
+xcopy /E /I /Y "%BUILD_DIR%\app\Release\styles"         "%OUT_DIR%\styles\"        >nul
+xcopy /E /I /Y "%BUILD_DIR%\app\Release\tls"            "%OUT_DIR%\tls\"           >nul
+xcopy /E /I /Y "%BUILD_DIR%\app\Release\generic"        "%OUT_DIR%\generic\"       >nul
+xcopy /E /I /Y "%BUILD_DIR%\app\Release\networkinformation" "%OUT_DIR%\networkinformation\" >nul
 
 REM i18n (so vi.json / en.json / zh.json ship together with the exe)
-xcopy /E /I /Y "%BUILD_DIR%\i18n"            "%OUT_DIR%\i18n\"          >nul
+xcopy /E /I /Y "%BUILD_DIR%\app\Release\i18n"            "%OUT_DIR%\i18n\"          >nul
 
 REM Sample data so FileCamera has something to play on first launch
 if exist "%AOI_ROOT%\data\samples" (

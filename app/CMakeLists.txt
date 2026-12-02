@@ -17,6 +17,8 @@ endif()
 find_package(Qt6 REQUIRED COMPONENTS Widgets)
 message(STATUS "Qt6 found at: ${Qt6_DIR}")
 
+add_subdirectory(services)
+
 qt_add_executable(aoi_app
   main.cpp
   ui/MainWindow.cpp
@@ -29,11 +31,6 @@ qt_add_executable(aoi_app
   ui/SettingsPage.cpp
   services/FrameThread.cpp
   services/LanguageManager.cpp
-  services/ModeManager.cpp
-  services/ProductData.cpp
-  services/OeeCounter.cpp
-  services/AppLogger.cpp
-  services/InspectionRunner.cpp
 )
 
 # Flat includes ("MainWindow.h", "LanguageManager.h") resolve through these
@@ -43,7 +40,7 @@ target_include_directories(aoi_app PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/services
 )
 
-target_link_libraries(aoi_app PRIVATE aoi_core Qt6::Widgets)
+target_link_libraries(aoi_app PRIVATE aoi_core aoi_services Qt6::Widgets)
 
 if(TARGET aoi_hal)
   target_link_libraries(aoi_app PRIVATE aoi_hal)

@@ -10,18 +10,21 @@ add_test(
   COMMAND aoi_tests "${CMAKE_SOURCE_DIR}/data/samples"
 )
 
-# ProductData does not use Q_OBJECT, so the test links cleanly without MOC bindings.
-# The other services (AppLogger, InspectionRunner, ModeManager, OeeCounter)
-# use Q_OBJECT signals; testing them in isolation requires wiring the MOC-
-# generated moc_*.cpp files into each test target. That works inside the
-# main aoi_app target (via AUTOMOC in app/CMakeLists.txt) but not yet in
-# the tests/ tree. Deferred; runtime behavior is covered by the deployed
-# smoke test (AppLogger entries fan into DiagnosticsPage, OeeCounter
-# updates InfoPanel, InspectionRunner drives the MainPage banner).
-add_executable(test_productdata test_productdata.cpp
-               ${CMAKE_SOURCE_DIR}/app/services/ProductData.cpp)
-target_link_libraries(test_productdata PRIVATE aoi_core Qt6::Core)
+add_executable(test_productdata test_productdata.cpp)
+target_link_libraries(test_productdata PRIVATE aoi_services)
 add_test(NAME productdata COMMAND test_productdata)
+
+add_executable(test_oeecounter test_oeecounter.cpp)
+target_link_libraries(test_oeecounter PRIVATE aoi_services)
+add_test(NAME oeecounter COMMAND test_oeecounter)
+
+add_executable(test_applogger test_applogger.cpp)
+target_link_libraries(test_applogger PRIVATE aoi_services)
+add_test(NAME applogger COMMAND test_applogger)
+
+add_executable(test_inspectionrunner test_inspectionrunner.cpp)
+target_link_libraries(test_inspectionrunner PRIVATE aoi_services)
+add_test(NAME inspectionrunner COMMAND test_inspectionrunner)
 
 add_executable(verify_hikcamera
     verify_hikcamera_compiles.cpp
@@ -35,9 +38,6 @@ target_compile_definitions(verify_hikcamera PRIVATE AOI_WITH_HIKROBOT=1)
 target_link_libraries(verify_hikcamera PRIVATE aoi_core)
 add_test(NAME hikcamera_compiles COMMAND verify_hikcamera)
 
-# End-to-end HikCamera flow against the mock MVS SDK. Verifies the actual
-# open() -> grab() -> close() sequence calls MVS in the right order and
-# that the frame buffer round-trip works.
 add_executable(verify_hikcamera_integration
     verify_hikcamera_integration.cpp
     ${CMAKE_SOURCE_DIR}/hal/src/HikCamera.cpp
