@@ -17,6 +17,7 @@ class CameraPage;
 class RecipePage;
 class DiagnosticsPage;
 class SettingsPage;
+class ProductData;
 
 enum class UserRole { Operator, Engineer };
 
@@ -33,6 +34,11 @@ private slots:
     void onPageChanged(int index);
     void onLanguageChanged();
     void onRoleChanged(int index);
+    void onModeToggled();
+    void onImportTriggered();
+    void onInspectionStateChanged(int state);
+    void onCountersChanged();
+    void onLogEntryAdded(const QString& level, const QString& message);
     void updateClock();
     void updateFps();
 
@@ -45,6 +51,7 @@ private:
     void setUserRole(UserRole role);
     void connectSignals();
     void refreshCounters();
+    void applyModeToUi();
     QString findI18nPath() const;
     QString findThemePath() const;
 
@@ -58,6 +65,8 @@ private:
     QAction* recipeAction_ = nullptr;
     QAction* diagnosticsAction_ = nullptr;
     QAction* settingsAction_ = nullptr;
+    QAction* modeAction_ = nullptr;
+    QAction* importAction_ = nullptr;
     QComboBox* languageCombo_ = nullptr;
     QComboBox* roleCombo_ = nullptr;
 
@@ -70,8 +79,11 @@ private:
     DiagnosticsPage* diagnosticsPage_ = nullptr;
     SettingsPage* settingsPage_ = nullptr;
 
+    ProductData* productData_ = nullptr;
+
     QLabel* statusCamera_ = nullptr;
     QLabel* statusRecipe_ = nullptr;
+    QLabel* statusMode_ = nullptr;
     QLabel* clockLabel_ = nullptr;
 
     QTimer* clockTimer_ = nullptr;

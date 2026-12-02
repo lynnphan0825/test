@@ -3,25 +3,33 @@
 #include <QApplication>
 #include <QDateTime>
 #include <QDir>
+#include <QFileDialog>
 #include <QFile>
 #include <QHBoxLayout>
 #include <QStatusBar>
 #include <QToolBar>
 
+#include "AppLogger.h"
 #include "CameraPage.h"
 #include "DiagnosticsPage.h"
 #include "FrameThread.h"
 #include "InfoPanel.h"
+#include "InspectionRunner.h"
 #include "LanguageManager.h"
 #include "MainPage.h"
+#include "ModeManager.h"
+#include "OeeCounter.h"
+#include "ProductData.h"
 #include "RecipePage.h"
 #include "SettingsPage.h"
 
 MainWindow::MainWindow(aoi::CameraConfig cfg, QWidget* parent)
     : QMainWindow(parent), cfg_(std::move(cfg)) {
-    setWindowTitle("AoiSystem");
+    setWindowTitle("AoiSystem MVP");
     setMinimumSize(1280, 800);
     resize(1440, 900);
+
+    productData_ = new ProductData();
 
     loadStyleSheet();
     setupUi();
@@ -49,8 +57,26 @@ MainWindow::MainWindow(aoi::CameraConfig cfg, QWidget* parent)
     auto& lm = LanguageManager::instance();
     connect(&lm, &LanguageManager::languageChanged, this, &MainWindow::onLanguageChanged);
 
+    auto& mm = ModeManager::instance();
+    connect(&mm, &ModeManager::modeChanged, this, [this](AppMode) { applyModeToUi(); });
+
+    auto& runner = InspectionRunner::instance();
+    connect(&runner, &InspectionRunner::stateChanged, this,
+            [this](InspectionState s) { onInspectionStateChanged(static_cast<int>(s)); });
+
+    auto& oee = OeeCounter::instance();
+    connect(&oee, &OeeCounter::countersChanged, this, &MainWindow::onCountersChanged);
+
+    auto& log = AppLogger::instance();
+    connect(&log, &AppLogger::entryAdded, this,
+            [this](const AppLogger::Entry& e) { onLogEntryAdded(e.level, e.message); });
+
     setUserRole(UserRole::Operator);
+    applyModeToUi();
+    refreshCounters();
     stackedWidget_->setCurrentIndex(0);
+
+    AppLogger::instance().info("AoiSystem MVP started");
 }
 
 MainWindow::~MainWindow() {
@@ -74,20 +100,15 @@ void MainWindow::setupToolBar() {
     auto& lm = LanguageManager::instance();
 
     mainAction_ = new QAction(lm.text("nav.main"), this);
-    mainAction_->setCheckable(true);
-    mainAction_->setData(0);
+    mainAction_->setCheckable(true); mainAction_->setData(0);
     cameraAction_ = new QAction(lm.text("nav.camera"), this);
-    cameraAction_->setCheckable(true);
-    cameraAction_->setData(1);
+    cameraAction_->setCheckable(true); cameraAction_->setData(1);
     recipeAction_ = new QAction(lm.text("nav.recipe"), this);
-    recipeAction_->setCheckable(true);
-    recipeAction_->setData(2);
+    recipeAction_->setCheckable(true); recipeAction_->setData(2);
     diagnosticsAction_ = new QAction(lm.text("nav.diagnostics"), this);
-    diagnosticsAction_->setCheckable(true);
-    diagnosticsAction_->setData(3);
+    diagnosticsAction_->setCheckable(true); diagnosticsAction_->setData(3);
     settingsAction_ = new QAction(lm.text("nav.settings"), this);
-    settingsAction_->setCheckable(true);
-    settingsAction_->setData(4);
+    settingsAction_->setCheckable(true); settingsAction_->setData(4);
 
     navGroup_->addAction(mainAction_);
     navGroup_->addAction(cameraAction_);
@@ -100,6 +121,16 @@ void MainWindow::setupToolBar() {
     toolBar_->addAction(recipeAction_);
     toolBar_->addAction(diagnosticsAction_);
     toolBar_->addAction(settingsAction_);
+
+    toolBar_->addSeparator();
+
+    importAction_ = new QAction(lm.text("action.import"), this);
+    toolBar_->addAction(importAction_);
+
+    modeAction_ = new QAction(this);
+    modeAction_->setCheckable(true);
+    toolBar_->addAction(modeAction_);
+    applyModeToUi();
 
     toolBar_->addSeparator();
 
@@ -168,6 +199,10 @@ void MainWindow::setupStatusBar() {
     auto* bar = statusBar();
     bar->setSizeGripEnabled(false);
 
+    statusMode_ = new QLabel(this);
+    statusMode_->setObjectName("valueLabel");
+    bar->addPermanentWidget(statusMode_, 0);
+
     statusCamera_ = new QLabel(this);
     statusCamera_->setObjectName("valueLabel");
     statusCamera_->setText("0.0 " + lm.text("unit.fps"));
@@ -199,8 +234,9 @@ void MainWindow::setUserRole(UserRole role) {
     cameraAction_->setEnabled(isEngineer);
     settingsAction_->setEnabled(isEngineer);
 
-    cameraAction_->setToolTip(isEngineer ? QString() : LanguageManager::instance().tr("tooltip.engineer_only"));
-    settingsAction_->setToolTip(isEngineer ? QString() : LanguageManager::instance().tr("tooltip.engineer_only"));
+    auto& lm = LanguageManager::instance();
+    cameraAction_->setToolTip(isEngineer ? QString() : lm.text("tooltip.engineer_only"));
+    settingsAction_->setToolTip(isEngineer ? QString() : lm.text("tooltip.engineer_only"));
 
     if (role == UserRole::Operator) {
         const int currentIndex = stackedWidget_->currentIndex();
@@ -209,6 +245,33 @@ void MainWindow::setUserRole(UserRole role) {
             mainAction_->setChecked(true);
         }
     }
+}
+
+void MainWindow::applyModeToUi() {
+    auto& mm = ModeManager::instance();
+    auto& lm = LanguageManager::instance();
+    const bool isProd = mm.isProd();
+    const QString modeText = isProd ? lm.text("nav.mode.prod") : lm.text("nav.mode.dev");
+
+    modeAction_->setText(QString("%1 [%2]")
+        .arg(lm.text("status.mode").arg(modeText))
+        .arg(modeText));
+    modeAction_->setChecked(isProd);
+
+    cameraAction_->setEnabled(isProd && currentRole_ == UserRole::Engineer);
+    settingsAction_->setEnabled(isProd && currentRole_ == UserRole::Engineer);
+
+    cameraAction_->setToolTip(isProd ? QString()
+        : (currentRole_ == UserRole::Engineer ? lm.text("tooltip.prod_only")
+                                              : lm.text("tooltip.engineer_only")));
+    settingsAction_->setToolTip(isProd ? QString()
+        : (currentRole_ == UserRole::Engineer ? lm.text("tooltip.prod_only")
+                                              : lm.text("tooltip.engineer_only")));
+
+    mainPage_->setProdMode(isProd);
+    infoPanel_->setProdMode(isProd);
+
+    if (statusMode_) statusMode_->setText(lm.text("status.mode").arg(modeText));
 }
 
 void MainWindow::connectSignals() {
@@ -225,52 +288,99 @@ void MainWindow::connectSignals() {
 
     connect(roleCombo_, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &MainWindow::onRoleChanged);
 
+    connect(importAction_, &QAction::triggered, this, &MainWindow::onImportTriggered);
+    connect(modeAction_, &QAction::triggered, this, &MainWindow::onModeToggled);
+
     connect(mainPage_, &MainPage::startRequested, this, [this]() {
+        AppLogger::instance().info("Start pressed");
+        InspectionRunner::instance().stopInspection();
         mainPage_->setResultState(ResultState::Ready);
     });
-
     connect(mainPage_, &MainPage::stopRequested, this, [this]() {
-        mainPage_->setResultState(ResultState::Idle);
+        AppLogger::instance().info("Stop pressed");
+        InspectionRunner::instance().stopInspection();
     });
-
     connect(mainPage_, &MainPage::triggerRequested, this, [this]() {
-        mainPage_->setResultState(ResultState::Capturing);
-        QTimer::singleShot(500, this, [this]() {
-            mainPage_->setResultState(ResultState::Processing);
-            QTimer::singleShot(500, this, [this]() {
-                mainPage_->setResultState(ResultState::Ready);
-            });
-        });
+        AppLogger::instance().info("Trigger pressed");
+        InspectionRunner::instance().startInspection();
     });
 
     connect(diagnosticsPage_, &DiagnosticsPage::simulatePassRequested, this, [this]() {
-        mainPage_->setResultState(ResultState::Pass);
-        mainPage_->setOkCount(mainPage_->okCount() + 1);
-        refreshCounters();
-        QTimer::singleShot(2000, this, [this]() {
-            mainPage_->setResultState(ResultState::Ready);
-        });
+        InspectionRunner::instance().forceResult(true);
     });
-
     connect(diagnosticsPage_, &DiagnosticsPage::simulateFailRequested, this, [this]() {
-        mainPage_->setResultState(ResultState::Fail);
-        mainPage_->setNgCount(mainPage_->ngCount() + 1);
-        refreshCounters();
-        QTimer::singleShot(2000, this, [this]() {
-            mainPage_->setResultState(ResultState::Ready);
-        });
+        InspectionRunner::instance().forceResult(false);
     });
 }
 
-void MainWindow::refreshCounters() {
-    const int ok = mainPage_->okCount();
-    const int ng = mainPage_->ngCount();
-    const int total = ok + ng;
-
-    infoPanel_->setOkCount(ok);
-    infoPanel_->setNgCount(ng);
-    infoPanel_->setYield(total > 0 ? (ok * 100.0 / total) : 100.0);
+void MainWindow::onInspectionStateChanged(int stateInt) {
+    const auto state = static_cast<InspectionState>(stateInt);
+    mainPage_->setResultState([](InspectionState s) -> ResultState {
+        switch (s) {
+            case InspectionState::Idle: return ResultState::Idle;
+            case InspectionState::Ready: return ResultState::Ready;
+            case InspectionState::Capturing: return ResultState::Capturing;
+            case InspectionState::Processing: return ResultState::Processing;
+            case InspectionState::Pass: return ResultState::Pass;
+            case InspectionState::Fail: return ResultState::Fail;
+        }
+        return ResultState::Idle;
+    }(state));
 }
+
+void MainWindow::onCountersChanged() {
+    const auto& oee = OeeCounter::instance();
+    infoPanel_->setOkCount(oee.okCount());
+    infoPanel_->setNgCount(oee.ngCount());
+    infoPanel_->setOee(oee.oee(), oee.availability(), oee.performance(), oee.quality());
+    infoPanel_->setYield(oee.yieldPercent());
+}
+
+void MainWindow::onLogEntryAdded(const QString& level, const QString& message) {
+    diagnosticsPage_->appendLog(level, message);
+}
+
+void MainWindow::onImportTriggered() {
+    auto& mm = ModeManager::instance();
+    QStringList filters;
+    QString title;
+    if (mm.isDev()) {
+        filters = QStringList() << "CSV (*.csv)" << "BMP (*.bmp)" << "All files (*)";
+        title = LanguageManager::instance().text("action.import");
+    } else {
+        filters = QStringList() << "BMP (*.bmp)" << "All files (*)";
+        title = LanguageManager::instance().text("import.image");
+    }
+    const QString path = QFileDialog::getOpenFileName(this, title, QString(), filters.join(";;"));
+    if (path.isEmpty()) return;
+
+    if (path.endsWith(".csv", Qt::CaseInsensitive)) {
+        QString err;
+        if (productData_->loadFromCsv(path, &err)) {
+            infoPanel_->setLotCount(productData_->count());
+            AppLogger::instance().info(QString("Loaded %1 product entries from %2")
+                .arg(productData_->count()).arg(path));
+        } else {
+            AppLogger::instance().error(QString("CSV load failed: %1").arg(err));
+        }
+    } else if (path.endsWith(".bmp", Qt::CaseInsensitive)) {
+        QImage img(path);
+        if (!img.isNull()) {
+            mainPage_->setPreviewImage(img);
+            AppLogger::instance().info(QString("Loaded image %1 (%2x%3)")
+                .arg(path).arg(img.width()).arg(img.height()));
+        }
+    }
+}
+
+void MainWindow::onModeToggled() {
+    auto& mm = ModeManager::instance();
+    mm.setMode(mm.isDev() ? AppMode::Prod : AppMode::Dev);
+    AppLogger::instance().info(QString("Mode changed to %1")
+        .arg(mm.isProd() ? "Prod" : "Dev"));
+}
+
+void MainWindow::refreshCounters() { onCountersChanged(); }
 
 QString MainWindow::findI18nPath() const {
     const QStringList candidates = {
@@ -278,11 +388,8 @@ QString MainWindow::findI18nPath() const {
         QApplication::applicationDirPath() + "/../i18n",
         QDir::currentPath() + "/app/i18n",
     };
-
     for (const QString& path : candidates) {
-        if (QDir(path).exists("en.json")) {
-            return path;
-        }
+        if (QDir(path).exists("en.json")) return path;
     }
     return {};
 }
@@ -293,22 +400,18 @@ QString MainWindow::findThemePath() const {
         QApplication::applicationDirPath() + "/../theme.qss",
         QDir::currentPath() + "/app/theme.qss",
     };
-
     for (const QString& path : candidates) {
-        if (QFile::exists(path)) {
-            return path;
-        }
+        if (QFile::exists(path)) return path;
     }
     return {};
 }
 
 void MainWindow::onFrame(const QImage& image, quint64 frameId) {
+    (void)frameId;
     ++framesInInterval_;
     ++totalFrames_;
 
-    if (fpsStartTime_ == 0) {
-        fpsStartTime_ = QDateTime::currentMSecsSinceEpoch();
-    }
+    if (fpsStartTime_ == 0) fpsStartTime_ = QDateTime::currentMSecsSinceEpoch();
 
     if (!resolutionReported_ && image.width() > 0 && image.height() > 0) {
         const QString actual = QString("%1 x %2").arg(image.width()).arg(image.height());
@@ -317,46 +420,39 @@ void MainWindow::onFrame(const QImage& image, quint64 frameId) {
         resolutionReported_ = true;
     }
 
-    if (stackedWidget_->currentIndex() == 0) {
-        mainPage_->setPreviewImage(image);
-    }
+    if (stackedWidget_->currentIndex() == 0) mainPage_->setPreviewImage(image);
+    if (stackedWidget_->currentIndex() == 1) cameraPage_->setPreviewImage(image);
 
-    if (stackedWidget_->currentIndex() == 1) {
-        cameraPage_->setPreviewImage(image);
-    }
-
-    const int w = image.width();
-    const int h = image.height();
     auto& lm = LanguageManager::instance();
-    statusCamera_->setText(QString("%1 x %2  |  %3 %4").arg(w).arg(h).arg(currentFps_, 0, 'f', 1).arg(lm.text("unit.fps")));
+    statusCamera_->setText(QString("%1 x %2  |  %3 %4")
+        .arg(image.width()).arg(image.height())
+        .arg(currentFps_, 0, 'f', 1).arg(lm.text("unit.fps")));
 }
 
 void MainWindow::onFailed(const QString& message) {
-    statusCamera_->setText(LanguageManager::instance().tr("status.error").arg(message));
+    auto& lm = LanguageManager::instance();
+    statusCamera_->setText(lm.text("status.error").arg(message));
+    AppLogger::instance().error(QString("FrameThread failed: %1").arg(message));
 }
 
 void MainWindow::onPageChanged(int index) {
     navGroup_->actions().at(index)->setChecked(true);
-
     if (index == 0) {
-        statusRecipe_->setText(LanguageManager::instance().tr("status.recipe_id").arg("REC-001"));
+        statusRecipe_->setText(LanguageManager::instance().text("status.recipe_id").arg("REC-001"));
     }
 }
 
 void MainWindow::onLanguageChanged() {
     auto& lm = LanguageManager::instance();
-
     mainAction_->setText(lm.text("nav.main"));
     cameraAction_->setText(lm.text("nav.camera"));
     recipeAction_->setText(lm.text("nav.recipe"));
     diagnosticsAction_->setText(lm.text("nav.diagnostics"));
     settingsAction_->setText(lm.text("nav.settings"));
+    importAction_->setText(lm.text("action.import"));
 
     roleCombo_->setItemText(0, lm.text("role.operator"));
     roleCombo_->setItemText(1, lm.text("role.engineer"));
-
-    cameraAction_->setToolTip(currentRole_ == UserRole::Engineer ? QString() : lm.text("tooltip.engineer_only"));
-    settingsAction_->setToolTip(currentRole_ == UserRole::Engineer ? QString() : lm.text("tooltip.engineer_only"));
 
     infoPanel_->retranslate();
     mainPage_->retranslate();
@@ -367,11 +463,14 @@ void MainWindow::onLanguageChanged() {
 
     statusRecipe_->setText(lm.text("status.recipe_id").arg("REC-001"));
     statusCamera_->setText(QString("0.0 %1").arg(lm.text("unit.fps")));
+
+    applyModeToUi();
 }
 
 void MainWindow::onRoleChanged(int index) {
     const auto role = static_cast<UserRole>(roleCombo_->itemData(index).toInt());
     setUserRole(role);
+    applyModeToUi();
 }
 
 void MainWindow::updateClock() {
@@ -380,16 +479,9 @@ void MainWindow::updateClock() {
 
 void MainWindow::updateFps() {
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    if (fpsStartTime_ == 0) {
-        fpsStartTime_ = now;
-        return;
-    }
-
+    if (fpsStartTime_ == 0) { fpsStartTime_ = now; return; }
     const qint64 elapsed = now - fpsStartTime_;
-    if (elapsed > 0) {
-        currentFps_ = framesInInterval_ * 1000.0 / static_cast<double>(elapsed);
-    }
-
+    if (elapsed > 0) currentFps_ = framesInInterval_ * 1000.0 / static_cast<double>(elapsed);
     framesInInterval_ = 0;
     fpsStartTime_ = now;
 

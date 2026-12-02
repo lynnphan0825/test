@@ -4,6 +4,8 @@ out/
 *.user
 *.suo
 CMakeUserPresets.json
+build_*.bat
+test_*.bat
 
 __pycache__/
 *.pyc

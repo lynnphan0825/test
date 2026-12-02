@@ -15,7 +15,7 @@ public:
     void setResolution(const QString& resolution);
     void setInputFps(double fps);
     void setFramesReceived(quint64 count);
-    void appendLog(const QString& message);
+    void appendLog(const QString& level, const QString& message);
     void retranslate();
 
 signals:

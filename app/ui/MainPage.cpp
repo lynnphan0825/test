@@ -93,6 +93,14 @@ void MainPage::setPreviewImage(const QImage& image) {
     view_->setImage(image);
 }
 
+void MainPage::setProdMode(bool isProd) {
+    auto& lm = LanguageManager::instance();
+    startButton_->setEnabled(isProd);
+    stopButton_->setEnabled(isProd);
+    startButton_->setToolTip(isProd ? QString() : lm.text("tooltip.prod_only"));
+    stopButton_->setToolTip(isProd ? QString() : lm.text("tooltip.prod_only"));
+}
+
 void MainPage::retranslate() {
     auto& lm = LanguageManager::instance();
     startButton_->setText(lm.text("action.start"));

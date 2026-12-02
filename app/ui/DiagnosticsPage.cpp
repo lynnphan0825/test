@@ -90,9 +90,9 @@ void DiagnosticsPage::setFramesReceived(quint64 count) {
     renderValues();
 }
 
-void DiagnosticsPage::appendLog(const QString& message) {
+void DiagnosticsPage::appendLog(const QString& level, const QString& message) {
     const QString timestamp = QDateTime::currentDateTime().toString("HH:mm:ss.zzz");
-    logEdit_->appendPlainText(QString("[%1] %2").arg(timestamp, message));
+    logEdit_->appendPlainText(QString("[%1] [%2] %3").arg(timestamp, level, message));
 }
 
 void DiagnosticsPage::retranslate() {

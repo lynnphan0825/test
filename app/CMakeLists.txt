@@ -29,6 +29,11 @@ qt_add_executable(aoi_app
   ui/SettingsPage.cpp
   services/FrameThread.cpp
   services/LanguageManager.cpp
+  services/ModeManager.cpp
+  services/ProductData.cpp
+  services/OeeCounter.cpp
+  services/AppLogger.cpp
+  services/InspectionRunner.cpp
 )
 
 # Flat includes ("MainWindow.h", "LanguageManager.h") resolve through these

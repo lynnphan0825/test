@@ -21,9 +21,11 @@ InfoPanel::InfoPanel(QWidget* parent)
     productNameLabel_ = createValueLabel();
     recipeVersionLabel_ = createValueLabel();
     lotIdLabel_ = createValueLabel();
+    lotCountLabel_ = createValueLabel();
     layout->addWidget(productNameLabel_);
     layout->addWidget(recipeVersionLabel_);
     layout->addWidget(lotIdLabel_);
+    layout->addWidget(lotCountLabel_);
     layout->addSpacing(12);
     layout->addWidget(createSeparator());
     layout->addSpacing(12);
@@ -102,6 +104,11 @@ void InfoPanel::setLotId(const QString& lotId) {
     lotIdLabel_->setText(lotId);
 }
 
+void InfoPanel::setLotCount(int count) {
+    lotCount_ = count;
+    renderValues();
+}
+
 void InfoPanel::setOkCount(int count) {
     okCount_ = count;
     renderValues();
@@ -115,6 +122,18 @@ void InfoPanel::setNgCount(int count) {
 void InfoPanel::setYield(double percent) {
     yield_ = percent;
     renderValues();
+}
+
+void InfoPanel::setOee(double total, double availability, double performance, double quality) {
+    oeeTotal_ = total;
+    oeeAvail_ = availability;
+    oeePerf_ = performance;
+    oeeQual_ = quality;
+    renderValues();
+}
+
+void InfoPanel::setProdMode(bool isProd) {
+    (void)isProd;
 }
 
 void InfoPanel::setCycleTimeMs(int ms) {
@@ -155,6 +174,7 @@ void InfoPanel::renderValues() {
     productNameLabel_->setText(lm.text("panel.product_name") + ": " + productName_);
     recipeVersionLabel_->setText(lm.text("panel.recipe_version") + ": " + recipeVersion_);
     lotIdLabel_->setText(lm.text("panel.lot_id") + ": " + lotId_);
+    lotCountLabel_->setText(lm.text("panel.lot_count") + QString(": %1").arg(lotCount_));
 
     okCountLabel_->setText(lm.text("panel.ok_count") + QString(": %1").arg(okCount_));
     ngCountLabel_->setText(lm.text("panel.ng_count") + QString(": %1").arg(ngCount_));
@@ -164,6 +184,11 @@ void InfoPanel::renderValues() {
 
     cameraResLabel_->setText(lm.text("panel.resolution") + QString(": %1").arg(camRes_));
     cameraFpsLabel_->setText(lm.text("panel.fps") + QString(": %1 %2").arg(camFps_, 0, 'f', 1).arg(lm.text("unit.fps")));
+
+    oeeALabel_->setText(QString("%1%").arg(oeeAvail_, 0, 'f', 1));
+    oeePLabel_->setText(QString("%1%").arg(oeePerf_, 0, 'f', 1));
+    oeeQLabel_->setText(QString("%1%").arg(oeeQual_, 0, 'f', 1));
+    oeeTotalLabel_->setText(QString("%1%").arg(oeeTotal_, 0, 'f', 1));
 }
 
 QLabel* InfoPanel::createSectionLabel(const QString& text) {

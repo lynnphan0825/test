@@ -12,12 +12,15 @@ public:
     void setProductName(const QString& name);
     void setRecipeVersion(const QString& version);
     void setLotId(const QString& lotId);
+    void setLotCount(int count);
     void setOkCount(int count);
     void setNgCount(int count);
     void setYield(double percent);
+    void setOee(double total, double availability, double performance, double quality);
     void setCycleTimeMs(int ms);
     void setCameraResolution(const QString& resolution);
     void setCameraFps(double fps);
+    void setProdMode(bool isProd);
     void retranslate();
 
 private:
@@ -31,6 +34,7 @@ private:
     QLabel* productNameLabel_ = nullptr;
     QLabel* recipeVersionLabel_ = nullptr;
     QLabel* lotIdLabel_ = nullptr;
+    QLabel* lotCountLabel_ = nullptr;
 
     QLabel* resultSectionLabel_ = nullptr;
     QLabel* okCountLabel_ = nullptr;
@@ -57,10 +61,15 @@ private:
     QString productName_ = "PCBA-MAIN-V2";
     QString recipeVersion_ = "v1.2.0";
     QString lotId_ = "LOT-2026-001";
+    int lotCount_ = 0;
     int okCount_ = 0;
     int ngCount_ = 0;
     double yield_ = 100.0;
     int cycleMs_ = 0;
     QString camRes_ = "-- x --";
     double camFps_ = 0.0;
+    double oeeTotal_ = 100.0;
+    double oeeAvail_ = 100.0;
+    double oeePerf_ = 100.0;
+    double oeeQual_ = 100.0;
 };
