@@ -36,6 +36,11 @@ if exist "%AOI_ROOT%\data\samples" (
     xcopy /E /I /Y "%AOI_ROOT%\data\samples" "%OUT_DIR%\data\samples\" >nul
 )
 
+REM Production-deploy guide for the operator at the AOI PC
+if exist "%AOI_ROOT%\PRODUCTION_DEPLOY.md" (
+    copy /Y "%AOI_ROOT%\PRODUCTION_DEPLOY.md" "%OUT_DIR%\PRODUCTION_DEPLOY.md" >nul
+)
+
 REM Quick-start batch for production PC
 (
     echo @echo off

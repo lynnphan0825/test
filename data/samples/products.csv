@@ -1,0 +1,6 @@
+lot_id,product_id,expected_yield,note
+LOT-2026-001,PCBA-MAIN-V2,98,Initial pilot lot
+LOT-2026-002,PCBA-MAIN-V2,98,
+LOT-2026-003,PCBA-AUX-V1,95,Auxiliary board series
+LOT-2026-004,PCBA-MAIN-V2,99,After process tuning
+LOT-2026-005,PCBA-PWR-V3,97,Power board variant
