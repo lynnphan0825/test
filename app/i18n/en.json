@@ -76,7 +76,7 @@
   "camera.parameters": "Parameters",
   "tooltip.dev_only": "Available in Dev mode only",
   "tooltip.prod_only": "Available in Prod (camera) mode only",
-  "status.mode": "Mode: %1",
+  "status.mode": "Mode",
   "log.info": "INFO",
   "log.warn": "WARN",
   "log.error": "ERROR",
