@@ -18,6 +18,7 @@ public:
 signals:
     void frameReady(QImage image, quint64 frameId);
     void failed(QString message);
+    void connected(bool ok);
 
 protected:
     void run() override;

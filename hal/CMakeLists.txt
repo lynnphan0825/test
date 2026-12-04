@@ -20,8 +20,8 @@ if(AOI_WITH_HIKROBOT)
 
   target_include_directories(aoi_hal PUBLIC include)
   target_include_directories(aoi_hal PRIVATE "${AOI_MVS_ROOT}/Development/Includes")
-  target_link_directories(aoi_hal PRIVATE "${AOI_MVS_ROOT}/Development/Libraries/win64")
-  target_link_libraries(aoi_hal PRIVATE MvCameraControl)
+  target_link_directories(aoi_hal PUBLIC "${AOI_MVS_ROOT}/Development/Libraries/win64")
+  target_link_libraries(aoi_hal PUBLIC MvCameraControl)
 
   target_compile_definitions(aoi_hal PUBLIC AOI_WITH_HIKROBOT=1)
 else()

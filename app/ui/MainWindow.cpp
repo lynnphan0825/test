@@ -41,6 +41,7 @@ MainWindow::MainWindow(aoi::CameraConfig cfg, QWidget* parent)
     thread_ = new FrameThread(cfg_, this);
     connect(thread_, &FrameThread::frameReady, this, &MainWindow::onFrame);
     connect(thread_, &FrameThread::failed, this, &MainWindow::onFailed);
+    connect(thread_, &FrameThread::connected, this, &MainWindow::onCameraConnected);
     thread_->start();
 
     mainPage_->setFrameThread(thread_);
@@ -315,7 +316,17 @@ void MainWindow::applyModeToUi() {
     mainPage_->setProdMode(isProd);
     infoPanel_->setProdMode(isProd);
 
+    mainPage_->setPreviewState(FrameView::State::NoSignal);
+    cameraPage_->setPreviewState(FrameView::State::NoSignal);
+    resolutionReported_ = false;
+
     if (statusMode_) statusMode_->setText(lm.text("status.mode").arg(modeText));
+}
+
+void MainWindow::onCameraConnected(bool ok) {
+    const auto state = ok ? FrameView::State::NoImage : FrameView::State::NoSignal;
+    mainPage_->setPreviewState(state);
+    cameraPage_->setPreviewState(state);
 }
 
 void MainWindow::connectSignals() {
@@ -465,12 +476,7 @@ void MainWindow::onFrame(const QImage& image, quint64 frameId) {
     }
 
     if (stackedWidget_->currentIndex() == 0) {
-        const auto st = InspectionRunner::instance().state();
-        const bool inspecting = (st == InspectionState::Capturing ||
-                                 st == InspectionState::Processing);
-        if (inspecting || !mainPage_->hasPreview()) {
-            mainPage_->setPreviewImage(image);
-        }
+        mainPage_->setPreviewImage(image);
     }
     if (stackedWidget_->currentIndex() == 1) cameraPage_->setPreviewImage(image);
 

@@ -97,6 +97,10 @@ void MainPage::setPreviewImage(const QImage& image) {
     view_->setImage(image);
 }
 
+void MainPage::setPreviewState(FrameView::State state) {
+    view_->setState(state);
+}
+
 void MainPage::setProdMode(bool isProd) {
     auto& lm = LanguageManager::instance();
     startButton_->setEnabled(isProd);

@@ -32,6 +32,7 @@ private slots:
     void onFrame(const QImage& image, quint64 frameId);
     void onFailed(const QString& message);
     void onPageChanged(int index);
+    void onCameraConnected(bool ok);
     void onLanguageChanged();
     void onRoleChanged(int index);
     void onModeToggled();

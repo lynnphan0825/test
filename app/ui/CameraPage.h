@@ -19,6 +19,7 @@ public:
     void setCameraFrameRate(double fps);
     void setCameraResolution(const QString& resolution);
     void setPreviewImage(const QImage& image);
+    void setPreviewState(FrameView::State state);
     void retranslate();
 
 private:

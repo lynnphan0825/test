@@ -21,6 +21,8 @@ QImage toQImage(const aoi::Frame& frame) {
         return QImage(frame.data.data(), frame.width, frame.height, stride, QImage::Format_BGR888).copy();
     case aoi::PixelFormat::Mono8:
         return QImage(frame.data.data(), frame.width, frame.height, stride, QImage::Format_Grayscale8).copy();
+    case aoi::PixelFormat::BayerBG8:
+        return QImage(frame.data.data(), frame.width, frame.height, stride, QImage::Format_Grayscale8).copy();
     default:
         return {};
     }
@@ -59,12 +61,15 @@ void FrameThread::run() {
 
     if (!camera->open(cfg_)) {
         emit failed(QStringLiteral("%1: failed to open").arg(QString::fromLatin1(camera->name())));
+        emit connected(false);
         return;
     }
 
+    emit connected(true);
+
     aoi::Frame frame;
     while (!stop_.load()) {
-        if (!camera->grab(frame, 500)) {
+        if (!camera->grab(frame, 2000)) {
             continue;
         }
         const QImage image = toQImage(frame);

@@ -2,7 +2,12 @@
 REM Build helper for AoiSystem MVP. Uses Ninja generator (single-config,
 REM matches CMakeSettings.json intent and puts aoi_app.exe directly at
 REM out/build/<config>/app/aoi_app.exe so Visual Studio F5 works).
+REM
 REM Usage: build.bat [Release|Debug]   (default: Release)
+REM
+REM Optional: enable HikCamera (Hikrobot MVS SDK) by setting MVS_ROOT:
+REM   set MVS_ROOT=D:\Users\LYNN_PHAN\Desktop\AOI\MVS
+REM   build.bat
 
 setlocal
 
@@ -17,10 +22,40 @@ set "CMAKE=C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\C
 set "NINJA=C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe"
 set "WINDEPLOYQT=%QT_DIR%\bin\windeployqt.exe"
 
+REM HikCamera (Hikrobot MVS SDK) - optional, enabled when MVS_ROOT is set
+set "AOI_WITH_HIKROBOT_FLAGS="
+if not "%MVS_ROOT%"=="" (
+    if exist "%MVS_ROOT%\Development\Includes\MvCameraControl.h" (
+        set "AOI_WITH_HIKROBOT_FLAGS=-DAOI_WITH_HIKROBOT=ON -DAOI_MVS_ROOT=%MVS_ROOT%"
+        echo === HikCamera ENABLED with MVS SDK at %MVS_ROOT% ===
+    ) else (
+        echo [WARN] MVS_ROOT set but Development\Includes\MvCameraControl.h not found
+        echo [WARN] HikCamera DISABLED
+    )
+)
+
 call "%VCVARS%" > nul
 if errorlevel 1 (
     echo [ERROR] vcvars64.bat failed
     exit /b 1
+)
+
+REM If HikCamera flag changed since last configure, clean and reconfigure.
+set "NEEDS_CLEAN=0"
+if not "%AOI_WITH_HIKROBOT_FLAGS%"=="" (
+    if exist "%BUILD_DIR%\CMakeCache.txt" (
+        findstr /C:"AOI_WITH_HIKROBOT:BOOL=ON" "%BUILD_DIR%\CMakeCache.txt" >nul
+        if errorlevel 1 set "NEEDS_CLEAN=1"
+    )
+) else (
+    if exist "%BUILD_DIR%\CMakeCache.txt" (
+        findstr /C:"AOI_WITH_HIKROBOT:BOOL=ON" "%BUILD_DIR%\CMakeCache.txt" >nul
+        if not errorlevel 1 set "NEEDS_CLEAN=1"
+    )
+)
+if "%NEEDS_CLEAN%"=="1" (
+    echo === Reconfiguring for HikCamera change ===
+    rmdir /S /Q "%BUILD_DIR%"
 )
 
 if not exist "%BUILD_DIR%\CMakeCache.txt" (
@@ -28,15 +63,21 @@ if not exist "%BUILD_DIR%\CMakeCache.txt" (
     "%CMAKE%" -S "%AOI_ROOT%" -B "%BUILD_DIR%" -G "Ninja" ^
         -DCMAKE_PREFIX_PATH="%QT_DIR%" ^
         -DCMAKE_BUILD_TYPE=%CONFIG% ^
-        -DAOI_BUILD_TESTS=ON -DAOI_BUILD_APP=ON
+        -DAOI_BUILD_TESTS=ON -DAOI_BUILD_APP=ON ^
+        %AOI_WITH_HIKROBOT_FLAGS%
     if errorlevel 1 (
         echo [ERROR] CMake configure failed
         exit /b 1
     )
+) else (
+    echo === Cache exists, building incrementally ===
 )
 
 echo === Building %CONFIG% ===
-"%NINJA%" -C "%BUILD_DIR%"
+REM Use NINJA_JOBS env var to override default parallelism if MSVC runs
+REM out of heap (fatal error C1060). Default to 2 jobs for stability.
+if "%NINJA_JOBS%"=="" set "NINJA_JOBS=2"
+"%NINJA%" -C "%BUILD_DIR%" -j %NINJA_JOBS%
 if errorlevel 1 (
     echo [ERROR] Build failed
     exit /b 1
@@ -56,4 +97,5 @@ if errorlevel 1 (
 
 echo === Done ===
 echo Binary: %BUILD_DIR%\app\aoi_app.exe
+if not "%MVS_ROOT%"=="" echo HikCamera: ENABLED
 endlocal

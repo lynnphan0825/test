@@ -44,7 +44,11 @@ typedef struct {
 
 typedef struct {
     unsigned int nCurrentIp;
-    unsigned int nReserved;
+    unsigned int nDefaultIp;
+    unsigned int nReserved[6];
+    char         chUserDefinedName[16];
+    char         chSerialNumber[16];
+    char         chModelName[32];
     char         chReserved[256];
 } MV_GIGE_DEVICE_INFO;
 

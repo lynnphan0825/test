@@ -19,6 +19,14 @@ copy /Y "%BUILD_DIR%\tests\aoi_tests.exe" "%OUT_DIR%\" >nul
 copy /Y "%BUILD_DIR%\app\theme.qss"       "%OUT_DIR%\" >nul
 copy /Y "%BUILD_DIR%\app\*.dll"           "%OUT_DIR%\" >nul
 
+REM Hikrobot MVS SDK runtime DLL - DO NOT copy into the package.
+REM aoi_app.exe must load MvCameraControl.dll from the system install path
+REM (e.g., C:\Program Files (x86)\Common Files\MVS\Runtime\Win64_x64\)
+REM so its behavior matches MVS Studio / BasicDemo.exe. Loading from
+REM the package folder (priority 1) caused EnumDevices to fail with 0x8000000c.
+REM If this DLL ends up in OUT_DIR from a previous deploy, remove it.
+if exist "%OUT_DIR%\MvCameraControl.dll" del /F /Q "%OUT_DIR%\MvCameraControl.dll" >nul 2>&1
+
 REM Qt platform / format / style plugins (sub-folders)
 xcopy /E /I /Y "%BUILD_DIR%\app\platforms"      "%OUT_DIR%\platforms\"     >nul
 xcopy /E /I /Y "%BUILD_DIR%\app\imageformats"   "%OUT_DIR%\imageformats\"  >nul

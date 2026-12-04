@@ -6,6 +6,8 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 
+#include <cstdio>
+
 LanguageManager& LanguageManager::instance() {
     static LanguageManager inst;
     return inst;
@@ -35,6 +37,7 @@ void LanguageManager::loadTranslations(Language lang) {
 
     const QString basePath = findI18nPath();
     if (basePath.isEmpty()) {
+        std::fprintf(stderr, "[LanguageManager] no i18n directory found (looked under app dir, ../i18n, cwd, build-time AOI_I18N_DIR)\n");
         return;
     }
 
@@ -51,13 +54,17 @@ void LanguageManager::loadTranslations(Language lang) {
         break;
     }
 
-    QFile file(basePath + QLatin1Char('/') + fileName);
+    const QString fullPath = basePath + QLatin1Char('/') + fileName;
+    QFile file(fullPath);
     if (!file.open(QIODevice::ReadOnly)) {
+        std::fprintf(stderr, "[LanguageManager] cannot open %s: %s\n",
+                     qPrintable(fullPath), qPrintable(file.errorString()));
         return;
     }
 
     const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
     if (!doc.isObject()) {
+        std::fprintf(stderr, "[LanguageManager] %s is not a valid JSON object\n", qPrintable(fullPath));
         return;
     }
 

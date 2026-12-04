@@ -38,26 +38,77 @@ int channelsFor(PixelFormat fmt) {
 
 bool gigeIpMatches(const MV_GIGE_DEVICE_INFO& gige, const std::string& wantIp) {
     if (wantIp.empty()) return true;
-    char actual[32] = {};
-    std::snprintf(actual, sizeof(actual), "%u.%u.%u.%u",
+    char be[32] = {};
+    char le[32] = {};
+    std::snprintf(be, sizeof(be), "%u.%u.%u.%u",
                   (gige.nCurrentIp >> 24) & 0xFF,
                   (gige.nCurrentIp >> 16) & 0xFF,
                   (gige.nCurrentIp >> 8)  & 0xFF,
                   (gige.nCurrentIp)       & 0xFF);
-    return wantIp == actual;
+    std::snprintf(le, sizeof(le), "%u.%u.%u.%u",
+                  (gige.nCurrentIp)       & 0xFF,
+                  (gige.nCurrentIp >> 8)  & 0xFF,
+                  (gige.nCurrentIp >> 16) & 0xFF,
+                  (gige.nCurrentIp >> 24) & 0xFF);
+    return wantIp == be || wantIp == le;
+}
+
+void logGigEDevice(const MV_CC_DEVICE_INFO* info, int index) {
+    if (!info) return;
+    if (info->nTLayerType != MV_GIGE_DEVICE) return;
+    const auto& gige = info->SpecialInfo.stGigEInfo;
+    char big[32] = {};
+    char little[32] = {};
+    std::snprintf(big, sizeof(big), "%u.%u.%u.%u",
+                  (gige.nCurrentIp >> 24) & 0xFF,
+                  (gige.nCurrentIp >> 16) & 0xFF,
+                  (gige.nCurrentIp >> 8)  & 0xFF,
+                  (gige.nCurrentIp)       & 0xFF);
+    std::snprintf(little, sizeof(little), "%u.%u.%u.%u",
+                  (gige.nCurrentIp)       & 0xFF,
+                  (gige.nCurrentIp >> 8)  & 0xFF,
+                  (gige.nCurrentIp >> 16) & 0xFF,
+                  (gige.nCurrentIp >> 24) & 0xFF);
+    std::fprintf(stderr,
+        "[%s] device[%d] raw=0x%08x big-endian=%s little-endian=%s name='%s' serial='%s'\n",
+        kName, index,
+        static_cast<unsigned>(gige.nCurrentIp),
+        big, little,
+        gige.chUserDefinedName,
+        gige.chSerialNumber);
 }
 
 bool setEnum(void* handle, const char* key, unsigned int value) {
-    return MV_CC_SetEnumValue(handle, key, value) == MV_OK;
+    int ret = MV_CC_SetEnumValue(handle, key, value);
+    if (ret != MV_OK) {
+        std::fprintf(stderr, "[%s] setEnum(%s, %u) failed: 0x%x\n", kName, key, value, ret);
+        return false;
+    }
+    return true;
 }
 bool setFloat(void* handle, const char* key, float value) {
-    return MV_CC_SetFloatValue(handle, key, value) == MV_OK;
+    int ret = MV_CC_SetFloatValue(handle, key, value);
+    if (ret != MV_OK) {
+        std::fprintf(stderr, "[%s] setFloat(%s, %g) failed: 0x%x\n", kName, key, value, ret);
+        return false;
+    }
+    return true;
 }
 bool setBool(void* handle, const char* key, bool value) {
-    return MV_CC_SetBoolValue(handle, key, value) == MV_OK;
+    int ret = MV_CC_SetBoolValue(handle, key, value);
+    if (ret != MV_OK) {
+        std::fprintf(stderr, "[%s] setBool(%s, %d) failed: 0x%x\n", kName, key, value ? 1 : 0, ret);
+        return false;
+    }
+    return true;
 }
 bool setInt(void* handle, const char* key, int value) {
-    return MV_CC_SetIntValue(handle, key, value) == MV_OK;
+    int ret = MV_CC_SetIntValue(handle, key, value);
+    if (ret != MV_OK) {
+        std::fprintf(stderr, "[%s] setInt(%s, %d) failed: 0x%x\n", kName, key, value, ret);
+        return false;
+    }
+    return true;
 }
 
 void logErr(const char* what, int ret) {
@@ -99,10 +150,13 @@ bool HikCamera::open(const CameraConfig& cfg) {
 
     int deviceIdx = 0;
     if ((enumMask & MV_GIGE_DEVICE) && !cfg.ip.empty()) {
+        std::fprintf(stderr, "[%s] looking for GigE device with ip=%s, %u device(s) enumerated\n",
+                     kName, cfg.ip.c_str(), deviceList.nDeviceNum);
         bool matched = false;
         for (unsigned i = 0; i < deviceList.nDeviceNum; ++i) {
             MV_CC_DEVICE_INFO* info = deviceList.pDeviceInfo[i];
             if (!info || info->nTLayerType != MV_GIGE_DEVICE) continue;
+            logGigEDevice(info, static_cast<int>(i));
             if (gigeIpMatches(info->SpecialInfo.stGigEInfo, cfg.ip)) {
                 deviceIdx = static_cast<int>(i);
                 matched = true;
@@ -110,7 +164,7 @@ bool HikCamera::open(const CameraConfig& cfg) {
             }
         }
         if (!matched) {
-            std::fprintf(stderr, "[%s] no GigE device matched ip=%s\n",
+            std::fprintf(stderr, "[%s] no GigE device matched ip=%s (check stderr above for actual IPs)\n",
                          kName, cfg.ip.c_str());
             MV_CC_Finalize();
             return false;
@@ -175,7 +229,11 @@ bool HikCamera::grab(Frame& out, int timeoutMs) {
 
     MV_FRAME_OUT frame{};
     int nRet = MV_CC_GetImageBuffer(handle_, &frame, timeoutMs);
-    if (nRet != MV_OK) return false;
+    if (nRet != MV_OK) {
+        std::fprintf(stderr, "[%s] MV_CC_GetImageBuffer failed: 0x%x (timeout=%d ms)\n",
+                     kName, nRet, timeoutMs);
+        return false;
+    }
 
     Frame f;
     f.width  = static_cast<int>(frame.stFrameInfo.nWidth);
@@ -188,7 +246,19 @@ bool HikCamera::grab(Frame& out, int timeoutMs) {
     const auto* src = static_cast<std::uint8_t*>(frame.pBufAddr);
     f.data.assign(src, src + bytes);
 
-    MV_CC_FreeImageBuffer(handle_, &frame);
+    static bool loggedFirst = false;
+    if (!loggedFirst) {
+        std::fprintf(stderr, "[%s] first frame: %dx%d pixelType=0x%x format=%d bytes=%zu\n",
+                     kName, f.width, f.height,
+                     static_cast<unsigned>(frame.stFrameInfo.enPixelType),
+                     static_cast<int>(f.format), bytes);
+        loggedFirst = true;
+    }
+
+    {
+        const int freeRet = MV_CC_FreeImageBuffer(handle_, &frame);
+        if (freeRet != MV_OK) logErr("MV_CC_FreeImageBuffer", freeRet);
+    }
 
     out = std::move(f);
     return true;
@@ -203,14 +273,18 @@ void HikCamera::close() {
 #ifdef AOI_WITH_HIKROBOT
     if (handle_) {
         if (grabbing_) {
-            MV_CC_StopGrabbing(handle_);
+            const int r = MV_CC_StopGrabbing(handle_);
+            if (r != MV_OK) logErr("MV_CC_StopGrabbing", r);
             grabbing_ = false;
         }
-        MV_CC_CloseDevice(handle_);
-        MV_CC_DestroyHandle(handle_);
+        const int r1 = MV_CC_CloseDevice(handle_);
+        if (r1 != MV_OK) logErr("MV_CC_CloseDevice", r1);
+        const int r2 = MV_CC_DestroyHandle(handle_);
+        if (r2 != MV_OK) logErr("MV_CC_DestroyHandle", r2);
         handle_ = nullptr;
     }
-    MV_CC_Finalize();
+    const int r3 = MV_CC_Finalize();
+    if (r3 != MV_OK) logErr("MV_CC_Finalize", r3);
 #else
     handle_ = nullptr;
     grabbing_ = false;

@@ -53,6 +53,9 @@ void AppLogger::append(const QString& level, const QString& msg) {
         QTextStream out(&f);
         out << line;
         out.flush();
+    } else {
+        std::fprintf(stderr, "[AppLogger] cannot open log file %s: %s\n",
+                     qPrintable(logPath_), qPrintable(f.errorString()));
     }
 
     emit entryAdded(e);
