@@ -1,24 +1,39 @@
 ﻿#include "LoginImagePanel.h"
 
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QPainter>
 #include <QCoreApplication>
 
 namespace {
-QString resolveImagePath() {
-    const QStringList candidates = {
-        QCoreApplication::applicationDirPath() + "/images/login_bg.jfif",
-        QCoreApplication::applicationDirPath() + "/images/login_bg.jpg",
-        QCoreApplication::applicationDirPath() + "/images/login_bg.png",
-        QCoreApplication::applicationDirPath() + "/../images/login_bg.jfif",
-        QCoreApplication::applicationDirPath() + "/../images/login_bg.jpg",
-        QCoreApplication::applicationDirPath() + "/../images/login_bg.png",
-    };
-    for (const QString& p : candidates) {
-        if (QFileInfo::exists(p)) return p;
+
+QString findImage(const QStringList& dirs, const QStringList& names) {
+    const QStringList exts = {".png", ".jpg", ".jpeg", ".jfif"};
+    for (const QString& d : dirs) {
+        for (const QString& base : names) {
+            for (const QString& ext : exts) {
+                const QString p = d + "/" + base + ext;
+                if (QFileInfo::exists(p)) return p;
+            }
+        }
     }
     return {};
+}
+
+QString resolveImagePath() {
+    const QString appDir = QCoreApplication::applicationDirPath();
+    const QStringList dirs = {
+        appDir + "/images",
+        appDir + "/../images",
+        appDir + "/../../images",
+    };
+    const QStringList names = {
+        "login",
+        "login_bg",
+        "background",
+    };
+    return findImage(dirs, names);
 }
 }
 
