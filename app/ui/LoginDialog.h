@@ -2,10 +2,11 @@
 
 #include <QDialog>
 
+class QFrame;
+class QLabel;
 class QLineEdit;
 class QCheckBox;
 class QPushButton;
-class QLabel;
 class QTimer;
 
 #include "AuthService.h"
@@ -33,15 +34,17 @@ private:
     void setError(const QString& key);
     void setLockedState(int secondsRemaining);
     void clearError();
+    void playAppearAnimation();
 
-    QLineEdit*   usernameEdit_  = nullptr;
-    QLineEdit*   passwordEdit_  = nullptr;
-    QCheckBox*   rememberCheck_ = nullptr;
-    QPushButton* loginButton_   = nullptr;
-    QLabel*      titleLabel_    = nullptr;
-    QLabel*      usernameLabel_ = nullptr;
-    QLabel*      passwordLabel_ = nullptr;
-    QLabel*      errorLabel_    = nullptr;
-    QLabel*      lockLabel_     = nullptr;
-    QTimer*      lockTimer_     = nullptr;
+    QFrame*      imagePanel_     = nullptr;
+    QLineEdit*   usernameEdit_   = nullptr;
+    QLineEdit*   passwordEdit_   = nullptr;
+    QCheckBox*   rememberCheck_  = nullptr;
+    QPushButton* loginButton_    = nullptr;
+    QLabel*      formTitle_      = nullptr;
+    QLabel*      usernameLabel_  = nullptr;
+    QLabel*      passwordLabel_  = nullptr;
+    QLabel*      errorLabel_     = nullptr;
+    QLabel*      lockLabel_      = nullptr;
+    QTimer*      lockTimer_      = nullptr;
 };

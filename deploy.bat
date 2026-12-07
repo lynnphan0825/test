@@ -1,4 +1,4 @@
-@echo off
+﻿@echo off
 REM Package AoiSystem MVP for deployment to the production PC.
 REM Output: AoiSystem_v0.1.0_x64.zip with aoi_app.exe, Qt DLLs, plugins, i18n, theme.
 
@@ -46,6 +46,12 @@ xcopy /E /I /Y "%BUILD_DIR%\app\networkinformation" "%OUT_DIR%\networkinformatio
 
 REM i18n (so vi.json / en.json / zh.json ship together with the exe)
 xcopy /E /I /Y "%BUILD_DIR%\app\i18n"            "%OUT_DIR%\i18n\"          >nul
+
+REM Branding images (login_bg.jfif, etc.)
+if exist "%AOI_ROOT%\images" (
+    xcopy /E /I /Y "%AOI_ROOT%\images"          "%OUT_DIR%\images\"         >nul
+    echo [OK] Copied branding images
+)
 
 REM Sample data so FileCamera has something to play on first launch
 if exist "%AOI_ROOT%\data\samples" (

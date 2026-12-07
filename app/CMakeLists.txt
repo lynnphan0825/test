@@ -1,4 +1,4 @@
-option(AOI_BUILD_APP "Build the Qt frontend" ON)
+﻿option(AOI_BUILD_APP "Build the Qt frontend" ON)
 
 set(CMAKE_AUTOMOC ON)
 
@@ -33,6 +33,7 @@ qt_add_executable(aoi_app
   services/LanguageManager.cpp
   ui/MotionPage.cpp
   ui/LoginDialog.cpp
+  ui/LoginImagePanel.cpp
   ui/widgets/Toast.cpp
   auth/SessionManager.cpp
   auth/AuthService.cpp
@@ -76,6 +77,10 @@ add_custom_target(aoi_assets
   COMMAND ${CMAKE_COMMAND} -E copy_if_different
           "${CMAKE_CURRENT_SOURCE_DIR}/auth/users.json"
           "$<TARGET_FILE_DIR:aoi_app>/users.json"
-  COMMENT "Syncing theme.qss, i18n and users.json to the output directory"
+  COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:aoi_app>/images"
+  COMMAND ${CMAKE_COMMAND} -E copy_directory
+          "${CMAKE_SOURCE_DIR}/images"
+          "$<TARGET_FILE_DIR:aoi_app>/images"
+  COMMENT "Syncing theme.qss, i18n, users.json and images to the output directory"
   VERBATIM)
 add_dependencies(aoi_app aoi_assets)

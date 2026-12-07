@@ -100,7 +100,7 @@
   "authTooMany": "Too many failed attempts. Try again later.",
   "roleAdmin": "Admin",
   "roleOperator": "Operator",
-  "sessionUser": "User: %1 (%2)",
+  "sessionUser": "User: %1",
   "sessionUserUnknown": "User: --",
   "toastLoginSuccess": "Welcome, %1",
   "toastLoginFailed": "Invalid username or password",

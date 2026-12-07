@@ -296,15 +296,22 @@ void MainWindow::setupStatusBar() {
     clockLabel_->setObjectName("valueLabel");
     bar->addPermanentWidget(clockLabel_, 0);
 
-    currentUserLabel_ = new QLabel(this);
-    currentUserLabel_->setObjectName("valueLabel");
-    bar->addPermanentWidget(currentUserLabel_, 0);
-
-    logoutButton_ = new QPushButton(this);
+    logoutButton_ = new QPushButton(lm.text("action.logout"), this);
     logoutButton_->setObjectName("logoutButton");
     logoutButton_->setFlat(true);
     logoutButton_->setCursor(Qt::PointingHandCursor);
-    bar->addPermanentWidget(logoutButton_, 0);
+    logoutButton_->setFixedSize(20, 20);
+
+    logoutButton_->setStyleSheet("padding-top: 0px; padding-bottom: 4px;");
+
+    bar->addWidget(logoutButton_, 0);
+
+    currentUserLabel_ = new QLabel(this);
+    currentUserLabel_->setObjectName("userBadge");
+    currentUserLabel_->setMinimumWidth(120);
+    bar->addWidget(currentUserLabel_, 0);
+
+    
 }
 
 void MainWindow::onLogoutClicked() {
