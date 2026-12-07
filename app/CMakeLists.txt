@@ -33,6 +33,7 @@ qt_add_executable(aoi_app
   services/LanguageManager.cpp
   ui/MotionPage.cpp
   ui/LoginDialog.cpp
+  ui/widgets/Toast.cpp
   auth/SessionManager.cpp
   auth/AuthService.cpp
 )

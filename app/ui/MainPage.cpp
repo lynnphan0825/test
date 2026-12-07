@@ -1,4 +1,4 @@
-#include "MainPage.h"
+﻿#include "MainPage.h"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>

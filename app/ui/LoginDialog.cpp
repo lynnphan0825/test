@@ -11,6 +11,7 @@
 #include <QVBoxLayout>
 
 #include "AppLogger.h"
+#include "widgets/Toast.h"
 #include "AuthService.h"
 #include "SessionManager.h"
 
@@ -204,6 +205,11 @@ void LoginDialog::clearError() {
 
 void LoginDialog::setLockedState(int secondsRemaining) {
     if (secondsRemaining > 0) {
+        const bool wasLocked = lockLabel_->isVisible();
+        if (!wasLocked) {
+            Toast::showMessage(this, tr("Too many failed attempts. Try again later."),
+                        Toast::Severity::Warning, 4000);
+        }
         lockLabel_->setText(
             tr("Too many failed attempts. Try again in %1s")
                 .arg(secondsRemaining));

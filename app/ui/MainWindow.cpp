@@ -1,4 +1,5 @@
 ﻿#include "MainWindow.h"
+#include "widgets/Toast.h"
 #include "AuthService.h"
 #include "SessionManager.h"
 
@@ -7,6 +8,7 @@
 #include <QDir>
 #include <QFileDialog>
 #include <QFile>
+#include <QFileInfo>
 #include <QHBoxLayout>
 #include <QStatusBar>
 #include <QToolBar>
@@ -62,6 +64,10 @@ MainWindow::MainWindow(aoi::CameraConfig cfg, QWidget* parent)
 
     applyRoleToUi();
     refreshSessionDisplay();
+
+#ifdef AOI_MOCK_MODE
+    Toast::showMessage(this, tr("MOCK MODE - no real hardware"), Toast::Severity::Warning, 5000);
+#endif
 
     auto& lm = LanguageManager::instance();
     connect(&lm, &LanguageManager::languageChanged, this, &MainWindow::onLanguageChanged);
@@ -559,6 +565,8 @@ void MainWindow::onCaptureRequested() {
 void MainWindow::onCaptureSaved(const QString& path) {
     AppLogger::instance().info(QString("Captured frame: %1 (%2x%3)")
         .arg(path).arg(latestFrame_.width()).arg(latestFrame_.height()));
+    Toast::showMessage(this, tr("Saved %1").arg(QFileInfo(path).fileName()),
+                Toast::Severity::Success, 2500);
 }
 
 void MainWindow::refreshCounters() { onCountersChanged(); }
