@@ -1,14 +1,23 @@
-#include <QApplication>
+﻿#include <QApplication>
 #include <QDir>
 
-#include "MainWindow.h"
+#include "AuthService.h"
 #include "LanguageManager.h"
+#include "LoginDialog.h"
+#include "MainWindow.h"
 #include "aoi/CameraConfig.h"
 
 int main(int argc, char** argv) {
     QApplication app(argc, argv);
 
     LanguageManager::instance().setLanguage(Language::English);
+
+    AuthService::instance().loadUsers();
+
+    LoginDialog login;
+    if (login.exec() != QDialog::Accepted) {
+        return 0;
+    }
 
     aoi::CameraConfig cfg;
     cfg.source = "file";

@@ -1,4 +1,6 @@
-#include "MainWindow.h"
+﻿#include "MainWindow.h"
+#include "AuthService.h"
+#include "SessionManager.h"
 
 #include <QApplication>
 #include <QDateTime>
@@ -58,8 +60,22 @@ MainWindow::MainWindow(aoi::CameraConfig cfg, QWidget* parent)
     connect(fpsTimer_, &QTimer::timeout, this, &MainWindow::updateFps);
     fpsTimer_->start(1000);
 
+    applyRoleToUi();
+    refreshSessionDisplay();
+
     auto& lm = LanguageManager::instance();
     connect(&lm, &LanguageManager::languageChanged, this, &MainWindow::onLanguageChanged);
+
+    if (logoutButton_) {
+        connect(logoutButton_, &QPushButton::clicked,
+                this, &MainWindow::onLogoutClicked);
+    }
+
+    auto& sm = SessionManager::instance();
+    connect(&sm, &SessionManager::loggedOut, this, [this]() {
+        refreshSessionDisplay();
+        close();
+    });
 
     auto& mm = ModeManager::instance();
     connect(&mm, &ModeManager::modeChanged, this, [this](AppMode) { applyModeToUi(); });
@@ -274,6 +290,60 @@ void MainWindow::setupStatusBar() {
     clockLabel_ = new QLabel(this);
     clockLabel_->setObjectName("valueLabel");
     bar->addPermanentWidget(clockLabel_, 0);
+
+    currentUserLabel_ = new QLabel(this);
+    currentUserLabel_->setObjectName("valueLabel");
+    bar->addPermanentWidget(currentUserLabel_, 0);
+
+    logoutButton_ = new QPushButton(this);
+    logoutButton_->setObjectName("logoutButton");
+    logoutButton_->setFlat(true);
+    logoutButton_->setCursor(Qt::PointingHandCursor);
+    bar->addPermanentWidget(logoutButton_, 0);
+}
+
+void MainWindow::onLogoutClicked() {
+    auto& auth = AuthService::instance();
+    if (!auth.isLoggedIn()) return;
+
+    AppLogger::instance().info(
+        QString("[MainWindow] logout user=%1")
+            .arg(SessionManager::instance().username()));
+    auth.logout();
+
+    close();
+}
+
+void MainWindow::applyRoleToUi() {
+    auto& sm = SessionManager::instance();
+    const bool isAdmin = sm.isAdmin();
+
+    if (motionAction_) motionAction_->setVisible(isAdmin);
+    if (motionPage_)  motionPage_->setVisible(isAdmin);
+
+    if (modeAction_)  modeAction_->setVisible(isAdmin);
+    if (importAction_) importAction_->setVisible(isAdmin);
+    if (settingsAction_) settingsAction_->setVisible(isAdmin);
+}
+
+void MainWindow::refreshSessionDisplay() {
+    auto& sm = SessionManager::instance();
+    if (currentUserLabel_) {
+        if (sm.isLoggedIn()) {
+            const QString roleStr = sm.isAdmin()
+                ? QStringLiteral("Admin")
+                : QStringLiteral("Operator");
+            currentUserLabel_->setText(
+                QStringLiteral("User: %1 (%2)")
+                    .arg(sm.displayName(), roleStr));
+        } else {
+            currentUserLabel_->setText(QStringLiteral("User: --"));
+        }
+    }
+    if (logoutButton_) {
+        logoutButton_->setText(tr("Logout"));
+        logoutButton_->setEnabled(sm.isLoggedIn());
+    }
 }
 
 void MainWindow::loadStyleSheet() {

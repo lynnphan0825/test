@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include <QAction>
 #include <QActionGroup>
@@ -7,8 +7,10 @@
 #include <QLabel>
 #include <QMainWindow>
 #include <QStackedWidget>
+#include <QPushButton>
 #include <QTimer>
 
+#include "SessionManager.h"
 #include "aoi/CameraConfig.h"
 
 class FrameThread;
@@ -45,6 +47,9 @@ private slots:
     void onLogEntryAdded(const QString& level, const QString& message);
     void updateClock();
     void updateFps();
+    void onLogoutClicked();
+    void applyRoleToUi();
+    void refreshSessionDisplay();
 
 private:
     void setupUi();
@@ -91,6 +96,8 @@ private:
     QLabel* statusRecipe_ = nullptr;
     QLabel* statusMode_ = nullptr;
     QLabel* clockLabel_ = nullptr;
+    QLabel* currentUserLabel_ = nullptr;
+    QPushButton* logoutButton_ = nullptr;
 
     QTimer* clockTimer_ = nullptr;
     QTimer* fpsTimer_ = nullptr;

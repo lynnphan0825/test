@@ -32,11 +32,15 @@ qt_add_executable(aoi_app
   services/FrameThread.cpp
   services/LanguageManager.cpp
   ui/MotionPage.cpp
+  ui/LoginDialog.cpp
+  auth/SessionManager.cpp
+  auth/AuthService.cpp
 )
 
 target_include_directories(aoi_app PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/ui
   ${CMAKE_CURRENT_SOURCE_DIR}/services
+  ${CMAKE_CURRENT_SOURCE_DIR}/auth
 )
 
 target_link_libraries(aoi_app PRIVATE aoi_core aoi_services Qt6::Widgets Qt6::Concurrent)
@@ -68,6 +72,9 @@ add_custom_target(aoi_assets
   COMMAND ${CMAKE_COMMAND} -E copy_directory
           "${CMAKE_CURRENT_SOURCE_DIR}/i18n"
           "$<TARGET_FILE_DIR:aoi_app>/i18n"
-  COMMENT "Syncing theme.qss and i18n to the output directory"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
+          "${CMAKE_CURRENT_SOURCE_DIR}/auth/users.json"
+          "$<TARGET_FILE_DIR:aoi_app>/users.json"
+  COMMENT "Syncing theme.qss, i18n and users.json to the output directory"
   VERBATIM)
 add_dependencies(aoi_app aoi_assets)

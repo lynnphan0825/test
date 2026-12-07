@@ -8,6 +8,7 @@ set(AOI_SERVICES_SRC
   ModeManager.cpp
   ProductData.cpp
   InspectionRunner.cpp
+  MotionService.cpp
 )
 
 if(AOI_WITH_ADLINK)
