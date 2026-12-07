@@ -13,6 +13,7 @@
 #include "AppLogger.h"
 #include "widgets/Toast.h"
 #include "AuthService.h"
+#include "LanguageManager.h"
 #include "SessionManager.h"
 
 namespace { constexpr const char* kName = "LoginDialog"; }
@@ -111,11 +112,12 @@ void LoginDialog::setupUi() {
 }
 
 void LoginDialog::retranslate() {
-    titleLabel_->setText(tr("AoiSystem Login"));
-    usernameLabel_->setText(tr("Username"));
-    passwordLabel_->setText(tr("Password"));
-    rememberCheck_->setText(tr("Remember username"));
-    loginButton_->setText(tr("Login"));
+    auto& lm = LanguageManager::instance();
+    titleLabel_->setText(lm.text("authTitle"));
+    usernameLabel_->setText(lm.text("authUsername"));
+    passwordLabel_->setText(lm.text("authPassword"));
+    rememberCheck_->setText(lm.text("authRemember"));
+    loginButton_->setText(lm.text("authLogin"));
 }
 
 void LoginDialog::wireAuthSignals() {
@@ -167,6 +169,8 @@ void LoginDialog::onAuthLoginSucceeded(const QString& username,
         QString("[%1] login ok: %2 role=%3")
             .arg(kName, username).arg(static_cast<int>(role)));
     saveRememberedUsername(username);
+    const QString welcomeText = LanguageManager::instance().text("authWelcome").arg(username);
+    Toast::showMessage(this, welcomeText, Toast::Severity::Success, 2500);
     accept();
 }
 
@@ -177,7 +181,8 @@ void LoginDialog::onAuthLoginFailed(AuthService::LoginResult reason,
             .arg(kName).arg(static_cast<int>(reason)).arg(username));
     passwordEdit_->clear();
     passwordEdit_->setFocus();
-    errorLabel_->setText(tr("Invalid username or password"));
+    const QString invalidText = LanguageManager::instance().text("authInvalid");
+    errorLabel_->setText(invalidText);
     errorLabel_->setVisible(true);
     setLockedState(AuthService::instance().lockSecondsRemaining());
 }
@@ -206,13 +211,13 @@ void LoginDialog::clearError() {
 void LoginDialog::setLockedState(int secondsRemaining) {
     if (secondsRemaining > 0) {
         const bool wasLocked = lockLabel_->isVisible();
+        const auto& lm3 = LanguageManager::instance();
         if (!wasLocked) {
-            Toast::showMessage(this, tr("Too many failed attempts. Try again later."),
+            Toast::showMessage(this, lm3.text("authTooMany"),
                         Toast::Severity::Warning, 4000);
         }
         lockLabel_->setText(
-            tr("Too many failed attempts. Try again in %1s")
-                .arg(secondsRemaining));
+            lm3.text("authLocked").arg(secondsRemaining));
         lockLabel_->setVisible(true);
         loginButton_->setEnabled(false);
         if (!lockTimer_->isActive()) lockTimer_->start();

@@ -1,7 +1,8 @@
-#include "MotionService.h"
+﻿#include "MotionService.h"
 
 #include <QTimer>
 #include <cstdio>
+#include <QtGlobal>
 
 #include "AppLogger.h"
 
@@ -125,7 +126,13 @@ bool MotionService::setServoOn(int axis, bool on) {
 }
 
 bool MotionService::moveAbsolute(int axis, double position, double maxSpeedPps) {
-#ifdef AOI_WITH_ADLINK
+#ifdef AOI_MOCK_MODE
+    for (auto& a : axes_) {
+        if (a.id == axis) { a.targetPos = position; a.moving = true; break; }
+    }
+    setState(State::Moving);
+    return true;
+#elif defined(AOI_WITH_ADLINK)
     const int rc = APS_absolute_move(axis, static_cast<I32>(position),
                                          static_cast<I32>(maxSpeedPps));
     if (rc < 0) { logErr("APS_absolute_move", rc); return false; }
@@ -142,7 +149,13 @@ bool MotionService::moveAbsolute(int axis, double position, double maxSpeedPps) 
 }
 
 bool MotionService::moveRelative(int axis, double distance, double maxSpeedPps) {
-#ifdef AOI_WITH_ADLINK
+#ifdef AOI_MOCK_MODE
+    for (auto& a : axes_) {
+        if (a.id == axis) { a.targetPos += distance; a.moving = true; break; }
+    }
+    setState(State::Moving);
+    return true;
+#elif defined(AOI_WITH_ADLINK)
     const int rc = APS_relative_move(axis, static_cast<I32>(distance),
                                          static_cast<I32>(maxSpeedPps));
     if (rc < 0) { logErr("APS_relative_move", rc); return false; }
@@ -159,7 +172,13 @@ bool MotionService::moveRelative(int axis, double distance, double maxSpeedPps) 
 }
 
 bool MotionService::home(int axis) {
-#ifdef AOI_WITH_ADLINK
+#ifdef AOI_MOCK_MODE
+    for (auto& a : axes_) {
+        if (a.id == axis) { a.targetPos = 0; a.moving = true; break; }
+    }
+    setState(State::Moving);
+    return true;
+#elif defined(AOI_WITH_ADLINK)
     const int rc = APS_home_move(axis);
     if (rc < 0) { logErr("APS_home_move", rc); return false; }
     for (auto& a : axes_) {
@@ -174,7 +193,13 @@ bool MotionService::home(int axis) {
 }
 
 bool MotionService::stopMove(int axis) {
-#ifdef AOI_WITH_ADLINK
+#ifdef AOI_MOCK_MODE
+    for (auto& a : axes_) {
+        if (a.id == axis) { a.moving = false; break; }
+    }
+    setState(State::Idle);
+    return true;
+#elif defined(AOI_WITH_ADLINK)
     const int rc = APS_stop_move(axis);
     if (rc < 0) { logErr("APS_stop_move", rc); return false; }
     for (auto& a : axes_) {
@@ -189,7 +214,13 @@ bool MotionService::stopMove(int axis) {
 }
 
 bool MotionService::emergencyStop(int axis) {
-#ifdef AOI_WITH_ADLINK
+#ifdef AOI_MOCK_MODE
+    for (auto& a : axes_) {
+        if (a.id == axis) { a.moving = false; break; }
+    }
+    setState(State::Idle);
+    return true;
+#elif defined(AOI_WITH_ADLINK)
     const int rc = APS_emg_stop(axis);
     if (rc < 0) { logErr("APS_emg_stop", rc); return false; }
     for (auto& a : axes_) {
@@ -204,7 +235,20 @@ bool MotionService::emergencyStop(int axis) {
 }
 
 bool MotionService::refreshPosition(int axis) {
-#ifdef AOI_WITH_ADLINK
+#ifdef AOI_MOCK_MODE
+    for (auto& a : axes_) {
+        if (a.id == axis) {
+            if (a.moving) {
+                const double diff = a.targetPos - a.position;
+                a.position += diff * 0.1;
+                if (qAbs(diff) < 0.5) { a.moving = false; a.position = a.targetPos; }
+            }
+            emit positionChanged(axis, a.position);
+            return true;
+        }
+    }
+    return false;
+#elif defined(AOI_WITH_ADLINK)
     I32 pos = 0;
     const int rc = APS_get_position(axis, &pos);
     if (rc < 0) { logErr("APS_get_position", rc); return false; }

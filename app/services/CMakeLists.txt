@@ -1,4 +1,4 @@
-find_package(Qt6 REQUIRED COMPONENTS Core)
+﻿find_package(Qt6 REQUIRED COMPONENTS Core)
 
 set(CMAKE_AUTOMOC ON)
 
@@ -11,6 +11,9 @@ set(AOI_SERVICES_SRC
   MotionService.cpp
 )
 
+if(AOI_MOCK_MODE)
+    message(STATUS "MotionService MOCK MODE")
+endif()
 if(AOI_WITH_ADLINK)
   list(APPEND AOI_SERVICES_SRC MotionService.cpp)
 endif()
@@ -19,6 +22,9 @@ add_library(aoi_services STATIC ${AOI_SERVICES_SRC})
 target_link_libraries(aoi_services PUBLIC aoi_core Qt6::Core)
 target_include_directories(aoi_services PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
+if(AOI_MOCK_MODE)
+    message(STATUS "MotionService MOCK MODE")
+endif()
 if(AOI_WITH_ADLINK)
   if(NOT DEFINED AOI_ADLINK_ROOT OR AOI_ADLINK_ROOT STREQUAL "")
     set(AOI_ADLINK_ROOT "$ENV{ADLINK_ROOT}")

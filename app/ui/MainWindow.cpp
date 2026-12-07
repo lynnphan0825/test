@@ -66,7 +66,7 @@ MainWindow::MainWindow(aoi::CameraConfig cfg, QWidget* parent)
     refreshSessionDisplay();
 
 #ifdef AOI_MOCK_MODE
-    Toast::showMessage(this, tr("MOCK MODE - no real hardware"), Toast::Severity::Warning, 5000);
+    Toast::showMessage(this, lm.text("toastMockActive"), Toast::Severity::Warning, 5000);
 #endif
 
     auto& lm = LanguageManager::instance();
@@ -317,6 +317,8 @@ void MainWindow::onLogoutClicked() {
             .arg(SessionManager::instance().username()));
     auth.logout();
 
+    Toast::showMessage(this, LanguageManager::instance().text("toastLogout"),
+                       Toast::Severity::Info, 2000);
     close();
 }
 
@@ -338,17 +340,16 @@ void MainWindow::refreshSessionDisplay() {
     if (currentUserLabel_) {
         if (sm.isLoggedIn()) {
             const QString roleStr = sm.isAdmin()
-                ? QStringLiteral("Admin")
-                : QStringLiteral("Operator");
+                ? lm.text("roleAdmin")
+                : lm.text("roleOperator");
             currentUserLabel_->setText(
-                QStringLiteral("User: %1 (%2)")
-                    .arg(sm.displayName(), roleStr));
+                lm.text("sessionUser").arg(sm.displayName(), roleStr));
         } else {
-            currentUserLabel_->setText(QStringLiteral("User: --"));
+            currentUserLabel_->setText(lm.text("sessionUserUnknown"));
         }
     }
     if (logoutButton_) {
-        logoutButton_->setText(tr("Logout"));
+        logoutButton_->setText(lm.text("authLogout"));
         logoutButton_->setEnabled(sm.isLoggedIn());
     }
 }
@@ -566,8 +567,9 @@ void MainWindow::onCaptureRequested() {
 void MainWindow::onCaptureSaved(const QString& path) {
     AppLogger::instance().info(QString("Captured frame: %1 (%2x%3)")
         .arg(path).arg(latestFrame_.width()).arg(latestFrame_.height()));
-    Toast::showMessage(this, tr("Saved %1").arg(QFileInfo(path).fileName()),
-                Toast::Severity::Success, 2500);
+    Toast::showMessage(this,
+                       LanguageManager::instance().text("toastCaptureSaved").arg(QFileInfo(path).fileName()),
+                       Toast::Severity::Success, 2500);
 }
 
 void MainWindow::refreshCounters() { onCountersChanged(); }

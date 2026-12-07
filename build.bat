@@ -1,4 +1,4 @@
-@echo off
+﻿@echo off
 REM Build helper for AoiSystem MVP. Uses Ninja generator (single-config,
 REM matches CMakeSettings.json intent and puts aoi_app.exe directly at
 REM out/build/<config>/app/aoi_app.exe so Visual Studio F5 works).
@@ -21,6 +21,15 @@ set "VCVARS=C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary
 set "CMAKE=C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe"
 set "NINJA=C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe"
 set "WINDEPLOYQT=%QT_DIR%\bin\windeployqt.exe"
+
+REM AOI_MOCK_MODE - use mock backends (laptop-safe build, no SDK)
+set "AOI_MOCK_FLAGS="
+if not "%AOI_MOCK_MODE%"=="" (
+    if /I "%AOI_MOCK_MODE%"=="1" (
+        set "AOI_MOCK_FLAGS=-DAOI_MOCK_MODE=ON"
+        echo === MOCK MODE ENABLED (no SDK needed) ===
+    )
+)
 
 REM HikCamera (Hikrobot MVS SDK) - optional, enabled when MVS_ROOT is set
 set "AOI_WITH_HIKROBOT_FLAGS="
@@ -76,6 +85,18 @@ if not "%AOI_WITH_ADLINK_FLAGS%"=="" (
         if not errorlevel 1 set "NEEDS_CLEAN=1"
     )
 )
+REM Also detect MOCK_MODE changes
+if not "%AOI_MOCK_FLAGS%"=="" (
+    if exist "%BUILD_DIR%\CMakeCache.txt" (
+        findstr /C:"AOI_MOCK_MODE:BOOL=ON" "%BUILD_DIR%\CMakeCache.txt" >nul
+        if errorlevel 1 set "NEEDS_CLEAN=1"
+    )
+) else (
+    if exist "%BUILD_DIR%\CMakeCache.txt" (
+        findstr /C:"AOI_MOCK_MODE:BOOL=ON" "%BUILD_DIR%\CMakeCache.txt" >nul
+        if not errorlevel 1 set "NEEDS_CLEAN=1"
+    )
+)
 if "%NEEDS_CLEAN%"=="1" (
     echo === Reconfiguring for backend change ===
     rmdir /S /Q "%BUILD_DIR%"
@@ -87,6 +108,7 @@ if not exist "%BUILD_DIR%\CMakeCache.txt" (
         -DCMAKE_PREFIX_PATH="%QT_DIR%" ^
         -DCMAKE_BUILD_TYPE=%CONFIG% ^
         -DAOI_BUILD_TESTS=ON -DAOI_BUILD_APP=ON ^
+        %AOI_MOCK_FLAGS% ^
         %AOI_WITH_HIKROBOT_FLAGS% ^
         %AOI_WITH_ADLINK_FLAGS%
     if errorlevel 1 (
@@ -123,4 +145,5 @@ echo === Done ===
 echo Binary: %BUILD_DIR%\app\aoi_app.exe
 if not "%MVS_ROOT%"=="" echo HikCamera: ENABLED
 if not "%ADLINK_ROOT%"=="" echo ADLINK: ENABLED
+if not "%AOI_MOCK_FLAGS%"=="" echo MOCK: ENABLED
 endlocal

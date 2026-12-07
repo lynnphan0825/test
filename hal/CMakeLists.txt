@@ -1,8 +1,11 @@
-# Hardware abstraction layer.
+﻿# Hardware abstraction layer.
 #
 # This is the ONLY place vendor SDKs are allowed to appear. Nothing above this
 # directory may include MvCameraControl.h or APS_* headers.
 
+if(AOI_MOCK_MODE)
+    message(STATUS "HikCamera MOCK MODE")
+endif()
 if(AOI_WITH_HIKROBOT)
   if(NOT DEFINED AOI_MVS_ROOT OR AOI_MVS_ROOT STREQUAL "")
     set(AOI_MVS_ROOT "$ENV{MVS_ROOT}")
