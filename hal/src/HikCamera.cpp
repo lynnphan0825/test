@@ -1,4 +1,4 @@
-#include "aoi/hal/HikCamera.h"
+﻿#include "aoi/hal/HikCamera.h"
 
 #include <cstdio>
 #include <cstring>
@@ -217,6 +217,12 @@ bool HikCamera::open(const CameraConfig& cfg) {
 
     grabbing_ = true;
     return true;
+#elif defined(AOI_MOCK_MODE)
+    (void)cfg;
+    grabbing_ = true;
+    std::fprintf(stderr, "[%s] MOCK MODE - synthetic 1920x1080 frames\n", kName);
+    AppLogger::instance().info(QString("[%1] MOCK MODE - synthetic frames").arg(kName));
+    return true;
 #else
     (void)cfg;
     std::fprintf(stderr, "[%s] built without AOI_WITH_HIKROBOT; install MVS SDK and rebuild.\n", kName);
@@ -294,6 +300,39 @@ bool HikCamera::grab(Frame& out, int timeoutMs) {
 
     out = std::move(f);
     return true;
+#elif defined(AOI_MOCK_MODE)
+    (void)timeoutMs;
+    if (!grabbing_) return false;
+
+    constexpr int W = 1920;
+    constexpr int H = 1080;
+    static std::uint64_t mockId = 0;
+
+    Frame f;
+    f.width  = W;
+    f.height = H;
+    f.format = PixelFormat::Bgr8;
+    f.channels = 3;
+    f.stride  = static_cast<std::size_t>(W) * 3u;
+    f.frameId = ++mockId;
+    f.data.resize(static_cast<std::size_t>(W) * H * 3u);
+
+    const auto t = static_cast<int>(QDateTime::currentMSecsSinceEpoch() / 50);
+    for (int y = 0; y < H; ++y) {
+        const uint8_t gv = static_cast<uint8_t>((y * 200) / H);
+        for (int x = 0; x < W; ++x) {
+            const auto idx = (static_cast<std::size_t>(y) * W + x) * 3u;
+            f.data[idx + 0] = static_cast<uint8_t>((x * 255) / W);
+            f.data[idx + 1] = gv;
+            f.data[idx + 2] = static_cast<uint8_t>(((x + t) * 255) / (W + 64));
+        }
+    }
+    if (mockId == 1) {
+        std::fprintf(stderr, "[%s] MOCK first frame: %dx%d BGR\n", kName, W, H);
+    }
+
+    out = std::move(f);
+    return true;
 #else
     (void)out;
     (void)timeoutMs;
@@ -317,6 +356,8 @@ void HikCamera::close() {
     }
     const int r3 = MV_CC_Finalize();
     if (r3 != MV_OK) logErr("MV_CC_Finalize", r3);
+#elif defined(AOI_MOCK_MODE)
+    grabbing_ = false;
 #else
     handle_ = nullptr;
     grabbing_ = false;
