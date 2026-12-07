@@ -1,4 +1,4 @@
-{
+﻿{
   "nav.main": "Main",
   "nav.camera": "Camera",
   "nav.motion": "Motion",
@@ -50,7 +50,7 @@
   "nav.mode.prod": "Prod",
   "camera.source": "Source",
   "camera.ip": "IP Address",
-  "camera.exposure": "Exposure (μs)",
+  "camera.exposure": "Exposure (弮s)",
   "camera.gain": "Gain (dB)",
   "camera.black_level": "Black Level",
   "camera.frame_rate": "Frame Rate (fps)",
@@ -87,4 +87,25 @@
   "import.success": "Loaded %1 entries",
   "import.failed": "Cannot load file: %1",
   "settings.apply": "Apply"
-}
+  "auth.title": "AoiSystem Login",
+  "auth.username": "Username",
+  "auth.password": "Password",
+  "auth.remember": "Remember username",
+  "auth.login": "Login",
+  "auth.logout": "Logout",
+  "auth.welcome": "Welcome, %1",
+  "auth.invalid": "Invalid username or password",
+  "auth.locked": "Too many failed attempts. Try again in %1s",
+  "auth.too_many": "Too many failed attempts. Try again later.",
+  "role.admin": "Admin",
+  "role.operator": "Operator",
+  "session.user": "User: %1 (%2)",
+  "session.user_unknown": "User: --",
+  "toast.login.success": "Welcome, %1",
+  "toast.login.failed": "Invalid username or password",
+  "toast.login.locked": "Too many failed attempts. Try again later.",
+  "toast.logout": "Logged out",
+  "toast.role.changed": "Switched to %1 mode",
+  "toast.session.expired": "Session expired, please login again",
+  "toast.capture.saved": "Saved %1",
+  "toast.mock.active": "MOCK MODE - no real hardware",}
