@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QImage>
+#include <QString>
 #include <QWidget>
 
 class FrameView final : public QWidget {
@@ -18,6 +19,7 @@ public:
     void setImage(const QImage& image);
     void clearImage();
     void setState(State state);
+    void setHint(const QString& text);
     bool hasImage() const { return !image_.isNull(); }
 
 protected:
@@ -26,4 +28,5 @@ protected:
 private:
     QImage image_;
     State state_ = State::NoSignal;
+    QString hint_;
 };

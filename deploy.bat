@@ -27,6 +27,14 @@ REM the package folder (priority 1) caused EnumDevices to fail with 0x8000000c.
 REM If this DLL ends up in OUT_DIR from a previous deploy, remove it.
 if exist "%OUT_DIR%\MvCameraControl.dll" del /F /Q "%OUT_DIR%\MvCameraControl.dll" >nul 2>&1
 
+REM ADLINK APS motion DLL - DO NOT copy into the package.
+REM aoi_app.exe must load APS168x64.dll from C:\Windows\System32\ (the version
+REM installed by MCPRO2, currently 2026.3.3.1) so it matches the running driver.
+REM The SDK in D:\Users\...\ADLINK_sdk\ADLINK\APS Library_x64\ (version
+REM 2025.11.19.1) is OUT OF DATE and fails APS_initial with ERR_NoCardFound.
+REM If this DLL ends up in OUT_DIR from a previous deploy, remove it.
+if exist "%OUT_DIR%\APS168x64.dll" del /F /Q "%OUT_DIR%\APS168x64.dll" >nul 2>&1
+
 REM Qt platform / format / style plugins (sub-folders)
 xcopy /E /I /Y "%BUILD_DIR%\app\platforms"      "%OUT_DIR%\platforms\"     >nul
 xcopy /E /I /Y "%BUILD_DIR%\app\imageformats"   "%OUT_DIR%\imageformats\"  >nul

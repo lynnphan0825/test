@@ -3,6 +3,7 @@
 #include <QAction>
 #include <QActionGroup>
 #include <QComboBox>
+#include <QImage>
 #include <QLabel>
 #include <QMainWindow>
 #include <QStackedWidget>
@@ -14,6 +15,7 @@ class FrameThread;
 class InfoPanel;
 class MainPage;
 class CameraPage;
+class MotionPage;
 class RecipePage;
 class DiagnosticsPage;
 class SettingsPage;
@@ -33,6 +35,7 @@ private slots:
     void onFailed(const QString& message);
     void onPageChanged(int index);
     void onCameraConnected(bool ok);
+    void setPreviewVisible(bool visible);
     void onLanguageChanged();
     void onRoleChanged(int index);
     void onModeToggled();
@@ -63,6 +66,7 @@ private:
     QActionGroup* navGroup_ = nullptr;
     QAction* mainAction_ = nullptr;
     QAction* cameraAction_ = nullptr;
+    QAction* motionAction_ = nullptr;
     QAction* recipeAction_ = nullptr;
     QAction* diagnosticsAction_ = nullptr;
     QAction* settingsAction_ = nullptr;
@@ -76,6 +80,7 @@ private:
     QStackedWidget* stackedWidget_ = nullptr;
     MainPage* mainPage_ = nullptr;
     CameraPage* cameraPage_ = nullptr;
+    MotionPage* motionPage_ = nullptr;
     RecipePage* recipePage_ = nullptr;
     DiagnosticsPage* diagnosticsPage_ = nullptr;
     SettingsPage* settingsPage_ = nullptr;
@@ -96,4 +101,10 @@ private:
     quint64 totalFrames_ = 0;
     double currentFps_ = 0.0;
     bool resolutionReported_ = false;
+    bool cameraConnected_ = false;
+    QImage latestFrame_;
+    bool previewVisible_ = true;
+    void onCaptureRequested();
+    void onCaptureSaved(const QString& path);
+    QString saveCapture(const QImage& image, const QString& ext);
 };

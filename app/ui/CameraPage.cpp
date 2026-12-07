@@ -113,6 +113,8 @@ void CameraPage::setPreviewImage(const QImage& image) { preview_->setImage(image
 
 void CameraPage::setPreviewState(FrameView::State state) { preview_->setState(state); }
 
+void CameraPage::setHint(const QString& text) { preview_->setHint(text); }
+
 void CameraPage::retranslate() {
     auto& lm = LanguageManager::instance();
     sourceCaption_->setText(lm.text("camera.source"));

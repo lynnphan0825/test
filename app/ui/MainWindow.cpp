@@ -8,6 +8,7 @@
 #include <QHBoxLayout>
 #include <QStatusBar>
 #include <QToolBar>
+#include <QtConcurrent/QtConcurrent>
 
 #include "AppLogger.h"
 #include "CameraPage.h"
@@ -18,6 +19,7 @@
 #include "LanguageManager.h"
 #include "MainPage.h"
 #include "ModeManager.h"
+#include "MotionPage.h"
 #include "OeeCounter.h"
 #include "ProductData.h"
 #include "RecipePage.h"
@@ -45,6 +47,7 @@ MainWindow::MainWindow(aoi::CameraConfig cfg, QWidget* parent)
     thread_->start();
 
     mainPage_->setFrameThread(thread_);
+    connect(mainPage_, &MainPage::captureRequested, this, &MainWindow::onCaptureRequested);
 
     clockTimer_ = new QTimer(this);
     connect(clockTimer_, &QTimer::timeout, this, &MainWindow::updateClock);
@@ -110,21 +113,25 @@ void MainWindow::setupToolBar() {
     mainAction_->setCheckable(true); mainAction_->setData(0);
     cameraAction_ = new QAction(lm.text("nav.camera"), this);
     cameraAction_->setCheckable(true); cameraAction_->setData(1);
+    motionAction_ = new QAction(lm.text("nav.motion"), this);
+    motionAction_->setCheckable(true); motionAction_->setData(2);
     recipeAction_ = new QAction(lm.text("nav.recipe"), this);
-    recipeAction_->setCheckable(true); recipeAction_->setData(2);
+    recipeAction_->setCheckable(true); recipeAction_->setData(3);
     diagnosticsAction_ = new QAction(lm.text("nav.diagnostics"), this);
-    diagnosticsAction_->setCheckable(true); diagnosticsAction_->setData(3);
+    diagnosticsAction_->setCheckable(true); diagnosticsAction_->setData(4);
     settingsAction_ = new QAction(lm.text("nav.settings"), this);
-    settingsAction_->setCheckable(true); settingsAction_->setData(4);
+    settingsAction_->setCheckable(true); settingsAction_->setData(5);
 
     navGroup_->addAction(mainAction_);
     navGroup_->addAction(cameraAction_);
+    navGroup_->addAction(motionAction_);
     navGroup_->addAction(recipeAction_);
     navGroup_->addAction(diagnosticsAction_);
     navGroup_->addAction(settingsAction_);
 
     toolBar_->addAction(mainAction_);
     toolBar_->addAction(cameraAction_);
+    toolBar_->addAction(motionAction_);
     toolBar_->addAction(recipeAction_);
     toolBar_->addAction(diagnosticsAction_);
     toolBar_->addAction(settingsAction_);
@@ -178,18 +185,21 @@ void MainWindow::setupCentralWidget() {
 
     mainPage_ = new MainPage(this);
     cameraPage_ = new CameraPage(this);
+    motionPage_ = new MotionPage(this);
     recipePage_ = new RecipePage(this);
     diagnosticsPage_ = new DiagnosticsPage(this);
     settingsPage_ = new SettingsPage(this);
 
     stackedWidget_->addWidget(mainPage_);
     stackedWidget_->addWidget(cameraPage_);
+    stackedWidget_->addWidget(motionPage_);
     stackedWidget_->addWidget(recipePage_);
     stackedWidget_->addWidget(diagnosticsPage_);
     stackedWidget_->addWidget(settingsPage_);
 
     const QString res = QString::number(cfg_.width > 0 ? cfg_.width : 5472) + " x " +
                         QString::number(cfg_.height > 0 ? cfg_.height : 3648);
+
     cameraPage_->setCameraSource(QString::fromStdString(cfg_.source));
     cameraPage_->setCameraIp(QString::fromStdString(cfg_.ip));
     cameraPage_->setCameraExposure(static_cast<int>(cfg_.exposureUs));
@@ -207,6 +217,7 @@ void MainWindow::setupCentralWidget() {
     settingsPage_->setGain(cfg_.gainDb);
     settingsPage_->setBlackLevel(cfg_.blackLevel);
     settingsPage_->setFrameRate(cfg_.frameRateFps);
+
     connect(settingsPage_, &SettingsPage::applyRequested, this,
             [this](const QString& type, const QString&, const QString& ip,
                    int exposureUs, double gainDb, int blackLevel, double frameRateFps) {
@@ -224,6 +235,7 @@ void MainWindow::setupCentralWidget() {
         cameraPage_->setCameraGain(static_cast<float>(gainDb));
         cameraPage_->setCameraBlackLevel(blackLevel);
         cameraPage_->setCameraFrameRate(static_cast<float>(frameRateFps));
+
         diagnosticsPage_->setCameraSource(type);
 
         if (thread_) {
@@ -233,8 +245,10 @@ void MainWindow::setupCentralWidget() {
             thread_ = new FrameThread(cfg_, this);
             connect(thread_, &FrameThread::frameReady, this, &MainWindow::onFrame);
             connect(thread_, &FrameThread::failed, this, &MainWindow::onFailed);
+            connect(thread_, &FrameThread::connected, this, &MainWindow::onCameraConnected);
             thread_->start();
             mainPage_->setFrameThread(thread_);
+            connect(mainPage_, &MainPage::captureRequested, this, &MainWindow::onCaptureRequested);
         }
     });
 }
@@ -299,7 +313,7 @@ void MainWindow::applyModeToUi() {
     const QString modeText = isProd ? lm.text("nav.mode.prod") : lm.text("nav.mode.dev");
 
     modeAction_->setText(QString("%1 [%2]")
-        .arg(lm.text("status.mode").arg(modeText))
+        .arg(lm.text("status.mode"))
         .arg(modeText));
     modeAction_->setChecked(isProd);
 
@@ -319,11 +333,17 @@ void MainWindow::applyModeToUi() {
     mainPage_->setPreviewState(FrameView::State::NoSignal);
     cameraPage_->setPreviewState(FrameView::State::NoSignal);
     resolutionReported_ = false;
+    cameraConnected_ = false;
+    latestFrame_ = {};
+    mainPage_->setHint("");
+    cameraPage_->setHint("");
+    previewVisible_ = true;
 
     if (statusMode_) statusMode_->setText(lm.text("status.mode").arg(modeText));
 }
 
 void MainWindow::onCameraConnected(bool ok) {
+    cameraConnected_ = ok;
     const auto state = ok ? FrameView::State::NoImage : FrameView::State::NoSignal;
     mainPage_->setPreviewState(state);
     cameraPage_->setPreviewState(state);
@@ -336,7 +356,8 @@ void MainWindow::connectSignals() {
 
     connect(stackedWidget_, &QStackedWidget::currentChanged, this, &MainWindow::onPageChanged);
 
-    connect(languageCombo_, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int index) {
+    connect(languageCombo_, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+            [this](int index) {
         const auto lang = static_cast<Language>(languageCombo_->itemData(index).toInt());
         LanguageManager::instance().setLanguage(lang);
     });
@@ -344,17 +365,19 @@ void MainWindow::connectSignals() {
     connect(roleCombo_, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &MainWindow::onRoleChanged);
 
     connect(importAction_, &QAction::triggered, this, &MainWindow::onImportTriggered);
+
     connect(modeAction_, &QAction::triggered, this, &MainWindow::onModeToggled);
 
     connect(mainPage_, &MainPage::startRequested, this, [this]() {
-        AppLogger::instance().info("Start pressed");
-        InspectionRunner::instance().stopInspection();
-        mainPage_->setResultState(ResultState::Ready);
+        AppLogger::instance().info("Start pressed - show preview");
+        setPreviewVisible(true);
     });
+
     connect(mainPage_, &MainPage::stopRequested, this, [this]() {
-        AppLogger::instance().info("Stop pressed");
-        InspectionRunner::instance().stopInspection();
+        AppLogger::instance().info("Stop pressed - hide preview");
+        setPreviewVisible(false);
     });
+
     connect(mainPage_, &MainPage::triggerRequested, this, [this]() {
         AppLogger::instance().info("Trigger pressed");
         InspectionRunner::instance().startInspection();
@@ -363,6 +386,7 @@ void MainWindow::connectSignals() {
     connect(diagnosticsPage_, &DiagnosticsPage::simulatePassRequested, this, [this]() {
         InspectionRunner::instance().forceResult(true);
     });
+
     connect(diagnosticsPage_, &DiagnosticsPage::simulateFailRequested, this, [this]() {
         InspectionRunner::instance().forceResult(false);
     });
@@ -435,6 +459,38 @@ void MainWindow::onModeToggled() {
         .arg(mm.isProd() ? "Prod" : "Dev"));
 }
 
+void MainWindow::onCaptureRequested() {
+    if (latestFrame_.isNull()) {
+        AppLogger::instance().warn("Capture requested but no frame available");
+        return;
+    }
+    QImage frame = latestFrame_;
+    const QString dir = QApplication::applicationDirPath() + "/captures";
+    if (!QDir().mkpath(dir)) {
+        AppLogger::instance().error("Cannot create captures dir");
+        return;
+    }
+    AppLogger::instance().info("Capture requested, saving in background");
+    (void)QtConcurrent::run([frame, dir, this]() {
+        const QString stamp = QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss_zzz");
+        const QString path = QString("%1/cap_%2.png").arg(dir).arg(stamp);
+        if (!frame.save(path, "PNG")) {
+            QMetaObject::invokeMethod(this, [this, path]() {
+                AppLogger::instance().error(QString("Capture save failed: %1").arg(path));
+            }, Qt::QueuedConnection);
+            return;
+        }
+        QMetaObject::invokeMethod(this, [this, path]() {
+            onCaptureSaved(path);
+        }, Qt::QueuedConnection);
+    });
+}
+
+void MainWindow::onCaptureSaved(const QString& path) {
+    AppLogger::instance().info(QString("Captured frame: %1 (%2x%3)")
+        .arg(path).arg(latestFrame_.width()).arg(latestFrame_.height()));
+}
+
 void MainWindow::refreshCounters() { onCountersChanged(); }
 
 QString MainWindow::findI18nPath() const {
@@ -475,15 +531,34 @@ void MainWindow::onFrame(const QImage& image, quint64 frameId) {
         resolutionReported_ = true;
     }
 
-    if (stackedWidget_->currentIndex() == 0) {
-        mainPage_->setPreviewImage(image);
+    latestFrame_ = image;
+
+    if (previewVisible_) {
+        if (stackedWidget_->currentIndex() == 0) {
+            mainPage_->setPreviewImage(image);
+        }
+        if (stackedWidget_->currentIndex() == 1) cameraPage_->setPreviewImage(image);
     }
-    if (stackedWidget_->currentIndex() == 1) cameraPage_->setPreviewImage(image);
 
     auto& lm = LanguageManager::instance();
     statusCamera_->setText(QString("%1 x %2  |  %3 %4")
         .arg(image.width()).arg(image.height())
         .arg(currentFps_, 0, 'f', 1).arg(lm.text("unit.fps")));
+}
+
+void MainWindow::setPreviewVisible(bool visible) {
+    previewVisible_ = visible;
+    auto& lm = LanguageManager::instance();
+    if (visible) {
+        mainPage_->setHint("");
+        cameraPage_->setHint("");
+    } else {
+        const QString hint = lm.text("hint.click_start");
+        mainPage_->setHint(hint);
+        cameraPage_->setHint(hint);
+        mainPage_->setPreviewImage({});
+        cameraPage_->setPreviewImage({});
+    }
 }
 
 void MainWindow::onFailed(const QString& message) {
@@ -507,7 +582,6 @@ void MainWindow::onLanguageChanged() {
     diagnosticsAction_->setText(lm.text("nav.diagnostics"));
     settingsAction_->setText(lm.text("nav.settings"));
     importAction_->setText(lm.text("action.import"));
-
     roleCombo_->setItemText(0, lm.text("role.operator"));
     roleCombo_->setItemText(1, lm.text("role.engineer"));
 
@@ -541,7 +615,6 @@ void MainWindow::updateFps() {
     if (elapsed > 0) currentFps_ = framesInInterval_ * 1000.0 / static_cast<double>(elapsed);
     framesInInterval_ = 0;
     fpsStartTime_ = now;
-
     infoPanel_->setCameraFps(currentFps_);
     diagnosticsPage_->setInputFps(currentFps_);
     diagnosticsPage_->setFramesReceived(totalFrames_);

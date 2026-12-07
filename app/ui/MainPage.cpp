@@ -58,17 +58,23 @@ MainPage::MainPage(QWidget* parent)
     stopButton_->setObjectName("stopButton");
     triggerButton_ = new QPushButton(this);
     triggerButton_->setObjectName("triggerButton");
+    captureButton_ = new QPushButton(this);
+    captureButton_->setObjectName("captureButton");
+    captureButton_->setMinimumWidth(140);
+    captureButton_->setMinimumHeight(40);
 
     buttonLayout->addWidget(startButton_);
     buttonLayout->addWidget(stopButton_);
     buttonLayout->addWidget(triggerButton_);
     buttonLayout->addStretch();
+    buttonLayout->addWidget(captureButton_);
 
     layout->addLayout(buttonLayout);
 
     connect(startButton_, &QPushButton::clicked, this, &MainPage::startRequested);
     connect(stopButton_, &QPushButton::clicked, this, &MainPage::stopRequested);
     connect(triggerButton_, &QPushButton::clicked, this, &MainPage::triggerRequested);
+    connect(captureButton_, &QPushButton::clicked, this, &MainPage::captureRequested);
 
     retranslate();
     setResultState(ResultState::Idle);
@@ -101,6 +107,10 @@ void MainPage::setPreviewState(FrameView::State state) {
     view_->setState(state);
 }
 
+void MainPage::setHint(const QString& text) {
+    view_->setHint(text);
+}
+
 void MainPage::setProdMode(bool isProd) {
     auto& lm = LanguageManager::instance();
     startButton_->setEnabled(isProd);
@@ -114,6 +124,7 @@ void MainPage::retranslate() {
     startButton_->setText(lm.text("action.start"));
     stopButton_->setText(lm.text("action.stop"));
     triggerButton_->setText(lm.text("action.trigger"));
+    captureButton_->setText(lm.text("action.capture"));
     updateResultBanner();
 }
 

@@ -20,6 +20,7 @@ public:
     void setCameraResolution(const QString& resolution);
     void setPreviewImage(const QImage& image);
     void setPreviewState(FrameView::State state);
+    void setHint(const QString& text);
     void retranslate();
 
 private:

@@ -118,3 +118,12 @@ int MV_CC_SetEnumValue(void*, const char*, unsigned int) { return MV_OK; }
 int MV_CC_SetFloatValue(void*, const char*, float) { return MV_OK; }
 int MV_CC_SetBoolValue(void*, const char*, bool) { return MV_OK; }
 int MV_CC_SetIntValue(void*, const char*, int) { return MV_OK; }
+
+int MV_CC_ConvertPixelTypeEx(void*, MV_CC_PIXEL_CONVERT_PARAM_EX* p) {
+    if (!p || !p->pSrcData || !p->pDstBuffer) return 1;
+    const size_t bytes = p->nSrcDataLen;
+    if (p->nDstBufferSize < bytes) return 2;
+    std::memcpy(p->pDstBuffer, p->pSrcData, bytes);
+    p->nDstLen = static_cast<unsigned int>(bytes);
+    return MV_OK;
+}

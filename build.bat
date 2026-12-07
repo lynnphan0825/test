@@ -34,13 +34,25 @@ if not "%MVS_ROOT%"=="" (
     )
 )
 
+REM ADLINK motion (APS SDK) - optional, enabled when ADLINK_ROOT is set
+set "AOI_WITH_ADLINK_FLAGS="
+if not "%ADLINK_ROOT%"=="" (
+    if exist "%ADLINK_ROOT%\ADLINK\APS Library\Include\APS168.h" (
+        set "AOI_WITH_ADLINK_FLAGS=-DAOI_WITH_ADLINK=ON -DAOI_ADLINK_ROOT=%ADLINK_ROOT%"
+        echo === ADLINK ENABLED with SDK at %ADLINK_ROOT% ===
+    ) else (
+        echo [WARN] ADLINK_ROOT set but APS168.h not found
+        echo [WARN] ADLINK DISABLED
+    )
+)
+
 call "%VCVARS%" > nul
 if errorlevel 1 (
     echo [ERROR] vcvars64.bat failed
     exit /b 1
 )
 
-REM If HikCamera flag changed since last configure, clean and reconfigure.
+REM If HikCamera or ADLINK flags changed since last configure, clean and reconfigure.
 set "NEEDS_CLEAN=0"
 if not "%AOI_WITH_HIKROBOT_FLAGS%"=="" (
     if exist "%BUILD_DIR%\CMakeCache.txt" (
@@ -53,8 +65,19 @@ if not "%AOI_WITH_HIKROBOT_FLAGS%"=="" (
         if not errorlevel 1 set "NEEDS_CLEAN=1"
     )
 )
+if not "%AOI_WITH_ADLINK_FLAGS%"=="" (
+    if exist "%BUILD_DIR%\CMakeCache.txt" (
+        findstr /C:"AOI_WITH_ADLINK:BOOL=ON" "%BUILD_DIR%\CMakeCache.txt" >nul
+        if errorlevel 1 set "NEEDS_CLEAN=1"
+    )
+) else (
+    if exist "%BUILD_DIR%\CMakeCache.txt" (
+        findstr /C:"AOI_WITH_ADLINK:BOOL=ON" "%BUILD_DIR%\CMakeCache.txt" >nul
+        if not errorlevel 1 set "NEEDS_CLEAN=1"
+    )
+)
 if "%NEEDS_CLEAN%"=="1" (
-    echo === Reconfiguring for HikCamera change ===
+    echo === Reconfiguring for backend change ===
     rmdir /S /Q "%BUILD_DIR%"
 )
 
@@ -64,7 +87,8 @@ if not exist "%BUILD_DIR%\CMakeCache.txt" (
         -DCMAKE_PREFIX_PATH="%QT_DIR%" ^
         -DCMAKE_BUILD_TYPE=%CONFIG% ^
         -DAOI_BUILD_TESTS=ON -DAOI_BUILD_APP=ON ^
-        %AOI_WITH_HIKROBOT_FLAGS%
+        %AOI_WITH_HIKROBOT_FLAGS% ^
+        %AOI_WITH_ADLINK_FLAGS%
     if errorlevel 1 (
         echo [ERROR] CMake configure failed
         exit /b 1
@@ -98,4 +122,5 @@ if errorlevel 1 (
 echo === Done ===
 echo Binary: %BUILD_DIR%\app\aoi_app.exe
 if not "%MVS_ROOT%"=="" echo HikCamera: ENABLED
+if not "%ADLINK_ROOT%"=="" echo ADLINK: ENABLED
 endlocal

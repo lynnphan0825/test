@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstring>
 #include <utility>
+#include <vector>
 
 #ifdef AOI_WITH_HIKROBOT
 #include "MvCameraControl.h"
@@ -253,6 +254,37 @@ bool HikCamera::grab(Frame& out, int timeoutMs) {
                      static_cast<unsigned>(frame.stFrameInfo.enPixelType),
                      static_cast<int>(f.format), bytes);
         loggedFirst = true;
+    }
+
+    if (frame.stFrameInfo.enPixelType == PixelType_Gvsp_BayerRG8 ||
+        frame.stFrameInfo.enPixelType == PixelType_Gvsp_BayerBG8 ||
+        frame.stFrameInfo.enPixelType == PixelType_Gvsp_BayerGB8 ||
+        frame.stFrameInfo.enPixelType == PixelType_Gvsp_BayerGR8) {
+        const std::size_t dstSize = static_cast<std::size_t>(f.width) * static_cast<std::size_t>(f.height) * 3u;
+        std::vector<std::uint8_t> bgr(dstSize);
+
+        MV_CC_PIXEL_CONVERT_PARAM_EX cvt{};
+        cvt.nWidth = static_cast<unsigned int>(f.width);
+        cvt.nHeight = static_cast<unsigned int>(f.height);
+        cvt.enSrcPixelType = frame.stFrameInfo.enPixelType;
+        cvt.pSrcData = static_cast<unsigned char*>(frame.pBufAddr);
+        cvt.nSrcDataLen = static_cast<unsigned int>(bytes);
+        cvt.enDstPixelType = PixelType_Gvsp_BGR8_Packed;
+        cvt.pDstBuffer = bgr.data();
+        cvt.nDstLen = static_cast<unsigned int>(dstSize);
+        cvt.nDstBufferSize = static_cast<unsigned int>(dstSize);
+
+        const int cvtRet = MV_CC_ConvertPixelTypeEx(handle_, &cvt);
+        if (cvtRet == MV_OK) {
+            f.format = PixelFormat::Bgr8;
+            f.channels = 3;
+            f.stride = static_cast<std::size_t>(f.width) * 3u;
+            f.data = std::move(bgr);
+            std::fprintf(stderr, "[%s] Bayer->BGR conversion OK (size=%zu)\n", kName, dstSize);
+        } else {
+            std::fprintf(stderr, "[%s] MV_CC_ConvertPixelTypeEx failed: 0x%x (fallback to grayscale)\n",
+                         kName, cvtRet);
+        }
     }
 
     {

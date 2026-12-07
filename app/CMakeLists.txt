@@ -14,7 +14,7 @@ if(NOT CMAKE_PREFIX_PATH)
   endforeach()
 endif()
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Concurrent)
 message(STATUS "Qt6 found at: ${Qt6_DIR}")
 
 add_subdirectory(services)
@@ -31,16 +31,15 @@ qt_add_executable(aoi_app
   ui/SettingsPage.cpp
   services/FrameThread.cpp
   services/LanguageManager.cpp
+  ui/MotionPage.cpp
 )
 
-# Flat includes ("MainWindow.h", "LanguageManager.h") resolve through these
-# directories, so moving files between ui/ and services/ needs no include edits.
 target_include_directories(aoi_app PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/ui
   ${CMAKE_CURRENT_SOURCE_DIR}/services
 )
 
-target_link_libraries(aoi_app PRIVATE aoi_core aoi_services Qt6::Widgets)
+target_link_libraries(aoi_app PRIVATE aoi_core aoi_services Qt6::Widgets Qt6::Concurrent)
 
 if(TARGET aoi_hal)
   target_link_libraries(aoi_app PRIVATE aoi_hal)
@@ -61,9 +60,6 @@ if(WIN32)
     VERBATIM)
 endif()
 
-# Runs before every aoi_app build, so editing theme.qss or an i18n file takes
-# effect without touching any source file. POST_BUILD alone was not enough:
-# asset-only changes leave the target up to date, so the copy never ran.
 add_custom_target(aoi_assets
   COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:aoi_app>/i18n"
   COMMAND ${CMAKE_COMMAND} -E copy_if_different

@@ -83,6 +83,23 @@ int  MV_CC_SetFloatValue(void* handle, const char* strKey, float fValue);
 int  MV_CC_SetBoolValue(void* handle, const char* strKey, bool bValue);
 int  MV_CC_SetIntValue(void* handle, const char* strKey, int nValue);
 
+#define PixelType_Gvsp_BGR8_Packed 0x0200000C
+
+typedef struct {
+    unsigned int nWidth;
+    unsigned int nHeight;
+    unsigned int enSrcPixelType;
+    unsigned char* pSrcData;
+    unsigned int nSrcDataLen;
+    unsigned int enDstPixelType;
+    unsigned char* pDstBuffer;
+    unsigned int nDstLen;
+    unsigned int nDstBufferSize;
+    unsigned int nRes[4];
+} MV_CC_PIXEL_CONVERT_PARAM_EX;
+
+int MV_CC_ConvertPixelTypeEx(void* handle, MV_CC_PIXEL_CONVERT_PARAM_EX* pstCvtParam);
+
 #ifdef __cplusplus
 }
 #endif

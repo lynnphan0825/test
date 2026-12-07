@@ -24,6 +24,7 @@ public:
     void setPreviewImage(const QImage& image);
     void setProdMode(bool isProd);
     void setPreviewState(FrameView::State state);
+    void setHint(const QString& text);
     bool hasPreview() const { return view_->hasImage(); }
     int okCount() const { return okCount_; }
     int ngCount() const { return ngCount_; }
@@ -33,6 +34,7 @@ signals:
     void startRequested();
     void stopRequested();
     void triggerRequested();
+    void captureRequested();
 
 private:
     void updateResultBanner();
@@ -46,6 +48,7 @@ private:
     QPushButton* startButton_ = nullptr;
     QPushButton* stopButton_ = nullptr;
     QPushButton* triggerButton_ = nullptr;
+    QPushButton* captureButton_ = nullptr;
 
     ResultState currentState_ = ResultState::Idle;
     int okCount_ = 0;

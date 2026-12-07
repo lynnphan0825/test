@@ -7,6 +7,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 # Vendor SDK backends are opt-in so the project builds on a PC without hardware.
 option(AOI_WITH_HIKROBOT "Build the Hikrobot MVS camera backend (requires MVS SDK)" OFF)
+option(AOI_WITH_ADLINK   "Build the ADLINK APS motion backend (requires APS SDK)" OFF)
 option(AOI_BUILD_TESTS   "Build the test executables" ON)
 option(AOI_BUILD_APP     "Build the Qt frontend" ON)
 
