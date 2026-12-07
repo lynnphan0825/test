@@ -7,10 +7,29 @@
 #include "MainWindow.h"
 #include "aoi/CameraConfig.h"
 
+#include <QFontDatabase>
+#include <QFont>
+
+static void loadFonts() {
+    // Embedded fonts from assets/fonts/ via Qt resource
+    const QStringList fontFiles = {
+        ":/fonts/Inter-Regular.ttf",
+        ":/fonts/Inter-Bold.ttf",
+        ":/fonts/Inter-SemiBold.ttf",
+    };
+    for (const QString& f : fontFiles) {
+        int id = QFontDatabase::addApplicationFont(f);
+        if (id != -1) {
+            qInfo("Loaded font: %s",
+                  qUtf8Printable(QFontDatabase::applicationFontFamilies(id).value(0)));
+        }
+    }
+}
 int main(int argc, char** argv) {
     QApplication app(argc, argv);
 
     LanguageManager::instance().setLanguage(Language::English);
+    loadFonts();
 
     AuthService::instance().loadUsers();
 

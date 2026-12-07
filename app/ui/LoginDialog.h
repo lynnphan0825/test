@@ -1,13 +1,14 @@
-﻿#pragma once
+#pragma once
 
 #include <QDialog>
 
 class QFrame;
 class QLabel;
-class QLineEdit;
-class QCheckBox;
 class QPushButton;
 class QTimer;
+class QWidget;
+
+class FloatingLabelLineEdit;
 
 #include "AuthService.h"
 #include "SessionManager.h"
@@ -31,20 +32,23 @@ private:
     void wireAuthSignals();
     void loadRememberedUsername();
     void saveRememberedUsername(const QString& username);
-    void setError(const QString& key);
     void setLockedState(int secondsRemaining);
     void clearError();
     void playAppearAnimation();
 
-    QFrame*      imagePanel_     = nullptr;
-    QLineEdit*   usernameEdit_   = nullptr;
-    QLineEdit*   passwordEdit_   = nullptr;
-    QCheckBox*   rememberCheck_  = nullptr;
-    QPushButton* loginButton_    = nullptr;
-    QLabel*      formTitle_      = nullptr;
-    QLabel*      usernameLabel_  = nullptr;
-    QLabel*      passwordLabel_  = nullptr;
+    QFrame*      imagePanel_      = nullptr;
+    QPushButton* closeButton_     = nullptr;
+    QLabel*      appTitleLabel_   = nullptr;
+    QLabel*      formTitle_       = nullptr;
+    QLabel*      formSubtitle_    = nullptr;
+
+    FloatingLabelLineEdit* usernameField_ = nullptr;
+    FloatingLabelLineEdit* passwordField_ = nullptr;
+
+    QPushButton* rememberCheck_  = nullptr;
     QLabel*      errorLabel_     = nullptr;
     QLabel*      lockLabel_      = nullptr;
+    QPushButton* loginButton_    = nullptr;
+
     QTimer*      lockTimer_      = nullptr;
 };

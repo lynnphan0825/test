@@ -1,18 +1,21 @@
 ﻿#include "LoginDialog.h"
 
 #include <QCheckBox>
-#include <QFormLayout>
+#include <QFrame>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QLineEdit>
-#include <QPushButton>
+#include <QMouseEvent>
 #include <QPropertyAnimation>
+#include <QPushButton>
+#include <QScreen>
 #include <QSettings>
 #include <QTimer>
 #include <QVBoxLayout>
 
 #include "AppLogger.h"
 #include "AuthService.h"
+#include "FloatingLabelLineEdit.h"
 #include "LanguageManager.h"
 #include "LoginImagePanel.h"
 #include "SessionManager.h"
@@ -20,10 +23,70 @@
 
 namespace { constexpr const char* kName = "LoginDialog"; }
 
+class TitleBar : public QFrame {
+public:
+    explicit TitleBar(QWidget* parent = nullptr) : QFrame(parent) {
+        setObjectName("loginTitleBar");
+        setFixedHeight(36);
+
+        auto* layout = new QHBoxLayout(this);
+        layout->setContentsMargins(16, 0, 4, 0);
+        layout->setSpacing(0);
+
+        appTitleLabel_ = new QLabel(this);
+        appTitleLabel_->setObjectName("appTitleLabel");
+        layout->addWidget(appTitleLabel_);
+
+        layout->addStretch();
+
+        closeButton_ = new QPushButton(this);
+        closeButton_->setObjectName("loginCloseButton");
+        closeButton_->setText(QString(QChar(0x00D7)));
+        closeButton_->setFixedSize(36, 36);
+        closeButton_->setCursor(Qt::PointingHandCursor);
+        closeButton_->setToolTip(tr("Close"));
+        layout->addWidget(closeButton_);
+    }
+
+    void setAppTitle(const QString& title) {
+        appTitleLabel_->setText(title);
+    }
+
+    QPushButton* closeButton() const { return closeButton_; }
+
+protected:
+    void mousePressEvent(QMouseEvent* e) override {
+        if (e->button() == Qt::LeftButton) {
+            dragPos_ = e->globalPosition().toPoint() -
+                        window()->frameGeometry().topLeft();
+            e->accept();
+        }
+    }
+    void mouseMoveEvent(QMouseEvent* e) override {
+        if (e->buttons() & Qt::LeftButton && !dragPos_.isNull()) {
+            window()->move(e->globalPosition().toPoint() - dragPos_);
+            e->accept();
+        }
+    }
+    void mouseReleaseEvent(QMouseEvent* e) override {
+        dragPos_ = QPoint();
+        QFrame::mouseReleaseEvent(e);
+    }
+    void mouseDoubleClickEvent(QMouseEvent* e) override {
+        QFrame::mouseDoubleClickEvent(e);
+    }
+
+private:
+    QLabel*     appTitleLabel_ = nullptr;
+    QPushButton* closeButton_   = nullptr;
+    QPoint      dragPos_;
+};
+
 LoginDialog::LoginDialog(QWidget* parent) : QDialog(parent) {
     setObjectName("loginDialog");
     setModal(true);
-    setWindowTitle(tr("Login"));
+    setWindowFlags(Qt::FramelessWindowHint | Qt::Dialog);
+    setAttribute(Qt::WA_TranslucentBackground, false);
     resize(1050, 700);
     setFixedSize(1050, 700);
 
@@ -51,90 +114,101 @@ void LoginDialog::setupUi() {
     formContainer->setFixedWidth(350);
     formContainer->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
 
-    auto* formRoot = new QVBoxLayout(formContainer);
-    formRoot->setContentsMargins(32, 36, 32, 36);
-    formRoot->setSpacing(8);
+    auto* formLayout = new QVBoxLayout(formContainer);
+    formLayout->setContentsMargins(0, 0, 0, 0);
+    formLayout->setSpacing(0);
 
-    formTitle_ = new QLabel(formContainer);
+    auto* titleBar = new TitleBar(formContainer);
+    titleBar->setAppTitle("AoiSystem");
+    connect(titleBar->closeButton(), &QPushButton::clicked,
+            this, &LoginDialog::reject);
+    formLayout->addWidget(titleBar);
+
+    auto* formInner = new QWidget(formContainer);
+    formInner->setObjectName("formInner");
+    auto* formInnerLayout = new QVBoxLayout(formInner);
+    formInnerLayout->setContentsMargins(36, 24, 36, 28);
+    formInnerLayout->setSpacing(8);
+    formLayout->addWidget(formInner, 1);
+
+    formTitle_ = new QLabel(formInner);
     formTitle_->setObjectName("formTitle");
     QFont ft = formTitle_->font();
-    ft.setPointSize(ft.pointSize() + 6);
+    ft.setPointSize(ft.pointSize() + 10);
     ft.setBold(true);
     formTitle_->setFont(ft);
-    formRoot->addWidget(formTitle_);
+    formInnerLayout->addWidget(formTitle_);
 
-    formRoot->addSpacing(20);
+    formSubtitle_ = new QLabel(formInner);
+    formSubtitle_->setObjectName("formSubtitle");
+    formInnerLayout->addWidget(formSubtitle_);
 
-    usernameLabel_ = new QLabel(formContainer);
-    formRoot->addWidget(usernameLabel_);
+    formInnerLayout->addSpacing(18);
 
-    usernameEdit_ = new QLineEdit(formContainer);
-    usernameEdit_->setObjectName("loginUsername");
-    usernameEdit_->setMinimumHeight(32);
-    formRoot->addWidget(usernameEdit_);
+    usernameField_ = new FloatingLabelLineEdit(formInner);
+    usernameField_->setObjectName("loginUsernameField");
+    formInnerLayout->addWidget(usernameField_);
 
-    formRoot->addSpacing(10);
+    formInnerLayout->addSpacing(4);
 
-    passwordLabel_ = new QLabel(formContainer);
-    formRoot->addWidget(passwordLabel_);
+    passwordField_ = new FloatingLabelLineEdit(formInner);
+    passwordField_->setObjectName("loginPasswordField");
+    passwordField_->setEchoMode(QLineEdit::Password);
+    formInnerLayout->addWidget(passwordField_);
 
-    passwordEdit_ = new QLineEdit(formContainer);
-    passwordEdit_->setObjectName("loginPassword");
-    passwordEdit_->setEchoMode(QLineEdit::Password);
-    passwordEdit_->setMinimumHeight(32);
-    formRoot->addWidget(passwordEdit_);
+    formInnerLayout->addSpacing(8);
 
-    formRoot->addSpacing(6);
-
-    rememberCheck_ = new QCheckBox(formContainer);
+    rememberCheck_ = new QPushButton(formInner);
     rememberCheck_->setObjectName("loginRemember");
+    rememberCheck_->setCheckable(true);
     rememberCheck_->setChecked(true);
-    formRoot->addWidget(rememberCheck_);
+    rememberCheck_->setCursor(Qt::PointingHandCursor);
+    formInnerLayout->addWidget(rememberCheck_);
 
-    formRoot->addSpacing(8);
+    formInnerLayout->addSpacing(6);
 
-    errorLabel_ = new QLabel(formContainer);
+    errorLabel_ = new QLabel(formInner);
     errorLabel_->setObjectName("loginError");
-    errorLabel_->setStyleSheet("color: #f55; font-weight: bold;");
     errorLabel_->setWordWrap(true);
     errorLabel_->setVisible(false);
-    formRoot->addWidget(errorLabel_);
+    formInnerLayout->addWidget(errorLabel_);
 
-    lockLabel_ = new QLabel(formContainer);
+    lockLabel_ = new QLabel(formInner);
     lockLabel_->setObjectName("loginLock");
-    lockLabel_->setStyleSheet("color: #fa3; font-weight: bold;");
     lockLabel_->setWordWrap(true);
     lockLabel_->setVisible(false);
-    formRoot->addWidget(lockLabel_);
+    formInnerLayout->addWidget(lockLabel_);
 
-    formRoot->addStretch();
+    formInnerLayout->addStretch();
 
-    loginButton_ = new QPushButton(formContainer);
+    loginButton_ = new QPushButton(formInner);
     loginButton_->setObjectName("loginButton");
     loginButton_->setDefault(true);
-    loginButton_->setMinimumHeight(40);
-    formRoot->addWidget(loginButton_);
+    loginButton_->setMinimumHeight(44);
+    loginButton_->setCursor(Qt::PointingHandCursor);
+    formInnerLayout->addWidget(loginButton_);
+
+    root->addWidget(formContainer, 1);
 
     connect(loginButton_, &QPushButton::clicked,
             this, &LoginDialog::onLoginClicked);
-    connect(passwordEdit_, &QLineEdit::returnPressed,
+    connect(passwordField_, &FloatingLabelLineEdit::returnPressed,
             this, &LoginDialog::onLoginClicked);
-    connect(usernameEdit_, &QLineEdit::returnPressed,
+    connect(usernameField_, &FloatingLabelLineEdit::returnPressed,
             this, &LoginDialog::onLoginClicked);
 
     lockTimer_ = new QTimer(this);
     lockTimer_->setInterval(1000);
     connect(lockTimer_, &QTimer::timeout,
             this, &LoginDialog::onLockTick);
-
-    root->addWidget(formContainer, 1);
 }
 
 void LoginDialog::retranslate() {
     auto& lm = LanguageManager::instance();
     formTitle_->setText(lm.text("authTitle"));
-    usernameLabel_->setText(lm.text("authUsername"));
-    passwordLabel_->setText(lm.text("authPassword"));
+    formSubtitle_->setText(tr("Sign in to continue"));
+    usernameField_->setPlaceholder(lm.text("authUsername"));
+    passwordField_->setPlaceholder(lm.text("authPassword"));
     rememberCheck_->setText(lm.text("authRemember"));
     loginButton_->setText(lm.text("authLogin"));
 }
@@ -152,11 +226,11 @@ void LoginDialog::loadRememberedUsername() {
                        "Pegatron", "AoiSystem");
     const QString last = settings.value("auth/lastUser").toString();
     if (!last.isEmpty()) {
-        usernameEdit_->setText(last);
+        usernameField_->setText(last);
         rememberCheck_->setChecked(true);
-        passwordEdit_->setFocus();
+        passwordField_->setFocus();
     } else {
-        usernameEdit_->setFocus();
+        usernameField_->setFocus();
     }
 }
 
@@ -177,9 +251,8 @@ void LoginDialog::onLoginClicked() {
         setLockedState(auth.lockSecondsRemaining());
         return;
     }
-    const QString username = usernameEdit_->text().trimmed();
-    const QString password = passwordEdit_->text();
-    auth.login(username, password);
+    auth.login(usernameField_->text().trimmed(),
+               passwordField_->text());
 }
 
 void LoginDialog::onAuthLoginSucceeded(const QString& username,
@@ -197,10 +270,9 @@ void LoginDialog::onAuthLoginFailed(AuthService::LoginResult reason,
                                     const QString& username) {
     Q_UNUSED(reason); Q_UNUSED(username);
     AppLogger::instance().warn(QString("[%1] login failed").arg(kName));
-    passwordEdit_->clear();
-    passwordEdit_->setFocus();
-    const QString invalidText = LanguageManager::instance().text("authInvalid");
-    errorLabel_->setText(invalidText);
+    passwordField_->setText("");
+    passwordField_->setFocus();
+    errorLabel_->setText(LanguageManager::instance().text("authInvalid"));
     errorLabel_->setVisible(true);
     setLockedState(AuthService::instance().lockSecondsRemaining());
 }
@@ -214,16 +286,6 @@ void LoginDialog::onLockTick() {
         return;
     }
     setLockedState(sec);
-}
-
-void LoginDialog::setError(const QString& key) {
-    errorLabel_->setText(tr(key.toUtf8().constData()));
-    errorLabel_->setVisible(true);
-}
-
-void LoginDialog::clearError() {
-    errorLabel_->clear();
-    errorLabel_->setVisible(false);
 }
 
 void LoginDialog::setLockedState(int secondsRemaining) {
@@ -240,27 +302,46 @@ void LoginDialog::setLockedState(int secondsRemaining) {
     }
 }
 
+void LoginDialog::clearError() {
+    errorLabel_->clear();
+    errorLabel_->setVisible(false);
+}
+
 void LoginDialog::playAppearAnimation() {
+    QScreen* screen = QGuiApplication::primaryScreen();
+    const QRect avail = screen->availableGeometry();
+
+    const int finalW = 1050;
+    const int finalH = 700;
+
+    const QRect endGeo(
+        avail.x() + (avail.width()  - finalW) / 2,
+        avail.y() + (avail.height() - finalH) / 2,
+        finalW, finalH
+    );
+
+    const int startW = finalW / 2;
+    const int startH = finalH / 2;
+    const QRect startGeo(
+        avail.x() + (avail.width()  - startW) / 2,
+        avail.y() + (avail.height() - startH) / 2,
+        startW, startH
+    );
+
+    setGeometry(startGeo);
     setWindowOpacity(0.0);
 
-    QRect endGeo = geometry();
-    QRect startGeo(endGeo.x() + endGeo.width()  * 3 / 100,
-                   endGeo.y() + endGeo.height() * 3 / 100,
-                   endGeo.width()  * 94 / 100,
-                   endGeo.height() * 94 / 100);
-    setGeometry(startGeo);
-
     auto* opacityAnim = new QPropertyAnimation(this, "windowOpacity");
-    opacityAnim->setDuration(350);
+    opacityAnim->setDuration(450);
     opacityAnim->setStartValue(0.0);
     opacityAnim->setEndValue(1.0);
     opacityAnim->setEasingCurve(QEasingCurve::OutCubic);
 
     auto* geoAnim = new QPropertyAnimation(this, "geometry");
-    geoAnim->setDuration(350);
+    geoAnim->setDuration(450);
     geoAnim->setStartValue(startGeo);
     geoAnim->setEndValue(endGeo);
-    geoAnim->setEasingCurve(QEasingCurve::OutCubic);
+    geoAnim->setEasingCurve(QEasingCurve::OutBack);
 
     opacityAnim->start(QAbstractAnimation::DeleteWhenStopped);
     geoAnim->start(QAbstractAnimation::DeleteWhenStopped);

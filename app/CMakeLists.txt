@@ -34,6 +34,7 @@ qt_add_executable(aoi_app
   ui/MotionPage.cpp
   ui/LoginDialog.cpp
   ui/LoginImagePanel.cpp
+  ui/FloatingLabelLineEdit.cpp
   ui/widgets/Toast.cpp
   auth/SessionManager.cpp
   auth/AuthService.cpp

@@ -76,13 +76,81 @@ echo [WARN] ADLINK_ROOT set but APS168.h not found
 ) ) 
 
 C:\Users\LYNN_PHAN\Desktop\opencode_project\AoiSystem>call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"  1>nul 
-=== Cache exists, building incrementally ===
+=== Reconfiguring for backend change ===
+=== First-time configure: C:\Users\LYNN_PHAN\Desktop\opencode_project\AoiSystem\out\build\x64-Release ===
+-- The CXX compiler identification is MSVC 19.44.35217.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Failed
+-- Looking for pthread_create in pthreads
+-- Looking for pthread_create in pthreads - not found
+-- Looking for pthread_create in pthread
+-- Looking for pthread_create in pthread - not found
+-- Found Threads: TRUE
+-- Performing Test HAVE_STDATOMIC
+-- Performing Test HAVE_STDATOMIC - Success
+-- Found WrapAtomic: TRUE
+-- Building aoi_hal in MOCK MODE
+-- Could NOT find WrapVulkanHeaders (missing: Vulkan_INCLUDE_DIR) 
+-- Qt6 found at: C:/Qt/6.8.3/msvc2022_64/lib/cmake/Qt6
+-- MotionService MOCK MODE
+-- MotionService MOCK MODE
+-- Configuring done (3.6s)
+-- Generating done (0.4s)
+-- Build files have been written to: C:/Users/LYNN_PHAN/Desktop/opencode_project/AoiSystem/out/build/x64-Release
 === Building Release ===
 ninja: Entering directory `C:\Users\LYNN_PHAN\Desktop\opencode_project\AoiSystem\out\build\x64-Release'
-[1/5] Syncing theme.qss, i18n, users.json and images to the output directory
-[2/5] Automatic MOC for target aoi_app
-[3/4] Building CXX object app\CMakeFiles\aoi_app.dir\ui\LoginImagePanel.cpp.obj
-[4/4] Linking CXX executable app\aoi_app.exe
+[1/53] Building CXX object hal\CMakeFiles\aoi_hal.dir\src\HikCamera.cpp.obj
+[2/53] Syncing theme.qss, i18n, users.json and images to the output directory
+[3/53] Building CXX object core\CMakeFiles\aoi_core.dir\src\FileCamera.cpp.obj
+[4/53] Linking CXX static library core\aoi_core.lib
+[5/53] Building CXX object tests\CMakeFiles\aoi_tests.dir\test_filecamera.cpp.obj
+[6/53] Linking CXX static library hal\aoi_hal.lib
+[7/53] Automatic MOC for target aoi_services
+[8/53] Building CXX object tests\CMakeFiles\verify_hikcamera.dir\verify_hikcamera_compiles.cpp.obj
+[9/53] Building CXX object app\services\CMakeFiles\aoi_services.dir\aoi_services_autogen\mocs_compilation.cpp.obj
+[10/53] Building CXX object app\services\CMakeFiles\aoi_services.dir\AppLogger.cpp.obj
+[11/53] Building CXX object app\services\CMakeFiles\aoi_services.dir\OeeCounter.cpp.obj
+[12/53] Building CXX object app\services\CMakeFiles\aoi_services.dir\ModeManager.cpp.obj
+[13/53] Building CXX object app\services\CMakeFiles\aoi_services.dir\ProductData.cpp.obj
+[14/53] Building CXX object app\services\CMakeFiles\aoi_services.dir\InspectionRunner.cpp.obj
+[15/53] Building CXX object app\services\CMakeFiles\aoi_services.dir\MotionService.cpp.obj
+[16/53] Linking CXX static library app\services\aoi_services.lib
+[17/53] Building CXX object tests\CMakeFiles\test_productdata.dir\test_productdata.cpp.obj
+[18/53] Automatic MOC for target aoi_app
+[19/53] Building CXX object tests\CMakeFiles\test_oeecounter.dir\test_oeecounter.cpp.obj
+[20/53] Building CXX object app\CMakeFiles\aoi_app.dir\aoi_app_autogen\mocs_compilation.cpp.obj
+[21/53] Building CXX object app\CMakeFiles\aoi_app.dir\main.cpp.obj
+[22/53] Building CXX object app\CMakeFiles\aoi_app.dir\ui\FrameView.cpp.obj
+[23/53] Building CXX object app\CMakeFiles\aoi_app.dir\ui\MainWindow.cpp.obj
+[24/53] Building CXX object app\CMakeFiles\aoi_app.dir\ui\InfoPanel.cpp.obj
+[25/53] Building CXX object app\CMakeFiles\aoi_app.dir\ui\MainPage.cpp.obj
+[26/53] Building CXX object app\CMakeFiles\aoi_app.dir\ui\CameraPage.cpp.obj
+[27/53] Building CXX object app\CMakeFiles\aoi_app.dir\ui\RecipePage.cpp.obj
+[28/53] Building CXX object app\CMakeFiles\aoi_app.dir\ui\DiagnosticsPage.cpp.obj
+[29/53] Building CXX object app\CMakeFiles\aoi_app.dir\ui\SettingsPage.cpp.obj
+[30/53] Building CXX object app\CMakeFiles\aoi_app.dir\services\FrameThread.cpp.obj
+[31/53] Building CXX object app\CMakeFiles\aoi_app.dir\services\LanguageManager.cpp.obj
+[32/53] Building CXX object app\CMakeFiles\aoi_app.dir\ui\MotionPage.cpp.obj
+[33/53] Building CXX object app\CMakeFiles\aoi_app.dir\ui\LoginDialog.cpp.obj
+[34/53] Building CXX object app\CMakeFiles\aoi_app.dir\ui\LoginImagePanel.cpp.obj
+[35/53] Building CXX object app\CMakeFiles\aoi_app.dir\ui\FloatingLabelLineEdit.cpp.obj
+[36/53] Building CXX object app\CMakeFiles\aoi_app.dir\ui\widgets\Toast.cpp.obj
+[37/53] Building CXX object app\CMakeFiles\aoi_app.dir\auth\SessionManager.cpp.obj
+[38/53] Building CXX object app\CMakeFiles\aoi_app.dir\auth\AuthService.cpp.obj
+[39/53] Building CXX object tests\CMakeFiles\test_applogger.dir\test_applogger.cpp.obj
+[40/53] Building CXX object tests\CMakeFiles\verify_hikcamera.dir\__\hal\src\HikCamera.cpp.obj
+[41/53] Building CXX object tests\CMakeFiles\verify_hikcamera.dir\mock\MockMvCamera.cpp.obj
+[42/53] Building CXX object tests\CMakeFiles\verify_hikcamera_integration.dir\verify_hikcamera_integration.cpp.obj
+[43/53] Building CXX object tests\CMakeFiles\test_inspectionrunner.dir\test_inspectionrunner.cpp.obj
+[44/53] Building CXX object tests\CMakeFiles\verify_hikcamera_integration.dir\mock\MockMvCamera.cpp.obj
+[45/53] Building CXX object tests\CMakeFiles\verify_hikcamera_integration.dir\__\hal\src\HikCamera.cpp.obj
+[46/53] Linking CXX executable tests\aoi_tests.exe
+[47/53] Linking CXX executable app\aoi_app.exe
 C:\Users\LYNN_PHAN\Desktop\opencode_project\AoiSystem\out\build\x64-Release\app\aoi_app.exe 64 bit, release executable
 Adding in plugin type generic for module: Qt6Gui
 Adding Qt6Network for qtuiotouchplugin.dll from plugin type: generic
@@ -97,27 +165,40 @@ Skipping plugin qopensslbackend.dll. Use -force-openssl or specify -openssl-root
 Direct dependencies: Qt6Core Qt6Gui Qt6Widgets
 All dependencies   : Qt6Core Qt6Gui Qt6Widgets
 To be deployed     : Qt6Core Qt6Gui Qt6Network Qt6Svg Qt6Widgets
-Qt6Core.dll is up to date.
-Qt6Gui.dll is up to date.
-Qt6Network.dll is up to date.
-Qt6Svg.dll is up to date.
-Qt6Widgets.dll is up to date.
-opengl32sw.dll is up to date.
-d3dcompiler_47.dll is up to date.
-dxcompiler.dll is up to date.
-dxil.dll is up to date.
-vc_redist.x64.exe is up to date.
-qtuiotouchplugin.dll is up to date.
-qsvgicon.dll is up to date.
-qgif.dll is up to date.
-qico.dll is up to date.
-qjpeg.dll is up to date.
-qsvg.dll is up to date.
-qnetworklistmanager.dll is up to date.
-qwindows.dll is up to date.
-qmodernwindowsstyle.dll is up to date.
-qcertonlybackend.dll is up to date.
-qschannelbackend.dll is up to date.
+Updating Qt6Core.dll.
+Updating Qt6Gui.dll.
+Updating Qt6Network.dll.
+Updating Qt6Svg.dll.
+Updating Qt6Widgets.dll.
+Updating opengl32sw.dll.
+Updating d3dcompiler_47.dll.
+Updating dxcompiler.dll.
+Updating dxil.dll.
+Updating vc_redist.x64.exe.
+Creating directory C:/Users/LYNN_PHAN/Desktop/opencode_project/AoiSystem/out/build/x64-Release/app/generic.
+Updating qtuiotouchplugin.dll.
+Creating directory C:/Users/LYNN_PHAN/Desktop/opencode_project/AoiSystem/out/build/x64-Release/app/iconengines.
+Updating qsvgicon.dll.
+Creating directory C:/Users/LYNN_PHAN/Desktop/opencode_project/AoiSystem/out/build/x64-Release/app/imageformats.
+Updating qgif.dll.
+Updating qico.dll.
+Updating qjpeg.dll.
+Updating qsvg.dll.
+Creating directory C:/Users/LYNN_PHAN/Desktop/opencode_project/AoiSystem/out/build/x64-Release/app/networkinformation.
+Updating qnetworklistmanager.dll.
+Creating directory C:/Users/LYNN_PHAN/Desktop/opencode_project/AoiSystem/out/build/x64-Release/app/platforms.
+Updating qwindows.dll.
+Creating directory C:/Users/LYNN_PHAN/Desktop/opencode_project/AoiSystem/out/build/x64-Release/app/styles.
+Updating qmodernwindowsstyle.dll.
+Creating directory C:/Users/LYNN_PHAN/Desktop/opencode_project/AoiSystem/out/build/x64-Release/app/tls.
+Updating qcertonlybackend.dll.
+Updating qschannelbackend.dll.
+[48/53] Linking CXX executable tests\test_productdata.exe
+[49/53] Linking CXX executable tests\test_oeecounter.exe
+[50/53] Linking CXX executable tests\test_applogger.exe
+[51/53] Linking CXX executable tests\test_inspectionrunner.exe
+[52/53] Linking CXX executable tests\verify_hikcamera.exe
+[53/53] Linking CXX executable tests\verify_hikcamera_integration.exe
 === Deploying Qt DLLs ===
 C:\Users\LYNN_PHAN\Desktop\opencode_project\AoiSystem\out\build\x64-Release\app\aoi_app.exe 64 bit, release executable
 Adding in plugin type generic for module: Qt6Gui
