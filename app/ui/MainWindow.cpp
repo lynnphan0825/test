@@ -334,6 +334,7 @@ void MainWindow::applyRoleToUi() {
 
 void MainWindow::refreshSessionDisplay() {
     auto& sm = SessionManager::instance();
+    auto& lm = LanguageManager::instance();
     if (currentUserLabel_) {
         if (sm.isLoggedIn()) {
             const QString roleStr = sm.isAdmin()
