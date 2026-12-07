@@ -14,13 +14,13 @@ set(AOI_SERVICES_SRC
 if(AOI_MOCK_MODE)
     message(STATUS "MotionService MOCK MODE")
 endif()
-if(AOI_WITH_ADLINK)
-  list(APPEND AOI_SERVICES_SRC MotionService.cpp)
-endif()
-
 add_library(aoi_services STATIC ${AOI_SERVICES_SRC})
 target_link_libraries(aoi_services PUBLIC aoi_core Qt6::Core)
 target_include_directories(aoi_services PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+
+if(AOI_MOCK_MODE)
+  target_compile_definitions(aoi_services PUBLIC AOI_MOCK_MODE=1)
+endif()
 
 if(AOI_MOCK_MODE)
     message(STATUS "MotionService MOCK MODE")

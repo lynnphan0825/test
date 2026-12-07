@@ -43,7 +43,26 @@ void MotionService::logErr(const char* what, int code) {
 }
 
 bool MotionService::initialize() {
-#ifdef AOI_WITH_ADLINK
+#ifdef AOI_MOCK_MODE
+    std::fprintf(stderr, "[%s] MOCK MODE - simulating 3 axes\n", kName);
+
+    axes_.clear();
+    const char* names[3] = {"X", "Y", "Z"};
+    for (int i = 0; i < 3; ++i) {
+        AxisState s;
+        s.id = i;
+        s.name = QString("Mock Axis %1 (%2)").arg(i).arg(names[i]);
+        axes_.push_back(s);
+    }
+    lastError_.clear();
+    setState(State::Idle);
+    emit axesChanged();
+
+    auto* pollTimer = new QTimer(this);
+    connect(pollTimer, &QTimer::timeout, this, &MotionService::pollPositions);
+    pollTimer->start(100);
+    return true;
+#elif defined(AOI_WITH_ADLINK)
     std::fprintf(stderr, "[%s] init start\n", kName);
     AppLogger::instance().info(QString("[%1] MotionService.initialize() starting").arg(kName));
 

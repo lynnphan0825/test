@@ -62,14 +62,13 @@ MainWindow::MainWindow(aoi::CameraConfig cfg, QWidget* parent)
     connect(fpsTimer_, &QTimer::timeout, this, &MainWindow::updateFps);
     fpsTimer_->start(1000);
 
+    auto& lm = LanguageManager::instance();
     applyRoleToUi();
     refreshSessionDisplay();
 
 #ifdef AOI_MOCK_MODE
     Toast::showMessage(this, lm.text("toastMockActive"), Toast::Severity::Warning, 5000);
 #endif
-
-    auto& lm = LanguageManager::instance();
     connect(&lm, &LanguageManager::languageChanged, this, &MainWindow::onLanguageChanged);
 
     if (logoutButton_) {

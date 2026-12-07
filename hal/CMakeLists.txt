@@ -4,9 +4,13 @@
 # directory may include MvCameraControl.h or APS_* headers.
 
 if(AOI_MOCK_MODE)
-    message(STATUS "HikCamera MOCK MODE")
-endif()
-if(AOI_WITH_HIKROBOT)
+  find_package(Qt6 REQUIRED COMPONENTS Core)
+  message(STATUS "Building aoi_hal in MOCK MODE")
+  add_library(aoi_hal STATIC src/HikCamera.cpp)
+  target_link_libraries(aoi_hal PUBLIC aoi_core Qt6::Core)
+  target_include_directories(aoi_hal PUBLIC include)
+  target_compile_definitions(aoi_hal PUBLIC AOI_MOCK_MODE=1)
+elseif(AOI_WITH_HIKROBOT)
   if(NOT DEFINED AOI_MVS_ROOT OR AOI_MVS_ROOT STREQUAL "")
     set(AOI_MVS_ROOT "$ENV{MVS_ROOT}")
   endif()

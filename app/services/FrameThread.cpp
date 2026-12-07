@@ -1,10 +1,10 @@
-#include "FrameThread.h"
+﻿#include "FrameThread.h"
 
 #include <memory>
 
 #include "aoi/FileCamera.h"
 
-#if defined(AOI_WITH_HIKROBOT)
+#if defined(AOI_WITH_HIKROBOT) || defined(AOI_MOCK_MODE)
 #include "aoi/hal/HikCamera.h"
 #endif
 
@@ -30,7 +30,7 @@ QImage toQImage(const aoi::Frame& frame) {
 
 std::unique_ptr<aoi::ICamera> makeCamera(const aoi::CameraConfig& cfg) {
     if (cfg.source == "gigE") {
-#if defined(AOI_WITH_HIKROBOT)
+#if defined(AOI_WITH_HIKROBOT) || defined(AOI_MOCK_MODE)
         return std::make_unique<aoi::HikCamera>();
 #else
         return nullptr;
