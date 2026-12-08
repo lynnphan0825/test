@@ -27,10 +27,26 @@ public:
     void close() override;
     const char* name() const override { return "HikCamera"; }
 
+    // Apply a centered crop region. offsetX/offsetY are top-left in pixels
+    // relative to the full sensor; width/height are the cropped size.
+    // On MVS branch: stops grabbing, sets OffsetX/OffsetY/Width/Height on
+    // the sensor, restarts grabbing. On MOCK branch: applies a Qt-side
+    // QImage::copy() after each grab() until close() or setRoi(0,0,0,0).
+    // Returns true on success (MVS) or always true (MOCK).
+    bool setRoi(int offsetX, int offsetY, int width, int height);
+
+    // Disable crop. MVS: stops/restarts to revert OffsetX=0, Width=max.
+    // MOCK: clears the crop region.
+    void clearRoi();
+
+    struct RoiRect { int x; int y; int w; int h; };
+    RoiRect currentRoi() const { return currentRoi_; }
+
 private:
     void* handle_ = nullptr; // opaque MVS device handle
     void* payload_ = nullptr;
     bool grabbing_ = false;
+    RoiRect currentRoi_{0, 0, 0, 0}; // (0,0,0,0) = no crop
 };
 
 } // namespace aoi

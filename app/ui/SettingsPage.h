@@ -7,6 +7,7 @@
 #include <QPushButton>
 #include <QSpinBox>
 #include <QDoubleSpinBox>
+#include <QSlider>
 
 class SettingsPage : public QFrame {
     Q_OBJECT
@@ -21,16 +22,21 @@ public:
     void setGain(double db);
     void setBlackLevel(int level);
     void setFrameRate(double fps);
+    void setCropPct(int pct);
+    void setCropMode(int mode);
     void retranslate();
 
 signals:
+    // cropMode: 0=Off, 1=Hardware (MVS sensor ROI), 2=Software (Qt-side crop).
     void applyRequested(const QString& type,
                         const QString& model,
                         const QString& ip,
                         int exposureUs,
                         double gainDb,
                         int blackLevel,
-                        double frameRateFps);
+                        double frameRateFps,
+                        int cropMode,
+                        int cropPct);
 
 private:
     QLabel* title_ = nullptr;
@@ -48,5 +54,10 @@ private:
     QSpinBox* blackLevelSpin_ = nullptr;
     QLabel* frameRateLabel_ = nullptr;
     QDoubleSpinBox* frameRateSpin_ = nullptr;
+    QLabel* cropModeLabel_ = nullptr;
+    QComboBox* cropModeCombo_ = nullptr;
+    QLabel* cropPctLabel_ = nullptr;
+    QSlider* cropPctSlider_ = nullptr;
+    QLabel* cropPctValueLabel_ = nullptr;
     QPushButton* applyButton_ = nullptr;
 };

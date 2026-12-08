@@ -3,6 +3,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <cstring>
 #include <cstdio>
 
 namespace {
@@ -29,6 +30,11 @@ MockState& state() {
     s.fakeFrame[0] = 0xDE; s.fakeFrame[1] = 0xAD; s.fakeFrame[2] = 0xBE; s.fakeFrame[3] = 0xEF;
     return s;
 }
+
+static unsigned int g_lastWidth = 0;
+static unsigned int g_lastHeight = 0;
+static unsigned int g_lastOffsetX = 0;
+static unsigned int g_lastOffsetY = 0;
 
 }
 
@@ -117,7 +123,29 @@ int MV_CC_FreeImageBuffer(void*, MV_FRAME_OUT*) { return MV_OK; }
 int MV_CC_SetEnumValue(void*, const char*, unsigned int) { return MV_OK; }
 int MV_CC_SetFloatValue(void*, const char*, float) { return MV_OK; }
 int MV_CC_SetBoolValue(void*, const char*, bool) { return MV_OK; }
-int MV_CC_SetIntValue(void*, const char*, int) { return MV_OK; }
+int MV_CC_SetIntValue(void*, const char* key, int v) { MockMvCamera_RecordLastInt(key, static_cast<unsigned int>(v)); return MV_OK; }
+int MV_CC_SetIntValueEx(void*, const char*, int64_t) { return MV_OK; }
+int MV_CC_GetIntValue(void*, const char* key, MVCC_INTVALUE* p) {
+    if (!p) return 1;
+    p->nCurValue = MockMvCamera_LastInt(key);
+    p->nMax = 10000; p->nMin = 0; p->nInc = 1;
+    for (int i = 0; i < 4; ++i) p->nReserved[i] = 0;
+    return MV_OK;
+}
+
+void MockMvCamera_RecordLastInt(const char* key, unsigned int value) {
+    if (!key) return;
+    if (std::strcmp(key, "Width") == 0)       MockMvCamera_SetLastInt("Width", value);
+    else if (std::strcmp(key, "Height") == 0) MockMvCamera_SetLastInt("Height", value);
+    else if (std::strcmp(key, "OffsetX") == 0) MockMvCamera_SetLastInt("OffsetX", value);
+    else if (std::strcmp(key, "OffsetY") == 0) MockMvCamera_SetLastInt("OffsetY", value);
+}
+int MV_CC_GetIntValueEx(void*, const char*, MVCC_INTVALUE_EX* p) {
+    if (!p) return 1;
+    p->nCurValue = 0; p->nMax = 10000; p->nMin = 0; p->nInc = 1;
+    for (int i = 0; i < 16; ++i) p->nReserved[i] = 0;
+    return MV_OK;
+}
 
 int MV_CC_ConvertPixelTypeEx(void*, MV_CC_PIXEL_CONVERT_PARAM_EX* p) {
     if (!p || !p->pSrcData || !p->pDstBuffer) return 1;
@@ -126,4 +154,21 @@ int MV_CC_ConvertPixelTypeEx(void*, MV_CC_PIXEL_CONVERT_PARAM_EX* p) {
     std::memcpy(p->pDstBuffer, p->pSrcData, bytes);
     p->nDstLen = static_cast<unsigned int>(bytes);
     return MV_OK;
+}
+
+unsigned int MockMvCamera_LastInt(const char* key) {
+    if (!key) return 0;
+    if (std::strcmp(key, "Width") == 0)   return g_lastWidth;
+    if (std::strcmp(key, "Height") == 0)  return g_lastHeight;
+    if (std::strcmp(key, "OffsetX") == 0) return g_lastOffsetX;
+    if (std::strcmp(key, "OffsetY") == 0) return g_lastOffsetY;
+    return 0;
+}
+
+void MockMvCamera_SetLastInt(const char* key, unsigned int value) {
+    if (!key) return;
+    if (std::strcmp(key, "Width") == 0)       g_lastWidth = value;
+    else if (std::strcmp(key, "Height") == 0) g_lastHeight = value;
+    else if (std::strcmp(key, "OffsetX") == 0) g_lastOffsetX = value;
+    else if (std::strcmp(key, "OffsetY") == 0) g_lastOffsetY = value;
 }

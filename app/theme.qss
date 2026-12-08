@@ -353,8 +353,9 @@ QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
 
 /* 13 TOAST */
 QFrame#toast {
+    border: 2px solid #fff;
     border-radius: 6px;
-    padding: 4px 8px;
+    padding: 6px 12px;
     background-color: #2b2b2b;
     color: #ffffff;
 }
@@ -362,10 +363,14 @@ QFrame#toast[state="info"]    { background-color: #2b6cb0; }
 QFrame#toast[state="success"] { background-color: #2f855a; }
 QFrame#toast[state="warning"] { background-color: #b7791f; }
 QFrame#toast[state="error"]   { background-color: #c53030; }
+
 QFrame#toast QLabel#toastLabel {
+    background: transparent;
+    border: none;
     color: #ffffff;
-    font-weight: 500;
+    font-weight: 600;
 }
+
 
 
 /* 14 LOGIN DIALOG */

@@ -234,7 +234,7 @@ void MainWindow::setupCentralWidget() {
 
     connect(settingsPage_, &SettingsPage::applyRequested, this,
             [this](const QString& type, const QString&, const QString& ip,
-                   int exposureUs, double gainDb, int blackLevel, double frameRateFps) {
+                   int exposureUs, double gainDb, int blackLevel, double frameRateFps, int cropMode, int cropPct) {
         cfg_.source = type.toStdString();
         cfg_.ip = ip.toStdString();
         cfg_.exposureUs = exposureUs;
@@ -242,6 +242,8 @@ void MainWindow::setupCentralWidget() {
         cfg_.blackLevel = blackLevel;
         cfg_.frameRateFps = static_cast<float>(frameRateFps);
         cfg_.frameRateEnabled = frameRateFps > 0.0f;
+        cfg_.cropMode = cropMode;
+        cfg_.cropPct = cropPct;
 
         cameraPage_->setCameraSource(type);
         cameraPage_->setCameraIp(ip);
@@ -255,14 +257,7 @@ void MainWindow::setupCentralWidget() {
         if (thread_) {
             thread_->requestStop();
             thread_->wait();
-            delete thread_;
-            thread_ = new FrameThread(cfg_, this);
-            connect(thread_, &FrameThread::frameReady, this, &MainWindow::onFrame);
-            connect(thread_, &FrameThread::failed, this, &MainWindow::onFailed);
-            connect(thread_, &FrameThread::connected, this, &MainWindow::onCameraConnected);
-            thread_->start();
-            mainPage_->setFrameThread(thread_);
-            connect(mainPage_, &MainPage::captureRequested, this, &MainWindow::onCaptureRequested);
+            thread_->applyConfig(cfg_);
         }
     });
 }

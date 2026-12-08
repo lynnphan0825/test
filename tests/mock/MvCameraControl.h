@@ -82,6 +82,26 @@ int  MV_CC_SetEnumValue(void* handle, const char* strKey, unsigned int nValue);
 int  MV_CC_SetFloatValue(void* handle, const char* strKey, float fValue);
 int  MV_CC_SetBoolValue(void* handle, const char* strKey, bool bValue);
 int  MV_CC_SetIntValue(void* handle, const char* strKey, int nValue);
+int  MV_CC_SetIntValueEx(void* handle, const char* strKey, int64_t nValue);
+
+typedef struct {
+    unsigned int  nCurValue;
+    unsigned int  nMax;
+    unsigned int  nMin;
+    unsigned int  nInc;
+    unsigned int  nReserved[4];
+} MVCC_INTVALUE;
+
+typedef struct {
+    int64_t       nCurValue;
+    int64_t       nMax;
+    int64_t       nMin;
+    int64_t       nInc;
+    unsigned int  nReserved[16];
+} MVCC_INTVALUE_EX;
+
+int  MV_CC_GetIntValue(void* handle, const char* strKey, MVCC_INTVALUE* pstValue);
+int  MV_CC_GetIntValueEx(void* handle, const char* strKey, MVCC_INTVALUE_EX* pstValue);
 
 #define PixelType_Gvsp_BGR8_Packed 0x0200000C
 

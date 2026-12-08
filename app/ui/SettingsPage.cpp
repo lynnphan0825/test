@@ -69,6 +69,37 @@ SettingsPage::SettingsPage(QWidget* parent)
     frameRateSpin_->setSingleStep(0.5);
     form->addRow(frameRateLabel_, frameRateSpin_);
 
+    cropModeLabel_ = new QLabel(this);
+    cropModeCombo_ = new QComboBox(this);
+    cropModeCombo_->addItem("Off", 0);
+    cropModeCombo_->addItem("Hardware (sensor ROI)", 1);
+    cropModeCombo_->addItem("Software (Qt crop)", 2);
+    cropModeCombo_->setCurrentIndex(2); // default to Software (works on MOCK too)
+    form->addRow(cropModeLabel_, cropModeCombo_);
+
+    cropPctLabel_ = new QLabel(this);
+    auto* cropRow = new QWidget(this);
+    auto* cropLayout = new QHBoxLayout(cropRow);
+    cropLayout->setContentsMargins(0, 0, 0, 0);
+    cropLayout->setSpacing(8);
+    cropPctSlider_ = new QSlider(Qt::Horizontal, this);
+    cropPctSlider_->setRange(50, 100);
+    cropPctSlider_->setSingleStep(1);
+    cropPctSlider_->setPageStep(5);
+    cropPctSlider_->setValue(100);
+    cropPctSlider_->setTickPosition(QSlider::TicksBelow);
+    cropPctSlider_->setTickInterval(10);
+    cropPctSlider_->setMinimumWidth(200);
+    cropPctValueLabel_ = new QLabel("100%", this);
+    cropPctValueLabel_->setMinimumWidth(48);
+    cropLayout->addWidget(cropPctSlider_, 1);
+    cropLayout->addWidget(cropPctValueLabel_);
+    form->addRow(cropPctLabel_, cropRow);
+
+    connect(cropPctSlider_, &QSlider::valueChanged, this, [this](int v) {
+        cropPctValueLabel_->setText(QString::number(v) + "%");
+    });
+
     layout->addLayout(form);
 
     auto* buttonRow = new QHBoxLayout();
@@ -88,7 +119,9 @@ SettingsPage::SettingsPage(QWidget* parent)
             exposureSpin_->value(),
             gainSpin_->value(),
             blackLevelSpin_->value(),
-            frameRateSpin_->value());
+            frameRateSpin_->value(),
+            cropModeCombo_->currentData().toInt(),
+            cropPctSlider_->value());
         AppLogger::instance().info("Settings applied");
     });
 
@@ -125,6 +158,15 @@ void SettingsPage::setFrameRate(double fps) {
     frameRateSpin_->setValue(fps);
 }
 
+void SettingsPage::setCropPct(int pct) {
+    cropPctSlider_->setValue(pct);
+}
+
+void SettingsPage::setCropMode(int mode) {
+    int idx = cropModeCombo_->findData(mode);
+    if (idx >= 0) cropModeCombo_->setCurrentIndex(idx);
+}
+
 void SettingsPage::retranslate() {
     auto& lm = LanguageManager::instance();
     title_->setText(lm.text("settings.title"));
@@ -135,5 +177,7 @@ void SettingsPage::retranslate() {
     gainLabel_->setText(lm.text("camera.gain"));
     blackLevelLabel_->setText(lm.text("camera.black_level"));
     frameRateLabel_->setText(lm.text("camera.frame_rate"));
+    cropModeLabel_->setText(lm.text("camera.crop_mode"));
+    cropPctLabel_->setText(lm.text("camera.crop_pct"));
     applyButton_->setText(lm.text("settings.apply"));
 }

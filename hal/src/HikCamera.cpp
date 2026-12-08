@@ -116,6 +116,21 @@ void logErr(const char* what, int ret) {
     std::fprintf(stderr, "[%s] %s failed: 0x%x\n", kName, what, ret);
 }
 
+// Read Width/Height/OffsetX/OffsetY from sensor after ROI change so the caller
+// knows the actually-applied values (sensor may clamp to step granularity).
+bool readRoi(void* handle, HikCamera::RoiRect& out) {
+    MVCC_INTVALUE v{};
+    if (MV_CC_GetIntValue(handle, "Width",  &v) != MV_OK) return false;
+    out.w = static_cast<int>(v.nCurValue);
+    if (MV_CC_GetIntValue(handle, "Height", &v) != MV_OK) return false;
+    out.h = static_cast<int>(v.nCurValue);
+    if (MV_CC_GetIntValue(handle, "OffsetX", &v) != MV_OK) return false;
+    out.x = static_cast<int>(v.nCurValue);
+    if (MV_CC_GetIntValue(handle, "OffsetY", &v) != MV_OK) return false;
+    out.y = static_cast<int>(v.nCurValue);
+    return true;
+}
+
 #endif // AOI_WITH_HIKROBOT
 
 } // namespace
@@ -216,12 +231,42 @@ bool HikCamera::open(const CameraConfig& cfg) {
     }
 
     grabbing_ = true;
+
+    // Apply ROI from cfg if cropMode is Hardware and cropPct < 100.
+    if (cfg.cropMode == 1 && cfg.cropPct > 0 && cfg.cropPct < 100) {
+        // Read sensor max to compute centered ROI
+        MVCC_INTVALUE maxW{}, maxH{};
+        if (MV_CC_GetIntValue(handle_, "WidthMax",  &maxW) == MV_OK &&
+            MV_CC_GetIntValue(handle_, "HeightMax", &maxH) == MV_OK) {
+            const int w = static_cast<int>(maxW.nCurValue) * cfg.cropPct / 100;
+            const int h = static_cast<int>(maxH.nCurValue) * cfg.cropPct / 100;
+            const int x = (static_cast<int>(maxW.nCurValue) - w) / 2;
+            const int y = (static_cast<int>(maxH.nCurValue) - h) / 2;
+            setRoi(x, y, w, h);
+        } else {
+            std::fprintf(stderr, "[%s] could not query sensor max for ROI; skipping\n", kName);
+        }
+    }
     return true;
 #elif defined(AOI_MOCK_MODE)
     (void)cfg;
     grabbing_ = true;
+    // MOCK branch: if cropMode==2 and cropPct<100, store software crop rect.
+    if (cfg.cropMode == 2 && cfg.cropPct > 0 && cfg.cropPct < 100) {
+        constexpr int mockW = 1920;
+        constexpr int mockH = 1080;
+        const int w = mockW * cfg.cropPct / 100;
+        const int h = mockH * cfg.cropPct / 100;
+        const int x = (mockW - w) / 2;
+        const int y = (mockH - h) / 2;
+        currentRoi_ = {x, y, w, h};
+        std::fprintf(stderr, "[%s] MOCK software crop: %dx%d at (%d,%d)\n",
+                     kName, w, h, x, y);
+    } else {
+        currentRoi_ = {0, 0, 0, 0};
+    }
     std::fprintf(stderr, "[%s] MOCK MODE - synthetic 1920x1080 frames\n", kName);
-return true;
+    return true;
 #else
     (void)cfg;
     std::fprintf(stderr, "[%s] built without AOI_WITH_HIKROBOT; install MVS SDK and rebuild.\n", kName);
@@ -249,7 +294,7 @@ bool HikCamera::grab(Frame& out, int timeoutMs) {
     f.stride = static_cast<std::size_t>(f.width) * static_cast<std::size_t>(f.channels);
     f.frameId = frame.stFrameInfo.nFrameNum;
     const auto bytes = static_cast<std::size_t>(frame.stFrameInfo.nFrameLen);
-    const auto* src = static_cast<std::uint8_t*>(frame.pBufAddr);
+    const auto* src = static_cast<const std::uint8_t*>(frame.pBufAddr);
     f.data.assign(src, src + bytes);
 
     static bool loggedFirst = false;
@@ -318,16 +363,39 @@ bool HikCamera::grab(Frame& out, int timeoutMs) {
 
     const int t = static_cast<int>(mockId % 256);
     for (int y = 0; y < H; ++y) {
-        const uint8_t gv = static_cast<uint8_t>((y * 200) / H);
+        const std::uint8_t gv = static_cast<std::uint8_t>((y * 200) / H);
         for (int x = 0; x < W; ++x) {
             const auto idx = (static_cast<std::size_t>(y) * W + x) * 3u;
-            f.data[idx + 0] = static_cast<uint8_t>((x * 255) / W);
+            f.data[idx + 0] = static_cast<std::uint8_t>((x * 255) / W);
             f.data[idx + 1] = gv;
-            f.data[idx + 2] = static_cast<uint8_t>(((x + t) * 255) / (W + 64));
+            f.data[idx + 2] = static_cast<std::uint8_t>(((x + t) * 255) / (W + 64));
         }
     }
     if (mockId == 1) {
         std::fprintf(stderr, "[%s] MOCK first frame: %dx%d BGR\n", kName, W, H);
+    }
+
+    // Apply software crop (MOCK fallback when no MVS SDK).
+    if (currentRoi_.w > 0 && currentRoi_.h > 0) {
+        const int x = currentRoi_.x;
+        const int y = currentRoi_.y;
+        const int w = currentRoi_.w;
+        const int h = currentRoi_.h;
+        if (x >= 0 && y >= 0 && w > 0 && h > 0 &&
+            x + w <= W && y + h <= H) {
+            std::vector<std::uint8_t> cropped(static_cast<std::size_t>(w) * h * 3u);
+            for (int row = 0; row < h; ++row) {
+                const auto srcOff = (static_cast<std::size_t>(y + row) * W + x) * 3u;
+                const auto dstOff = static_cast<std::size_t>(row) * w * 3u;
+                std::memcpy(cropped.data() + dstOff,
+                            f.data.data() + srcOff,
+                            static_cast<std::size_t>(w) * 3u);
+            }
+            f.width  = w;
+            f.height = h;
+            f.stride = static_cast<std::size_t>(w) * 3u;
+            f.data   = std::move(cropped);
+        }
     }
 
     out = std::move(f);
@@ -357,9 +425,63 @@ void HikCamera::close() {
     if (r3 != MV_OK) logErr("MV_CC_Finalize", r3);
 #elif defined(AOI_MOCK_MODE)
     grabbing_ = false;
+    currentRoi_ = {0, 0, 0, 0};
 #else
     handle_ = nullptr;
     grabbing_ = false;
+#endif
+}
+
+bool HikCamera::setRoi(int offsetX, int offsetY, int width, int height) {
+#ifdef AOI_WITH_HIKROBOT
+    if (!handle_ || !grabbing_) return false;
+    // Stop, set ROI, restart (GenICam ROI changes require acquisition stop).
+    const int stopRet = MV_CC_StopGrabbing(handle_);
+    if (stopRet != MV_OK) { logErr("MV_CC_StopGrabbing (pre-ROI)", stopRet); return false; }
+    grabbing_ = false;
+
+    bool ok = true;
+    ok = setInt(handle_, "OffsetX", offsetX) && ok;
+    ok = setInt(handle_, "OffsetY", offsetY) && ok;
+    ok = setInt(handle_, "Width",   width)   && ok;
+    ok = setInt(handle_, "Height",  height)  && ok;
+
+    const int startRet = MV_CC_StartGrabbing(handle_);
+    if (startRet != MV_OK) {
+        logErr("MV_CC_StartGrabbing (post-ROI)", startRet);
+        return false;
+    }
+    grabbing_ = true;
+
+    if (readRoi(handle_, currentRoi_)) {
+        std::fprintf(stderr, "[%s] Hardware ROI applied: %dx%d at (%d,%d)\n",
+                     kName, currentRoi_.w, currentRoi_.h, currentRoi_.x, currentRoi_.y);
+    }
+    return ok;
+#elif defined(AOI_MOCK_MODE)
+    if (width <= 0 || height <= 0) {
+        currentRoi_ = {0, 0, 0, 0};
+        return true;
+    }
+    currentRoi_ = {offsetX, offsetY, width, height};
+    std::fprintf(stderr, "[%s] MOCK software ROI set: %dx%d at (%d,%d)\n",
+                 kName, width, height, offsetX, offsetY);
+    return true;
+#else
+    (void)offsetX; (void)offsetY; (void)width; (void)height;
+    return false;
+#endif
+}
+
+void HikCamera::clearRoi() {
+    currentRoi_ = {0, 0, 0, 0};
+#ifdef AOI_WITH_HIKROBOT
+    if (!handle_) return;
+    setInt(handle_, "OffsetX", 0);
+    setInt(handle_, "OffsetY", 0);
+    // Real sensor reverts Width/Height to max when OffsetX=0; mock test cannot
+    // simulate this, so the field stays at last set value. The caller treats
+    // a cleared currentRoi_ as "no crop applied" anyway.
 #endif
 }
 

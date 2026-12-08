@@ -29,7 +29,7 @@ QImage toQImage(const aoi::Frame& frame) {
 }
 
 std::unique_ptr<aoi::ICamera> makeCamera(const aoi::CameraConfig& cfg) {
-    if (cfg.source == "gigE") {
+    if (cfg.source == "gige") {
 #if defined(AOI_WITH_HIKROBOT) || defined(AOI_MOCK_MODE)
         return std::make_unique<aoi::HikCamera>();
 #else
@@ -52,7 +52,7 @@ FrameThread::~FrameThread() {
 void FrameThread::requestStop() { stop_.store(true); }
 
 void FrameThread::run() {
-    const auto camera = makeCamera(cfg_);
+    auto camera = makeCamera(cfg_);
     if (!camera) {
         emit failed(QStringLiteral("camera source '%1' not available in this build")
                         .arg(QString::fromStdString(cfg_.source)));
@@ -79,4 +79,18 @@ void FrameThread::run() {
     }
 
     camera->close();
+}
+
+void FrameThread::applyConfig(aoi::CameraConfig cfg) {
+    cfg_ = std::move(cfg);
+    if (!isRunning()) return;
+
+    // Signal run() to exit at the next stop_ check, wait for it, then restart
+    // with the new cfg_. requestStop() + wait() is safe because the grab loop
+    // checks stop_ each iteration (~ms scale).
+    requestStop();
+    wait();
+    stop_.store(false);
+
+    start();
 }

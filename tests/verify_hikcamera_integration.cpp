@@ -77,14 +77,39 @@ static void testGrabReturnError() {
     CHECK(!cam.grab(f, 100));
 }
 
+static void testSetRoiAndClear() {
+    MockMvCamera_Reset();
+
+    aoi::HikCamera cam;
+    aoi::CameraConfig cfg;
+    cfg.source = "gigE";
+    cfg.ip = "192.168.1.100";
+    CHECK(cam.open(cfg));
+
+    const bool setOk = cam.setRoi(100, 200, 1280, 720);
+    CHECK(setOk);
+    const auto r = cam.currentRoi();
+    CHECK(r.x == 100);
+    CHECK(r.y == 200);
+    CHECK(r.w == 1280);
+    CHECK(r.h == 720);
+
+    cam.clearRoi();
+    const auto r2 = cam.currentRoi();
+    CHECK(r2.w == 0 && r2.h == 0);
+
+    cam.close();
+}
+
 int main() {
     testOpenGrabClose();
     testNoDevicePath();
     testGrabReturnError();
+    testSetRoiAndClear();
     if (fails) {
         std::fprintf(stderr, "FAILED %d check(s)\n", fails);
         return 1;
     }
-    std::fprintf(stderr, "OK: HikCamera integration passed %d checks\n", 3 - fails + (fails == 0 ? 0 : 0));
+    std::fprintf(stderr, "OK: HikCamera integration passed\n");
     return 0;
 }

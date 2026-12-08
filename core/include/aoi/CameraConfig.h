@@ -31,6 +31,12 @@ struct CameraConfig {
     // 0 means "native resolution"
     int width = 0;
     int height = 0;
+
+    // cropPct: percent of sensor area to KEEP, centered (100 = full frame).
+    int cropPct = 100;
+    // cropMode: 0=Off, 1=Hardware ROI (sensor-side via MVS), 2=Software crop (Qt).
+    // HikCamera picks the best available: MVS SDK -> Hardware; MOCK_MODE -> Software.
+    int cropMode = 0;
 };
 
 } // namespace aoi
