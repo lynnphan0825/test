@@ -637,6 +637,8 @@ void MainWindow::onFailed(const QString& message) {
     auto& lm = LanguageManager::instance();
     statusCamera_->setText(lm.text("status.error").arg(message));
     AppLogger::instance().error(QString("FrameThread failed: %1").arg(message));
+
+    if (mainPage_) mainPage_->setPreviewError(message);
 }
 
 void MainWindow::onPageChanged(int index) {

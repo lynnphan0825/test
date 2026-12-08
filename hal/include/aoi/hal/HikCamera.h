@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 #include "aoi/ICamera.h"
 
 namespace aoi {
@@ -42,11 +44,19 @@ public:
     struct RoiRect { int x; int y; int w; int h; };
     RoiRect currentRoi() const { return currentRoi_; }
 
+    // Last error string with SDK hex code, populated by open()/grab()/close().
+    // Empty when no error. Useful for showing "0x8000000c: ..." in the UI.
+    std::string lastError() const { return lastError_; }
+
 private:
     void* handle_ = nullptr; // opaque MVS device handle
     void* payload_ = nullptr;
     bool grabbing_ = false;
     RoiRect currentRoi_{0, 0, 0, 0}; // (0,0,0,0) = no crop
+    std::string lastError_;
+
+    void setLastError(const char* what, int ret);
+    void setLastError(const std::string& msg);
 };
 
 } // namespace aoi

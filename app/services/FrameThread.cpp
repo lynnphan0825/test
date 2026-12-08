@@ -39,6 +39,17 @@ std::unique_ptr<aoi::ICamera> makeCamera(const aoi::CameraConfig& cfg) {
     return std::make_unique<aoi::FileCamera>();
 }
 
+QString cameraLastError(aoi::ICamera* cam) {
+    if (!cam) return {};
+#if defined(AOI_WITH_HIKROBOT) || defined(AOI_MOCK_MODE)
+    if (auto* hik = dynamic_cast<aoi::HikCamera*>(cam)) {
+        const std::string err = hik->lastError();
+        return err.empty() ? QString() : QString::fromStdString(err);
+    }
+#endif
+    return {};
+}
+
 } // namespace
 
 FrameThread::FrameThread(aoi::CameraConfig cfg, QObject* parent)
@@ -60,7 +71,11 @@ void FrameThread::run() {
     }
 
     if (!camera->open(cfg_)) {
-        emit failed(QStringLiteral("%1: failed to open").arg(QString::fromLatin1(camera->name())));
+        QString detail = cameraLastError(camera.get());
+        if (detail.isEmpty()) {
+            detail = QStringLiteral("%1: failed to open").arg(QString::fromLatin1(camera->name()));
+        }
+        emit failed(detail);
         emit connected(false);
         return;
     }
@@ -70,6 +85,8 @@ void FrameThread::run() {
     aoi::Frame frame;
     while (!stop_.load()) {
         if (!camera->grab(frame, 2000)) {
+            const QString err = cameraLastError(camera.get());
+            if (!err.isEmpty()) emit failed(err);
             continue;
         }
         const QImage image = toQImage(frame);

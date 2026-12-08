@@ -32,6 +32,11 @@ void FrameView::setHint(const QString& text) {
     update();
 }
 
+void FrameView::setErrorText(const QString& text) {
+    errorText_ = text;
+    update();
+}
+
 void FrameView::paintEvent(QPaintEvent*) {
     QPainter painter(this);
     painter.fillRect(rect(), QColor(24, 24, 28));
@@ -44,10 +49,27 @@ void FrameView::paintEvent(QPaintEvent*) {
         painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
         painter.drawImage(target, image_);
     } else {
-        painter.setPen(QColor(120, 120, 128));
+        QFont big = painter.font();
+        big.setPointSizeF(big.pointSizeF() * 1.4);
+        big.setBold(true);
+        painter.setFont(big);
+        painter.setPen(QColor(140, 140, 150));
         const QString text = (state_ == State::NoImage) ? QStringLiteral("no image")
-                                                         : QStringLiteral("no signal");
+                                                          : QStringLiteral("no signal");
         painter.drawText(rect(), Qt::AlignCenter, text);
+
+        if (!errorText_.isEmpty()) {
+            QFont small = painter.font();
+            small.setBold(false);
+            small.setPointSizeF(big.pointSizeF() * 0.7);
+            painter.setFont(small);
+            painter.setPen(QColor(220, 130, 130));
+            QRect errRect = rect();
+            errRect.setHeight(rect().height() / 5);
+            errRect.moveTop(rect().height() / 2 + big.pointSizeF() * 1.4);
+            errRect.adjust(20, 0, -20, 0);
+            painter.drawText(errRect, Qt::AlignCenter | Qt::TextWordWrap, errorText_);
+        }
     }
 
     if (!hint_.isEmpty()) {

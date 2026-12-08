@@ -1,4 +1,4 @@
-﻿#include "aoi/hal/HikCamera.h"
+#include "aoi/hal/HikCamera.h"
 
 #include <cstdio>
 #include <cstring>
@@ -116,8 +116,6 @@ void logErr(const char* what, int ret) {
     std::fprintf(stderr, "[%s] %s failed: 0x%x\n", kName, what, ret);
 }
 
-// Read Width/Height/OffsetX/OffsetY from sensor after ROI change so the caller
-// knows the actually-applied values (sensor may clamp to step granularity).
 bool readRoi(void* handle, HikCamera::RoiRect& out) {
     MVCC_INTVALUE v{};
     if (MV_CC_GetIntValue(handle, "Width",  &v) != MV_OK) return false;
@@ -131,20 +129,35 @@ bool readRoi(void* handle, HikCamera::RoiRect& out) {
     return true;
 }
 
-#endif // AOI_WITH_HIKROBOT
+#endif
 
-} // namespace
+}
 
 HikCamera::HikCamera() = default;
 
 HikCamera::~HikCamera() { close(); }
 
+void HikCamera::setLastError(const char* what, int ret) {
+    char buf[160];
+    std::snprintf(buf, sizeof(buf), "[HikCamera] %s failed: 0x%x", what, ret);
+    lastError_ = buf;
+}
+
+void HikCamera::setLastError(const std::string& msg) {
+    lastError_ = msg;
+}
+
 bool HikCamera::open(const CameraConfig& cfg) {
     close();
+    lastError_.clear();
 
 #ifdef AOI_WITH_HIKROBOT
     int nRet = MV_CC_Initialize();
-    if (nRet != MV_OK) { logErr("MV_CC_Initialize", nRet); return false; }
+    if (nRet != MV_OK) {
+        setLastError("MV_CC_Initialize", nRet);
+        logErr("MV_CC_Initialize", nRet);
+        return false;
+    }
 
     unsigned int enumMask = MV_GIGE_DEVICE;
     if (cfg.source == "usb3" || cfg.source == "usb") enumMask = MV_USB_DEVICE;
@@ -154,11 +167,16 @@ bool HikCamera::open(const CameraConfig& cfg) {
     MV_CC_DEVICE_INFO_LIST deviceList{};
     nRet = MV_CC_EnumDevices(enumMask, &deviceList);
     if (nRet != MV_OK) {
+        setLastError("MV_CC_EnumDevices", nRet);
         logErr("MV_CC_EnumDevices", nRet);
         MV_CC_Finalize();
         return false;
     }
     if (deviceList.nDeviceNum == 0) {
+        const char* maskName = (enumMask == MV_USB_DEVICE) ? "USB"
+                              : (enumMask == MV_GIGE_DEVICE) ? "GigE"
+                              : "GigE+USB";
+        setLastError(std::string("no devices found (searched: ") + std::string(maskName) + ")");
         std::fprintf(stderr, "[%s] no devices found (mask=0x%x)\n", kName, enumMask);
         MV_CC_Finalize();
         return false;
@@ -169,19 +187,28 @@ bool HikCamera::open(const CameraConfig& cfg) {
         std::fprintf(stderr, "[%s] looking for GigE device with ip=%s, %u device(s) enumerated\n",
                      kName, cfg.ip.c_str(), deviceList.nDeviceNum);
         bool matched = false;
+        std::vector<std::string> ipsFound;
         for (unsigned i = 0; i < deviceList.nDeviceNum; ++i) {
             MV_CC_DEVICE_INFO* info = deviceList.pDeviceInfo[i];
             if (!info || info->nTLayerType != MV_GIGE_DEVICE) continue;
             logGigEDevice(info, static_cast<int>(i));
-            if (gigeIpMatches(info->SpecialInfo.stGigEInfo, cfg.ip)) {
+            const auto& gige = info->SpecialInfo.stGigEInfo;
+            char ipstr[32];
+            std::snprintf(ipstr, sizeof(ipstr), "%u.%u.%u.%u",
+                          (gige.nCurrentIp >> 24) & 0xFF,
+                          (gige.nCurrentIp >> 16) & 0xFF,
+                          (gige.nCurrentIp >> 8)  & 0xFF,
+                          (gige.nCurrentIp)       & 0xFF);
+            ipsFound.push_back(ipstr);
+            if (gigeIpMatches(gige, cfg.ip)) {
                 deviceIdx = static_cast<int>(i);
                 matched = true;
                 break;
             }
         }
         if (!matched) {
-            std::fprintf(stderr, "[%s] no GigE device matched ip=%s (check stderr above for actual IPs)\n",
-                         kName, cfg.ip.c_str());
+            setLastError(std::string("no GigE device at IP ") + cfg.ip + " (found: " + [&]() { std::string s; for (size_t i = 0; i < ipsFound.size(); ++i) { if (i) s += ", "; s += ipsFound[i]; } return s; }() + ")");
+            std::fprintf(stderr, "[%s] no GigE device matched ip=%s\n", kName, cfg.ip.c_str());
             MV_CC_Finalize();
             return false;
         }
@@ -190,6 +217,7 @@ bool HikCamera::open(const CameraConfig& cfg) {
     MV_CC_DEVICE_INFO* pInfo = deviceList.pDeviceInfo[deviceIdx];
     nRet = MV_CC_CreateHandle(&handle_, pInfo);
     if (nRet != MV_OK) {
+        setLastError("MV_CC_CreateHandle", nRet);
         logErr("MV_CC_CreateHandle", nRet);
         MV_CC_Finalize();
         return false;
@@ -197,6 +225,7 @@ bool HikCamera::open(const CameraConfig& cfg) {
 
     nRet = MV_CC_OpenDevice(handle_, MV_ACCESS_Exclusive, 0);
     if (nRet != MV_OK) {
+        setLastError("MV_CC_OpenDevice (check MVS driver / USB3 vision cable)", nRet);
         logErr("MV_CC_OpenDevice", nRet);
         MV_CC_DestroyHandle(handle_);
         handle_ = nullptr;
@@ -204,8 +233,7 @@ bool HikCamera::open(const CameraConfig& cfg) {
         return false;
     }
 
-    // Best-effort feature tuning. SDK returns MV_OK or warning; do not fail open() on these.
-    setEnum(handle_, "TriggerMode", 0);                 // continuous (no external trigger)
+    setEnum(handle_, "TriggerMode", 0);
     setBool(handle_, "AcquisitionFrameRateEnable", cfg.frameRateEnabled);
     if (cfg.frameRateEnabled && cfg.frameRateFps > 0.0f) {
         setFloat(handle_, "AcquisitionFrameRate", cfg.frameRateFps);
@@ -222,6 +250,7 @@ bool HikCamera::open(const CameraConfig& cfg) {
 
     nRet = MV_CC_StartGrabbing(handle_);
     if (nRet != MV_OK) {
+        setLastError("MV_CC_StartGrabbing", nRet);
         logErr("MV_CC_StartGrabbing", nRet);
         MV_CC_CloseDevice(handle_);
         MV_CC_DestroyHandle(handle_);
@@ -232,9 +261,7 @@ bool HikCamera::open(const CameraConfig& cfg) {
 
     grabbing_ = true;
 
-    // Apply ROI from cfg if cropMode is Hardware and cropPct < 100.
     if (cfg.cropMode == 1 && cfg.cropPct > 0 && cfg.cropPct < 100) {
-        // Read sensor max to compute centered ROI
         MVCC_INTVALUE maxW{}, maxH{};
         if (MV_CC_GetIntValue(handle_, "WidthMax",  &maxW) == MV_OK &&
             MV_CC_GetIntValue(handle_, "HeightMax", &maxH) == MV_OK) {
@@ -251,7 +278,6 @@ bool HikCamera::open(const CameraConfig& cfg) {
 #elif defined(AOI_MOCK_MODE)
     (void)cfg;
     grabbing_ = true;
-    // MOCK branch: if cropMode==2 and cropPct<100, store software crop rect.
     if (cfg.cropMode == 2 && cfg.cropPct > 0 && cfg.cropPct < 100) {
         constexpr int mockW = 1920;
         constexpr int mockH = 1080;
@@ -269,6 +295,7 @@ bool HikCamera::open(const CameraConfig& cfg) {
     return true;
 #else
     (void)cfg;
+    setLastError(std::string("built without MVS SDK; install Hikrobot MVS and rebuild with -DAOI_WITH_HIKROBOT=ON -DAOI_MVS_ROOT=..."));
     std::fprintf(stderr, "[%s] built without AOI_WITH_HIKROBOT; install MVS SDK and rebuild.\n", kName);
     return false;
 #endif
@@ -281,6 +308,7 @@ bool HikCamera::grab(Frame& out, int timeoutMs) {
     MV_FRAME_OUT frame{};
     int nRet = MV_CC_GetImageBuffer(handle_, &frame, timeoutMs);
     if (nRet != MV_OK) {
+        setLastError("MV_CC_GetImageBuffer (timeout/no frame)", nRet);
         std::fprintf(stderr, "[%s] MV_CC_GetImageBuffer failed: 0x%x (timeout=%d ms)\n",
                      kName, nRet, timeoutMs);
         return false;
@@ -332,6 +360,7 @@ bool HikCamera::grab(Frame& out, int timeoutMs) {
             f.data = std::move(bgr);
             std::fprintf(stderr, "[%s] Bayer->BGR conversion OK (size=%zu)\n", kName, dstSize);
         } else {
+            setLastError("MV_CC_ConvertPixelTypeEx (Bayer->BGR)", cvtRet);
             std::fprintf(stderr, "[%s] MV_CC_ConvertPixelTypeEx failed: 0x%x (fallback to grayscale)\n",
                          kName, cvtRet);
         }
@@ -375,7 +404,6 @@ bool HikCamera::grab(Frame& out, int timeoutMs) {
         std::fprintf(stderr, "[%s] MOCK first frame: %dx%d BGR\n", kName, W, H);
     }
 
-    // Apply software crop (MOCK fallback when no MVS SDK).
     if (currentRoi_.w > 0 && currentRoi_.h > 0) {
         const int x = currentRoi_.x;
         const int y = currentRoi_.y;
@@ -434,10 +462,16 @@ void HikCamera::close() {
 
 bool HikCamera::setRoi(int offsetX, int offsetY, int width, int height) {
 #ifdef AOI_WITH_HIKROBOT
-    if (!handle_ || !grabbing_) return false;
-    // Stop, set ROI, restart (GenICam ROI changes require acquisition stop).
+    if (!handle_ || !grabbing_) {
+        setLastError("setRoi: camera not open / not grabbing");
+        return false;
+    }
     const int stopRet = MV_CC_StopGrabbing(handle_);
-    if (stopRet != MV_OK) { logErr("MV_CC_StopGrabbing (pre-ROI)", stopRet); return false; }
+    if (stopRet != MV_OK) {
+        setLastError("setRoi: MV_CC_StopGrabbing", stopRet);
+        logErr("MV_CC_StopGrabbing (pre-ROI)", stopRet);
+        return false;
+    }
     grabbing_ = false;
 
     bool ok = true;
@@ -448,6 +482,7 @@ bool HikCamera::setRoi(int offsetX, int offsetY, int width, int height) {
 
     const int startRet = MV_CC_StartGrabbing(handle_);
     if (startRet != MV_OK) {
+        setLastError("setRoi: MV_CC_StartGrabbing", startRet);
         logErr("MV_CC_StartGrabbing (post-ROI)", startRet);
         return false;
     }
@@ -479,10 +514,7 @@ void HikCamera::clearRoi() {
     if (!handle_) return;
     setInt(handle_, "OffsetX", 0);
     setInt(handle_, "OffsetY", 0);
-    // Real sensor reverts Width/Height to max when OffsetX=0; mock test cannot
-    // simulate this, so the field stays at last set value. The caller treats
-    // a cleared currentRoi_ as "no crop applied" anyway.
 #endif
 }
 
-} // namespace aoi
+}

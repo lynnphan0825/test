@@ -20,6 +20,7 @@ public:
     void clearImage();
     void setState(State state);
     void setHint(const QString& text);
+    void setErrorText(const QString& text);
     bool hasImage() const { return !image_.isNull(); }
 
 protected:
@@ -29,4 +30,5 @@ private:
     QImage image_;
     State state_ = State::NoSignal;
     QString hint_;
+    QString errorText_;
 };

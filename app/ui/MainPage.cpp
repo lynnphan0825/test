@@ -111,6 +111,10 @@ void MainPage::setHint(const QString& text) {
     view_->setHint(text);
 }
 
+void MainPagcf512587a42bab009e24094b47319dc142112b52c2664268f4ee6b2ea0d22274setPreviewError(const QString& text) {
+    view_->setErrorText(text);
+}
+
 void MainPage::setProdMode(bool isProd) {
     auto& lm = LanguageManager::instance();
     startButton_->setEnabled(isProd);

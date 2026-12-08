@@ -25,6 +25,7 @@ public:
     void setProdMode(bool isProd);
     void setPreviewState(FrameView::State state);
     void setHint(const QString& text);
+    void setPreviewError(const QString& text);
     bool hasPreview() const { return view_->hasImage(); }
     int okCount() const { return okCount_; }
     int ngCount() const { return ngCount_; }
