@@ -61,11 +61,12 @@ void Toast::showMessage(QWidget* host,
     t->setSeverity(severity);
     t->adjustSize();
 
-    const int margin = 16;
+    const int marginX = 16;
+    const int marginY = 16;
     const QSize sz = t->sizeHint();
     const QRect pr = host->rect();
-    int x = pr.x() + (pr.width()  - sz.width())  / 2;
-    int y = pr.y() + pr.height() - sz.height() - margin;
+    int x = pr.x() + pr.width()  - sz.width()  - marginX;
+    int y = pr.y() + marginY;
     t->move(x, y);
     t->show();
     if (durationMs > 0) t->timer_->start(durationMs);
