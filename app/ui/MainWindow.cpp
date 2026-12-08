@@ -30,7 +30,7 @@
 
 MainWindow::MainWindow(aoi::CameraConfig cfg, QWidget* parent)
     : QMainWindow(parent), cfg_(std::move(cfg)) {
-    setWindowTitle("Parrot_AOI_V2");
+    setWindowTitle("Parrot AOI V2");
     setMinimumSize(1280, 800);
     resize(1440, 900);
 

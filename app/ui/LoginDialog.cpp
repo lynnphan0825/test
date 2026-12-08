@@ -247,8 +247,6 @@ void LoginDialog::onAuthLoginSucceeded(const QString& username,
     AppLogger::instance().info(
         QString("[%1] login ok: %2").arg(kName, username));
     saveRememberedUsername(username);
-    Toast::showMessage(this, LanguageManager::instance().text("authWelcome").arg(username),
-                       Toast::Severity::Success, 2500);
     accept();
 }
 

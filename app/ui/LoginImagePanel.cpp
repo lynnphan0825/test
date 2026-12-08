@@ -75,5 +75,5 @@ void LoginImagePanel::paintEvent(QPaintEvent* e) {
     p.setPen(Qt::white);
     QFont f("Roboto Slab", 48, QFont::Bold);
     p.setFont(f);
-    p.drawText(rect(), Qt::AlignCenter, "Parrot_AOI_V2");
+    p.drawText(rect(), Qt::AlignCenter, "Parrot AOI V2");
 }

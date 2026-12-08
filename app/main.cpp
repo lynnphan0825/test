@@ -1,11 +1,14 @@
 #include <QApplication>
 #include <QDir>
+#include <QIcon>
 
 #include "AuthService.h"
 #include "LanguageManager.h"
 #include "LoginDialog.h"
 #include "MainWindow.h"
+#include "SessionManager.h"
 #include "aoi/CameraConfig.h"
+#include "ui/widgets/Toast.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -13,7 +16,6 @@
 #include <QFileInfo>
 #include <QFontDatabase>
 #include <QFont>
-#include <QIcon>
 #include <QTextStream>
 
 static void loadAppStylesheet() {
@@ -84,11 +86,6 @@ int main(int argc, char** argv) {
 
     loadAppStylesheet();
 
-    LoginDialog login;
-    if (login.exec() != QDialog::Accepted) {
-        return 0;
-    }
-
     aoi::CameraConfig cfg;
     cfg.source = "file";
     if (argc > 1) {
@@ -109,9 +106,41 @@ int main(int argc, char** argv) {
         }
     }
 
-    MainWindow window(cfg);
-    window.resize(1440, 900);
-    window.show();
+    // Loop: LoginDialog <-> MainWindow.
+    // After logout, MainWindow closes (SessionManager.loggedOut signal) but app must
+    // NOT exit. We re-show LoginDialog until the user closes it (Rejected) or
+    // MainWindow is closed for any other reason (e.g. window X clicked while still
+    // logged in).
+    bool quit = false;
+    while (!quit) {
+        LoginDialog login;
+        if (login.exec() != QDialog::Accepted) {
+            quit = true;
+            break;
+        }
 
-    return app.exec();
+        MainWindow window(cfg);
+        window.show();
+
+        // Show welcome toast on the MainWindow (not on LoginDialog, which would
+        // dispose the toast when accept() closes the dialog).
+        const QString username = SessionManager::instance().username();
+        if (!username.isEmpty()) {
+            Toast::showMessage(&window,
+                               LanguageManager::instance().text("authWelcome").arg(username),
+                               Toast::Severity::Success,
+                               2500);
+        }
+
+        app.exec();  // blocks until window closes
+
+        // If user is still logged in, they closed the window via X (real quit).
+        // If not logged in, they hit Logout -> re-show LoginDialog.
+        if (AuthService::instance().isLoggedIn()) {
+            quit = true;
+        }
+        // else: loop back to show LoginDialog again
+    }
+
+    return 0;
 }
