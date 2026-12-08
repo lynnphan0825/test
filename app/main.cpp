@@ -1,4 +1,4 @@
-﻿#include <QApplication>
+#include <QApplication>
 #include <QDir>
 
 #include "AuthService.h"
@@ -13,6 +13,7 @@
 #include <QFileInfo>
 #include <QFontDatabase>
 #include <QFont>
+#include <QIcon>
 #include <QTextStream>
 
 static void loadAppStylesheet() {
@@ -34,6 +35,26 @@ static void loadAppStylesheet() {
     qWarning("theme.qss not found in any candidate location");
 }
 
+static void loadAppIcon() {
+    const QStringList candidates = {
+        QApplication::applicationDirPath() + "/icons/parrot_aoi.ico",
+        QApplication::applicationDirPath() + "/icons/parrot_aoi.png",
+        QApplication::applicationDirPath() + "/../assets/icons/parrot_aoi.ico",
+        QApplication::applicationDirPath() + "/../assets/icons/parrot_aoi.png",
+        QDir::currentPath() + "/app/icons/parrot_aoi.ico",
+    };
+    for (const QString& path : candidates) {
+        if (!QFileInfo::exists(path)) continue;
+        QIcon icon(path);
+        if (!icon.isNull()) {
+            qApp->setWindowIcon(icon);
+            qInfo("Loaded app icon: %s", qUtf8Printable(path));
+            return;
+        }
+    }
+    qWarning("App icon not found in any candidate location");
+}
+
 static void loadFonts() {
     const QStringList fontFiles = {
         QCoreApplication::applicationDirPath() + "/fonts/RobotoSlab-VariableFont_wght.ttf",
@@ -50,8 +71,11 @@ static void loadFonts() {
         }
     }
 }
+
 int main(int argc, char** argv) {
     QApplication app(argc, argv);
+
+    loadAppIcon();
 
     LanguageManager::instance().setLanguage(Language::English);
     loadFonts();

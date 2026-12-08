@@ -53,6 +53,13 @@ if exist "%AOI_ROOT%\images" (
     echo [OK] Copied branding images
 )
 
+REM App icon (parrot_aoi.ico + parrot_aoi.png)
+if exist "%AOI_ROOT%\assets\icons" (
+    if not exist "%OUT_DIR%\icons" mkdir "%OUT_DIR%\icons"
+    xcopy /E /I /Y "%AOI_ROOT%\assets\icons"    "%OUT_DIR%\icons\"          >nul
+    echo [OK] Copied app icons
+)
+
 REM Sample data so FileCamera has something to play on first launch
 if exist "%AOI_ROOT%\data\samples" (
     xcopy /E /I /Y "%AOI_ROOT%\data\samples" "%OUT_DIR%\data\samples\" >nul

@@ -58,7 +58,7 @@ private:
     QLabel* cameraResLabel_ = nullptr;
     QLabel* cameraFpsLabel_ = nullptr;
 
-    QString productName_ = "PCBA-MAIN-V2";
+    QString productName_ = "Parrot_AOI_V2";
     QString recipeVersion_ = "v1.2.0";
     QString lotId_ = "LOT-2026-001";
     int lotCount_ = 0;

@@ -85,6 +85,13 @@ add_custom_target(aoi_assets
   COMMAND ${CMAKE_COMMAND} -E copy_if_different
           "${CMAKE_CURRENT_SOURCE_DIR}/../assets/fonts/RobotoSlab-VariableFont_wght.ttf"
           "$<TARGET_FILE_DIR:aoi_app>/fonts/RobotoSlab-VariableFont_wght.ttf"
-  COMMENT "Syncing theme.qss, i18n, users.json, images and fonts to the output directory"
+  COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:aoi_app>/icons"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
+          "${CMAKE_CURRENT_SOURCE_DIR}/../assets/icons/parrot_aoi.ico"
+          "$<TARGET_FILE_DIR:aoi_app>/icons/parrot_aoi.ico"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
+          "${CMAKE_CURRENT_SOURCE_DIR}/../assets/icons/parrot_aoi.png"
+          "$<TARGET_FILE_DIR:aoi_app>/icons/parrot_aoi.png"
+  COMMENT "Syncing theme.qss, i18n, users.json, images, fonts and icons to the output directory"
   VERBATIM)
 add_dependencies(aoi_app aoi_assets)
