@@ -455,7 +455,7 @@ QLineEdit#floatingEdit {
 
 QLineEdit#floatingEdit:focus {
     background-color: #ffffff;
-    border: 2px solid #2b6cb0;
+    border: 2px solid #5C7057;
 }
 
 QLineEdit#floatingEdit::placeholder {

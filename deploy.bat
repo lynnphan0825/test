@@ -61,6 +61,13 @@ if exist "%AOI_ROOT%\assets\icons" (
     echo [OK] Copied app icons
 )
 
+REM Custom fonts (Roboto Slab, etc.) - used by login dialog + headings
+if exist "%BUILD_DIR%\app\fonts" (
+    if not exist "%OUT_DIR%\fonts" mkdir "%OUT_DIR%\fonts"
+    xcopy /E /I /Y "%BUILD_DIR%\app\fonts"        "%OUT_DIR%\fonts\"          >nul
+    echo [OK] Copied fonts
+)
+
 REM Sample data so FileCamera has something to play on first launch
 if exist "%AOI_ROOT%\data\samples" (
     xcopy /E /I /Y "%AOI_ROOT%\data\samples" "%OUT_DIR%\data\samples\" >nul
