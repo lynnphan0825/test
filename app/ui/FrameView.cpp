@@ -1,7 +1,24 @@
 #include "FrameView.h"
 
+#include <QFontDatabase>
 #include <QPainter>
 #include <QPaintEvent>
+
+namespace {
+
+// QFont::pointSizeF() returns -1 when the font has no point size set
+// (only a family, common for the default app font). Multiplying by 1.4
+// then yields -1.4 and triggers QFont::setPointSizeF(): "point size <= 0".
+qreal safePointSize(const QFont& f) {
+    const qreal ps = f.pointSizeF();
+    if (ps > 0.0) return ps;
+    if (f.pixelSize() > 0) {
+        return f.pixelSize() * 72.0 / 96.0;
+    }
+    return 10.0;
+}
+
+}
 
 FrameView::FrameView(QWidget* parent) : QWidget(parent) {
     setMinimumSize(640, 480);
@@ -50,7 +67,7 @@ void FrameView::paintEvent(QPaintEvent*) {
         painter.drawImage(target, image_);
     } else {
         QFont big = painter.font();
-        big.setPointSizeF(big.pointSizeF() * 1.4);
+        big.setPointSizeF(safePointSize(big) * 1.4);
         big.setBold(true);
         painter.setFont(big);
         painter.setPen(QColor(140, 140, 150));
@@ -61,12 +78,12 @@ void FrameView::paintEvent(QPaintEvent*) {
         if (!errorText_.isEmpty()) {
             QFont small = painter.font();
             small.setBold(false);
-            small.setPointSizeF(big.pointSizeF() * 0.7);
+            small.setPointSizeF(safePointSize(big) * 0.7);
             painter.setFont(small);
             painter.setPen(QColor(220, 130, 130));
             QRect errRect = rect();
             errRect.setHeight(rect().height() / 5);
-            errRect.moveTop(rect().height() / 2 + big.pointSizeF() * 1.4);
+            errRect.moveTop(rect().height() / 2 + safePointSize(big) * 1.4);
             errRect.adjust(20, 0, -20, 0);
             painter.drawText(errRect, Qt::AlignCenter | Qt::TextWordWrap, errorText_);
         }
@@ -74,7 +91,7 @@ void FrameView::paintEvent(QPaintEvent*) {
 
     if (!hint_.isEmpty()) {
         QFont f = painter.font();
-        f.setPointSizeF(f.pointSizeF() * 1.4);
+        f.setPointSizeF(safePointSize(f) * 1.4);
         f.setBold(true);
         painter.setFont(f);
         painter.setPen(QColor(220, 220, 230, 220));
