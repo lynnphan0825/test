@@ -88,7 +88,7 @@
   "import.failed": "Cannot load file: %1",
   "settings.apply": "Apply"
 ,
-  "authTitle": "AoiSystem Login",
+  "authTitle": "Login",
   "authUsername": "Username",
   "authPassword": "Password",
   "authRemember": "Remember username",

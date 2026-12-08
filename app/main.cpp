@@ -7,17 +7,20 @@
 #include "MainWindow.h"
 #include "aoi/CameraConfig.h"
 
+#include <QCoreApplication>
+#include <QFileInfo>
 #include <QFontDatabase>
 #include <QFont>
 
 static void loadFonts() {
-    // Embedded fonts from assets/fonts/ via Qt resource
     const QStringList fontFiles = {
-        ":/fonts/Inter-Regular.ttf",
-        ":/fonts/Inter-Bold.ttf",
-        ":/fonts/Inter-SemiBold.ttf",
+        QCoreApplication::applicationDirPath() + "/fonts/RobotoSlab-VariableFont_wght.ttf",
     };
     for (const QString& f : fontFiles) {
+        if (!QFileInfo::exists(f)) {
+            qWarning("Font not found: %s", qUtf8Printable(f));
+            continue;
+        }
         int id = QFontDatabase::addApplicationFont(f);
         if (id != -1) {
             qInfo("Loaded font: %s",

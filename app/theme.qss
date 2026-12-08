@@ -367,6 +367,7 @@ QFrame#toast QLabel#toastLabel {
     font-weight: 500;
 }
 
+
 /* 14 LOGIN DIALOG */
 QDialog#loginDialog {
     background-color: #ffffff;
@@ -386,54 +387,45 @@ QWidget#formInner {
     border: none;
 }
 
-/* Title bar */
+/* Title bar - no appTitleLabel, just close X (big red) */
 QFrame#loginTitleBar {
     background-color: #ffffff;
     border-bottom: 1px solid #edf2f7;
     border: none;
 }
-QLabel#appTitleLabel {
-    color: #1a2942;
-    font-weight: 600;
-    font-size: 10pt;
-    letter-spacing: 0.5px;
-}
 QPushButton#loginCloseButton {
-    background-color: transparent;
-    color: #718096;
-    font-size: 16pt;
-    font-weight: 300;
+    background: transparent;
     border: none;
+    color: #c53030;
+    font-size: 22pt;
+    font-weight: 300;
+    font-family: "Roboto Slab", "Segoe UI", "Arial", sans-serif;
     padding: 0;
 }
 QPushButton#loginCloseButton:hover {
-    color: #ffffff;
-    background-color: #e53e3e;
+    color: #fc8181;
 }
 
-/* Form content */
+/* Form content - Roboto Slab for title (no subtitle) */
 QLabel#formTitle {
     color: #1a2942;
+    font-family: "Roboto Slab", "Segoe UI", "Arial", sans-serif;
     font-weight: 700;
     font-size: 22pt;
     letter-spacing: -0.5px;
 }
-QLabel#formSubtitle {
-    color: #718096;
-    font-size: 10pt;
-}
 
-/* Floating label line edit */
+/* Floating label line edit - TALLER + 2px darker border */
 QFrame#floatingLabelLineEdit {
     background-color: #f7fafc;
-    border: 1.5px solid #e2e8f0;
+    border: 2px solid #a0aec0;
     border-radius: 8px;
-    padding: 4px 12px;
-    min-height: 28px;
+    padding: 6px 14px;
+    min-height: 40px;
 }
 QFrame#floatingLabelLineEdit[floating="true"] {
     background-color: #ffffff;
-    border: 1.5px solid #2b6cb0;
+    border: 2px solid #2b6cb0;
 }
 QLabel#floatingLabel {
     color: transparent;
@@ -442,7 +434,8 @@ QLineEdit#floatingEdit {
     background: transparent;
     border: none;
     color: #1a2942;
-    font-size: 11pt;
+    font-family: "Roboto Slab", "Segoe UI", "Arial", sans-serif;
+    font-size: 12pt;
     selection-background-color: #2b6cb0;
     selection-color: #ffffff;
 }
@@ -450,30 +443,42 @@ QLineEdit#floatingEdit::placeholder {
     color: #a0aec0;
 }
 
-/* Custom checkbox (button-based) */
-QPushButton#loginRemember {
-    background-color: transparent;
+/* Native checkbox - simple style */
+QCheckBox#loginRemember {
     color: #4a5568;
+    font-family: "Roboto Slab", "Segoe UI", "Arial", sans-serif;
     font-size: 10pt;
-    text-align: left;
-    padding: 4px 0;
+    spacing: 8px;
+    background: transparent;
     border: none;
 }
-QPushButton#loginRemember:checked {
-    color: #2b6cb0;
-    font-weight: 600;
+QCheckBox#loginRemember::indicator {
+    width: 16px;
+    height: 16px;
+    border: 2px solid #a0aec0;
+    border-radius: 3px;
+    background: #ffffff;
+}
+QCheckBox#loginRemember::indicator:hover {
+    border: 2px solid #2b6cb0;
+}
+QCheckBox#loginRemember::indicator:checked {
+    background: #2b6cb0;
+    border: 2px solid #2b6cb0;
 }
 
-/* Login button */
+/* Login button - USER WILL EDIT */
 QPushButton#loginButton {
     background-color: #2b6cb0;
     color: #ffffff;
+    font-family: "Roboto Slab", "Segoe UI", "Arial", sans-serif;
     font-weight: 700;
     font-size: 11pt;
     letter-spacing: 0.5px;
     border: none;
-    border-radius: 8px;
-    padding: 10px 16px;
+    border-radius: 6px;
+    padding: 8px 16px;
+    min-height: 40px;
 }
 QPushButton#loginButton:hover {
     background-color: #2c5282;
@@ -504,16 +509,4 @@ QLabel#loginLock {
     border: 1px solid #f6e05e;
     border-radius: 4px;
     padding: 6px 10px;
-}
-/* 15 FONT FALLBACK
-   Drop custom font files in assets/fonts/ and add to CMakeLists.txt
-   qt_add_resources() to embed them. The QFontDatabase loads them at runtime.
-   Until then, the cascade falls back to system Segoe UI / Arial.
-*/
-* {
-    font-family: "Inter", "Segoe UI", "Arial", sans-serif;
-}
-QLabel#formTitle {
-    font-family: "Inter", "Segoe UI", "Arial", sans-serif;
-    font-weight: 700;
 }

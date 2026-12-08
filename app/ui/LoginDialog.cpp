@@ -27,29 +27,20 @@ class TitleBar : public QFrame {
 public:
     explicit TitleBar(QWidget* parent = nullptr) : QFrame(parent) {
         setObjectName("loginTitleBar");
-        setFixedHeight(36);
+        setFixedHeight(40);
 
         auto* layout = new QHBoxLayout(this);
-        layout->setContentsMargins(16, 0, 4, 0);
+        layout->setContentsMargins(8, 0, 4, 0);
         layout->setSpacing(0);
-
-        appTitleLabel_ = new QLabel(this);
-        appTitleLabel_->setObjectName("appTitleLabel");
-        layout->addWidget(appTitleLabel_);
-
         layout->addStretch();
 
         closeButton_ = new QPushButton(this);
         closeButton_->setObjectName("loginCloseButton");
         closeButton_->setText(QString(QChar(0x00D7)));
-        closeButton_->setFixedSize(36, 36);
+        closeButton_->setFixedSize(56, 40);
         closeButton_->setCursor(Qt::PointingHandCursor);
         closeButton_->setToolTip(tr("Close"));
         layout->addWidget(closeButton_);
-    }
-
-    void setAppTitle(const QString& title) {
-        appTitleLabel_->setText(title);
     }
 
     QPushButton* closeButton() const { return closeButton_; }
@@ -77,8 +68,7 @@ protected:
     }
 
 private:
-    QLabel*     appTitleLabel_ = nullptr;
-    QPushButton* closeButton_   = nullptr;
+    QPushButton* closeButton_ = nullptr;
     QPoint      dragPos_;
 };
 
@@ -119,7 +109,6 @@ void LoginDialog::setupUi() {
     formLayout->setSpacing(0);
 
     auto* titleBar = new TitleBar(formContainer);
-    titleBar->setAppTitle("AoiSystem");
     connect(titleBar->closeButton(), &QPushButton::clicked,
             this, &LoginDialog::reject);
     formLayout->addWidget(titleBar);
@@ -133,17 +122,11 @@ void LoginDialog::setupUi() {
 
     formTitle_ = new QLabel(formInner);
     formTitle_->setObjectName("formTitle");
-    QFont ft = formTitle_->font();
-    ft.setPointSize(ft.pointSize() + 10);
-    ft.setBold(true);
+    QFont ft("Roboto Slab", 22, QFont::Bold);
     formTitle_->setFont(ft);
     formInnerLayout->addWidget(formTitle_);
 
-    formSubtitle_ = new QLabel(formInner);
-    formSubtitle_->setObjectName("formSubtitle");
-    formInnerLayout->addWidget(formSubtitle_);
-
-    formInnerLayout->addSpacing(18);
+    formInnerLayout->addSpacing(24);
 
     usernameField_ = new FloatingLabelLineEdit(formInner);
     usernameField_->setObjectName("loginUsernameField");
@@ -158,9 +141,8 @@ void LoginDialog::setupUi() {
 
     formInnerLayout->addSpacing(8);
 
-    rememberCheck_ = new QPushButton(formInner);
+    rememberCheck_ = new QCheckBox(formInner);
     rememberCheck_->setObjectName("loginRemember");
-    rememberCheck_->setCheckable(true);
     rememberCheck_->setChecked(true);
     rememberCheck_->setCursor(Qt::PointingHandCursor);
     formInnerLayout->addWidget(rememberCheck_);
@@ -179,7 +161,7 @@ void LoginDialog::setupUi() {
     lockLabel_->setVisible(false);
     formInnerLayout->addWidget(lockLabel_);
 
-    formInnerLayout->addStretch();
+    formInnerLayout->addSpacing(20);
 
     loginButton_ = new QPushButton(formInner);
     loginButton_->setObjectName("loginButton");
@@ -206,7 +188,6 @@ void LoginDialog::setupUi() {
 void LoginDialog::retranslate() {
     auto& lm = LanguageManager::instance();
     formTitle_->setText(lm.text("authTitle"));
-    formSubtitle_->setText(tr("Sign in to continue"));
     usernameField_->setPlaceholder(lm.text("authUsername"));
     passwordField_->setPlaceholder(lm.text("authPassword"));
     rememberCheck_->setText(lm.text("authRemember"));

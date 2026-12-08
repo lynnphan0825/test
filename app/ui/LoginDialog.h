@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include <QDialog>
 
@@ -7,6 +7,7 @@ class QLabel;
 class QPushButton;
 class QTimer;
 class QWidget;
+class QCheckBox;
 
 class FloatingLabelLineEdit;
 
@@ -38,17 +39,15 @@ private:
 
     QFrame*      imagePanel_      = nullptr;
     QPushButton* closeButton_     = nullptr;
-    QLabel*      appTitleLabel_   = nullptr;
     QLabel*      formTitle_       = nullptr;
-    QLabel*      formSubtitle_    = nullptr;
 
     FloatingLabelLineEdit* usernameField_ = nullptr;
     FloatingLabelLineEdit* passwordField_ = nullptr;
 
-    QPushButton* rememberCheck_  = nullptr;
-    QLabel*      errorLabel_     = nullptr;
-    QLabel*      lockLabel_      = nullptr;
-    QPushButton* loginButton_    = nullptr;
+    QCheckBox*    rememberCheck_  = nullptr;
+    QLabel*       errorLabel_     = nullptr;
+    QLabel*       lockLabel_      = nullptr;
+    QPushButton*  loginButton_    = nullptr;
 
-    QTimer*      lockTimer_      = nullptr;
+    QTimer*       lockTimer_      = nullptr;
 };
