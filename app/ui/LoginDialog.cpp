@@ -30,14 +30,14 @@ public:
         setFixedHeight(40);
 
         auto* layout = new QHBoxLayout(this);
-        layout->setContentsMargins(8, 0, 4, 0);
+        layout->setContentsMargins(0, 0, 0, 0);
         layout->setSpacing(0);
         layout->addStretch();
 
         closeButton_ = new QPushButton(this);
         closeButton_->setObjectName("loginCloseButton");
         closeButton_->setText(QString(QChar(0x00D7)));
-        closeButton_->setFixedSize(56, 40);
+        closeButton_->setFixedSize(40, 40);
         closeButton_->setCursor(Qt::PointingHandCursor);
         closeButton_->setToolTip(tr("Close"));
         layout->addWidget(closeButton_);
@@ -117,17 +117,19 @@ void LoginDialog::setupUi() {
     formInner->setObjectName("formInner");
     auto* formInnerLayout = new QVBoxLayout(formInner);
     formInnerLayout->setContentsMargins(36, 0, 36, 28);
-    formInnerLayout->setSpacing(8);
+    formInnerLayout->setSpacing(4);
     formLayout->addWidget(formInner, 1);
 
     formTitle_ = new QLabel(formInner);
     formTitle_->setObjectName("formTitle");
     formTitle_->setAlignment(Qt::AlignCenter);
+    formTitle_->setFixedHeight(45);
+
     QFont ft("Roboto Slab", 28, QFont::Bold);
     formTitle_->setFont(ft);
     formInnerLayout->addWidget(formTitle_);
 
-    formInnerLayout->addSpacing(24);
+    formInnerLayout->addSpacing(4);
 
     usernameField_ = new FloatingLabelLineEdit(formInner);
     usernameField_->setObjectName("loginUsernameField");
@@ -140,7 +142,7 @@ void LoginDialog::setupUi() {
     passwordField_->setEchoMode(QLineEdit::Password);
     formInnerLayout->addWidget(passwordField_);
 
-    formInnerLayout->addSpacing(8);
+    formInnerLayout->addSpacing(4);
 
     rememberCheck_ = new QCheckBox(formInner);
     rememberCheck_->setObjectName("loginRemember");
@@ -148,7 +150,7 @@ void LoginDialog::setupUi() {
     rememberCheck_->setCursor(Qt::PointingHandCursor);
     formInnerLayout->addWidget(rememberCheck_);
 
-    formInnerLayout->addSpacing(6);
+    formInnerLayout->addSpacing(4);
 
     errorLabel_ = new QLabel(formInner);
     errorLabel_->setObjectName("loginError");
@@ -162,14 +164,16 @@ void LoginDialog::setupUi() {
     lockLabel_->setVisible(false);
     formInnerLayout->addWidget(lockLabel_);
 
-    formInnerLayout->addSpacing(20);
+    formInnerLayout->addSpacing(4);
 
     loginButton_ = new QPushButton(formInner);
     loginButton_->setObjectName("loginButton");
     loginButton_->setDefault(true);
-    loginButton_->setMinimumHeight(44);
+    loginButton_->setMinimumHeight(36);
     loginButton_->setCursor(Qt::PointingHandCursor);
-    formInnerLayout->addWidget(loginButton_);
+    formInnerLayout->addWidget(loginButton_, 0, Qt::AlignCenter);
+    formInnerLayout->addStretch();
+
 
     root->addWidget(formContainer, 1);
 

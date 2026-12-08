@@ -18,7 +18,6 @@ class InfoPanel;
 class MainPage;
 class CameraPage;
 class MotionPage;
-class RecipePage;
 class DiagnosticsPage;
 class SettingsPage;
 class ProductData;
@@ -72,7 +71,6 @@ private:
     QAction* mainAction_ = nullptr;
     QAction* cameraAction_ = nullptr;
     QAction* motionAction_ = nullptr;
-    QAction* recipeAction_ = nullptr;
     QAction* diagnosticsAction_ = nullptr;
     QAction* settingsAction_ = nullptr;
     QAction* modeAction_ = nullptr;
@@ -86,14 +84,12 @@ private:
     MainPage* mainPage_ = nullptr;
     CameraPage* cameraPage_ = nullptr;
     MotionPage* motionPage_ = nullptr;
-    RecipePage* recipePage_ = nullptr;
     DiagnosticsPage* diagnosticsPage_ = nullptr;
     SettingsPage* settingsPage_ = nullptr;
 
     ProductData* productData_ = nullptr;
 
     QLabel* statusCamera_ = nullptr;
-    QLabel* statusRecipe_ = nullptr;
     QLabel* statusMode_ = nullptr;
     QLabel* clockLabel_ = nullptr;
     QLabel* currentUserLabel_ = nullptr;

@@ -26,7 +26,6 @@ qt_add_executable(aoi_app
   ui/InfoPanel.cpp
   ui/MainPage.cpp
   ui/CameraPage.cpp
-  ui/RecipePage.cpp
   ui/DiagnosticsPage.cpp
   ui/SettingsPage.cpp
   services/FrameThread.cpp

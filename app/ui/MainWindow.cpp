@@ -26,7 +26,6 @@
 #include "MotionPage.h"
 #include "OeeCounter.h"
 #include "ProductData.h"
-#include "RecipePage.h"
 #include "SettingsPage.h"
 
 MainWindow::MainWindow(aoi::CameraConfig cfg, QWidget* parent)
@@ -135,27 +134,23 @@ void MainWindow::setupToolBar() {
     cameraAction_ = new QAction(lm.text("nav.camera"), this);
     cameraAction_->setCheckable(true); cameraAction_->setData(1);
     motionAction_ = new QAction(lm.text("nav.motion"), this);
-    motionAction_->setCheckable(true); motionAction_->setData(2);
-    recipeAction_ = new QAction(lm.text("nav.recipe"), this);
-    recipeAction_->setCheckable(true); recipeAction_->setData(3);
+    motionAction_->setCheckable(true); motionAction_->setData(3);
     diagnosticsAction_ = new QAction(lm.text("nav.diagnostics"), this);
     diagnosticsAction_->setCheckable(true); diagnosticsAction_->setData(4);
     settingsAction_ = new QAction(lm.text("nav.settings"), this);
-    settingsAction_->setCheckable(true); settingsAction_->setData(5);
+    settingsAction_->setCheckable(true); settingsAction_->setData(2);
 
     navGroup_->addAction(mainAction_);
     navGroup_->addAction(cameraAction_);
-    navGroup_->addAction(motionAction_);
-    navGroup_->addAction(recipeAction_);
-    navGroup_->addAction(diagnosticsAction_);
     navGroup_->addAction(settingsAction_);
+    navGroup_->addAction(motionAction_);
+    navGroup_->addAction(diagnosticsAction_);
 
     toolBar_->addAction(mainAction_);
     toolBar_->addAction(cameraAction_);
-    toolBar_->addAction(motionAction_);
-    toolBar_->addAction(recipeAction_);
-    toolBar_->addAction(diagnosticsAction_);
     toolBar_->addAction(settingsAction_);
+    toolBar_->addAction(motionAction_);
+    toolBar_->addAction(diagnosticsAction_);
 
     mainAction_->setChecked(true);
 
@@ -170,13 +165,9 @@ void MainWindow::setupToolBar() {
 
     toolBar_->addSeparator();
 
-    languageCombo_ = new QComboBox(this);
-    languageCombo_->addItem(lm.text("lang.en"), static_cast<int>(Language::English));
-    languageCombo_->addItem(lm.text("lang.vi"), static_cast<int>(Language::Vietnamese));
-    languageCombo_->addItem(lm.text("lang.zh"), static_cast<int>(Language::Chinese));
-    languageCombo_->setCurrentIndex(0);
-    languageCombo_->setMinimumWidth(120);
-    toolBar_->addWidget(languageCombo_);
+    auto* spacer = new QWidget(this);
+    spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    toolBar_->addWidget(spacer);
 
     roleCombo_ = new QComboBox(this);
     roleCombo_->addItem(lm.text("role.operator"), static_cast<int>(UserRole::Operator));
@@ -185,9 +176,13 @@ void MainWindow::setupToolBar() {
     roleCombo_->setMinimumWidth(120);
     toolBar_->addWidget(roleCombo_);
 
-    auto* spacer = new QWidget(this);
-    spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-    toolBar_->addWidget(spacer);
+    languageCombo_ = new QComboBox(this);
+    languageCombo_->addItem(lm.text("lang.en"), static_cast<int>(Language::English));
+    languageCombo_->addItem(lm.text("lang.vi"), static_cast<int>(Language::Vietnamese));
+    languageCombo_->addItem(lm.text("lang.zh"), static_cast<int>(Language::Chinese));
+    languageCombo_->setCurrentIndex(0);
+    languageCombo_->setMinimumWidth(120);
+    toolBar_->addWidget(languageCombo_);
 }
 
 void MainWindow::setupCentralWidget() {
@@ -206,17 +201,15 @@ void MainWindow::setupCentralWidget() {
 
     mainPage_ = new MainPage(this);
     cameraPage_ = new CameraPage(this);
-    motionPage_ = new MotionPage(this);
-    recipePage_ = new RecipePage(this);
-    diagnosticsPage_ = new DiagnosticsPage(this);
     settingsPage_ = new SettingsPage(this);
+    motionPage_ = new MotionPage(this);
+    diagnosticsPage_ = new DiagnosticsPage(this);
 
     stackedWidget_->addWidget(mainPage_);
     stackedWidget_->addWidget(cameraPage_);
-    stackedWidget_->addWidget(motionPage_);
-    stackedWidget_->addWidget(recipePage_);
-    stackedWidget_->addWidget(diagnosticsPage_);
     stackedWidget_->addWidget(settingsPage_);
+    stackedWidget_->addWidget(motionPage_);
+    stackedWidget_->addWidget(diagnosticsPage_);
 
     const QString res = QString::number(cfg_.width > 0 ? cfg_.width : 5472) + " x " +
                         QString::number(cfg_.height > 0 ? cfg_.height : 3648);
@@ -288,10 +281,6 @@ void MainWindow::setupStatusBar() {
     statusCamera_->setText("0.0 " + lm.text("unit.fps"));
     bar->addPermanentWidget(statusCamera_, 0);
 
-    statusRecipe_ = new QLabel(this);
-    statusRecipe_->setText(lm.text("status.recipe_id").arg("--"));
-    bar->addPermanentWidget(statusRecipe_, 0);
-
     clockLabel_ = new QLabel(this);
     clockLabel_->setObjectName("valueLabel");
     bar->addPermanentWidget(clockLabel_, 0);
@@ -338,6 +327,7 @@ void MainWindow::applyRoleToUi() {
     if (modeAction_)  modeAction_->setVisible(isAdmin);
     if (importAction_) importAction_->setVisible(isAdmin);
     if (settingsAction_) settingsAction_->setVisible(isAdmin);
+    if (roleCombo_) roleCombo_->setVisible(isAdmin);
 }
 
 void MainWindow::refreshSessionDisplay() {
@@ -383,7 +373,7 @@ void MainWindow::setUserRole(UserRole role) {
 
     if (role == UserRole::Operator) {
         const int currentIndex = stackedWidget_->currentIndex();
-        if (currentIndex == 1 || currentIndex == 4) {
+        if (currentIndex == 1 || currentIndex == 3 || currentIndex == 4) {
             stackedWidget_->setCurrentIndex(0);
             mainAction_->setChecked(true);
         }
@@ -656,16 +646,14 @@ void MainWindow::onFailed(const QString& message) {
 
 void MainWindow::onPageChanged(int index) {
     navGroup_->actions().at(index)->setChecked(true);
-    if (index == 0) {
-        statusRecipe_->setText(LanguageManager::instance().text("status.recipe_id").arg("REC-001"));
-    }
 }
+
+
 
 void MainWindow::onLanguageChanged() {
     auto& lm = LanguageManager::instance();
     mainAction_->setText(lm.text("nav.main"));
     cameraAction_->setText(lm.text("nav.camera"));
-    recipeAction_->setText(lm.text("nav.recipe"));
     diagnosticsAction_->setText(lm.text("nav.diagnostics"));
     settingsAction_->setText(lm.text("nav.settings"));
     importAction_->setText(lm.text("action.import"));
@@ -675,11 +663,9 @@ void MainWindow::onLanguageChanged() {
     infoPanel_->retranslate();
     mainPage_->retranslate();
     cameraPage_->retranslate();
-    recipePage_->retranslate();
     diagnosticsPage_->retranslate();
     settingsPage_->retranslate();
 
-    statusRecipe_->setText(lm.text("status.recipe_id").arg("REC-001"));
     statusCamera_->setText(QString("0.0 %1").arg(lm.text("unit.fps")));
 
     applyModeToUi();
