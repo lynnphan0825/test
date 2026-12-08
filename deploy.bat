@@ -1,4 +1,4 @@
-﻿@echo off
+@echo off
 REM Package AoiSystem MVP for deployment to the production PC.
 REM Output: AoiSystem_v0.1.0_x64.zip with aoi_app.exe, Qt DLLs, plugins, i18n, theme.
 
@@ -17,6 +17,7 @@ copy /Y "%BUILD_DIR%\app\aoi_app.exe"     "%OUT_DIR%\" >nul
 copy /Y "%BUILD_DIR%\core\aoi_core.lib"   "%OUT_DIR%\" >nul
 copy /Y "%BUILD_DIR%\tests\aoi_tests.exe" "%OUT_DIR%\" >nul
 copy /Y "%BUILD_DIR%\app\theme.qss"       "%OUT_DIR%\" >nul
+copy /Y "%BUILD_DIR%\app\users.json"     "%OUT_DIR%\" >nul
 copy /Y "%BUILD_DIR%\app\*.dll"           "%OUT_DIR%\" >nul
 
 REM Hikrobot MVS SDK runtime DLL - DO NOT copy into the package.
