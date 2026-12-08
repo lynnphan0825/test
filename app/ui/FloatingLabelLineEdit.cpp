@@ -9,19 +9,20 @@
 
 FloatingLabelLineEdit::FloatingLabelLineEdit(QWidget* parent) : QFrame(parent) {
     setObjectName("floatingLabelLineEdit");
+    setAttribute(Qt::WA_StyledBackground, true);
 
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(0);
+    layout->setContentsMargins(12, 6, 12, 6);
+    layout->setSpacing(2);
 
     label_ = new QLabel(this);
     label_->setObjectName("floatingLabel");
-    label_->setFixedHeight(0);
     label_->setMaximumHeight(0);
     layout->addWidget(label_);
 
     edit_ = new QLineEdit(this);
     edit_->setObjectName("floatingEdit");
+    edit_->setMinimumHeight(28);
     layout->addWidget(edit_);
 
     labelAnim_ = new QPropertyAnimation(label_, "maximumHeight", this);
@@ -32,6 +33,7 @@ FloatingLabelLineEdit::FloatingLabelLineEdit(QWidget* parent) : QFrame(parent) {
     connect(edit_, &QLineEdit::textChanged, this, &FloatingLabelLineEdit::onTextChanged);
     connect(edit_, &QLineEdit::returnPressed, this, &FloatingLabelLineEdit::returnPressed);
 }
+
 
 QString FloatingLabelLineEdit::text() const {
     return edit_->text();

@@ -116,13 +116,14 @@ void LoginDialog::setupUi() {
     auto* formInner = new QWidget(formContainer);
     formInner->setObjectName("formInner");
     auto* formInnerLayout = new QVBoxLayout(formInner);
-    formInnerLayout->setContentsMargins(36, 24, 36, 28);
+    formInnerLayout->setContentsMargins(36, 0, 36, 28);
     formInnerLayout->setSpacing(8);
     formLayout->addWidget(formInner, 1);
 
     formTitle_ = new QLabel(formInner);
     formTitle_->setObjectName("formTitle");
-    QFont ft("Roboto Slab", 22, QFont::Bold);
+    formTitle_->setAlignment(Qt::AlignCenter);
+    QFont ft("Roboto Slab", 28, QFont::Bold);
     formTitle_->setFont(ft);
     formInnerLayout->addWidget(formTitle_);
 

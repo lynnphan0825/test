@@ -79,25 +79,45 @@ C:\Users\LYNN_PHAN\Desktop\opencode_project\AoiSystem>call "C:\Program Files\Mic
 === Cache exists, building incrementally ===
 === Building Release ===
 ninja: Entering directory `C:\Users\LYNN_PHAN\Desktop\opencode_project\AoiSystem\out\build\x64-Release'
-[1/19] Syncing theme.qss, i18n, users.json, images and fonts to the output directory
-[2/19] Building CXX object tests\CMakeFiles\aoi_tests.dir\test_filecamera.cpp.obj
-[3/19] Building CXX object tests\CMakeFiles\test_productdata.dir\test_productdata.cpp.obj
-[4/19] Building CXX object tests\CMakeFiles\test_oeecounter.dir\test_oeecounter.cpp.obj
-[5/19] Building CXX object tests\CMakeFiles\test_applogger.dir\test_applogger.cpp.obj
-[6/19] Building CXX object tests\CMakeFiles\verify_hikcamera.dir\verify_hikcamera_compiles.cpp.obj
-[7/19] Building CXX object tests\CMakeFiles\verify_hikcamera.dir\__\hal\src\HikCamera.cpp.obj
-[8/19] Building CXX object tests\CMakeFiles\test_inspectionrunner.dir\test_inspectionrunner.cpp.obj
-[9/19] Building CXX object tests\CMakeFiles\verify_hikcamera.dir\mock\MockMvCamera.cpp.obj
-[10/19] Building CXX object tests\CMakeFiles\verify_hikcamera_integration.dir\verify_hikcamera_integration.cpp.obj
-[11/19] Building CXX object tests\CMakeFiles\verify_hikcamera_integration.dir\__\hal\src\HikCamera.cpp.obj
-[12/19] Building CXX object tests\CMakeFiles\verify_hikcamera_integration.dir\mock\MockMvCamera.cpp.obj
-[13/19] Linking CXX executable tests\aoi_tests.exe
-[14/19] Linking CXX executable tests\test_productdata.exe
-[15/19] Linking CXX executable tests\test_oeecounter.exe
-[16/19] Linking CXX executable tests\test_applogger.exe
-[17/19] Linking CXX executable tests\test_inspectionrunner.exe
-[18/19] Linking CXX executable tests\verify_hikcamera.exe
-[19/19] Linking CXX executable tests\verify_hikcamera_integration.exe
+[1/5] Syncing theme.qss, i18n, users.json, images and fonts to the output directory
+[2/5] Automatic MOC for target aoi_app
+[3/4] Building CXX object app\CMakeFiles\aoi_app.dir\main.cpp.obj
+[4/4] Linking CXX executable app\aoi_app.exe
+C:\Users\LYNN_PHAN\Desktop\opencode_project\AoiSystem\out\build\x64-Release\app\aoi_app.exe 64 bit, release executable
+Adding in plugin type generic for module: Qt6Gui
+Adding Qt6Network for qtuiotouchplugin.dll from plugin type: generic
+Adding in plugin type iconengines for module: Qt6Gui
+Adding Qt6Svg for qsvgicon.dll from plugin type: iconengines
+Adding in plugin type imageformats for module: Qt6Gui
+Adding in plugin type networkinformation for module: Qt6Network
+Adding in plugin type platforms for module: Qt6Gui
+Adding in plugin type styles for module: Qt6Widgets
+Adding in plugin type tls for module: Qt6Network
+Skipping plugin qopensslbackend.dll. Use -force-openssl or specify -openssl-root if you want to use it.
+Direct dependencies: Qt6Core Qt6Gui Qt6Widgets
+All dependencies   : Qt6Core Qt6Gui Qt6Widgets
+To be deployed     : Qt6Core Qt6Gui Qt6Network Qt6Svg Qt6Widgets
+Qt6Core.dll is up to date.
+Qt6Gui.dll is up to date.
+Qt6Network.dll is up to date.
+Qt6Svg.dll is up to date.
+Qt6Widgets.dll is up to date.
+opengl32sw.dll is up to date.
+d3dcompiler_47.dll is up to date.
+dxcompiler.dll is up to date.
+dxil.dll is up to date.
+vc_redist.x64.exe is up to date.
+qtuiotouchplugin.dll is up to date.
+qsvgicon.dll is up to date.
+qgif.dll is up to date.
+qico.dll is up to date.
+qjpeg.dll is up to date.
+qsvg.dll is up to date.
+qnetworklistmanager.dll is up to date.
+qwindows.dll is up to date.
+qmodernwindowsstyle.dll is up to date.
+qcertonlybackend.dll is up to date.
+qschannelbackend.dll is up to date.
 === Deploying Qt DLLs ===
 C:\Users\LYNN_PHAN\Desktop\opencode_project\AoiSystem\out\build\x64-Release\app\aoi_app.exe 64 bit, release executable
 Adding in plugin type generic for module: Qt6Gui

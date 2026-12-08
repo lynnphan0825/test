@@ -415,33 +415,39 @@ QLabel#formTitle {
     letter-spacing: -0.5px;
 }
 
-/* Floating label line edit - TALLER + 2px darker border */
 QFrame#floatingLabelLineEdit {
     background-color: #f7fafc;
-    border: 2px solid #a0aec0;
+    border: 2px solid #cbd5e0;
     border-radius: 8px;
-    padding: 6px 14px;
-    min-height: 40px;
+    min-height: 48px;
 }
+
 QFrame#floatingLabelLineEdit[floating="true"] {
     background-color: #ffffff;
     border: 2px solid #2b6cb0;
 }
+
 QLabel#floatingLabel {
-    color: transparent;
+    color: #2b6cb0;
+    font-family: "Roboto Slab", "Segoe UI", "Arial", sans-serif;
+    font-size: 9pt;
+    font-weight: 600;
+    background: transparent;
 }
+
 QLineEdit#floatingEdit {
     background: transparent;
     border: none;
     color: #1a2942;
     font-family: "Roboto Slab", "Segoe UI", "Arial", sans-serif;
     font-size: 12pt;
-    selection-background-color: #2b6cb0;
-    selection-color: #ffffff;
+    padding: 0px;
 }
+
 QLineEdit#floatingEdit::placeholder {
     color: #a0aec0;
 }
+
 
 /* Native checkbox - simple style */
 QCheckBox#loginRemember {

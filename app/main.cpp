@@ -8,9 +8,31 @@
 #include "aoi/CameraConfig.h"
 
 #include <QCoreApplication>
+#include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QFontDatabase>
 #include <QFont>
+#include <QTextStream>
+
+static void loadAppStylesheet() {
+    const QStringList candidates = {
+        QApplication::applicationDirPath() + "/theme.qss",
+        QApplication::applicationDirPath() + "/../theme.qss",
+        QDir::currentPath() + "/app/theme.qss",
+    };
+    for (const QString& path : candidates) {
+        if (!QFileInfo::exists(path)) continue;
+        QFile file(path);
+        if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            qApp->setStyleSheet(QString::fromUtf8(file.readAll()));
+            file.close();
+            qInfo("Loaded stylesheet: %s", qUtf8Printable(path));
+            return;
+        }
+    }
+    qWarning("theme.qss not found in any candidate location");
+}
 
 static void loadFonts() {
     const QStringList fontFiles = {
@@ -35,6 +57,8 @@ int main(int argc, char** argv) {
     loadFonts();
 
     AuthService::instance().loadUsers();
+
+    loadAppStylesheet();
 
     LoginDialog login;
     if (login.exec() != QDialog::Accepted) {
