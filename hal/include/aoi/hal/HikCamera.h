@@ -60,3 +60,29 @@ private:
 };
 
 } // namespace aoi
+
+// C-compatible function table mirroring the MVS SDK's MV_CC_* entry points.
+// Used for unit tests to inject mock implementations without needing a real
+// MvCameraControl.dll. See tests/verify_hikcamera_integration.cpp.
+extern "C" struct MvsFnTable {
+    int (*Initialize)();
+    int (*Finalize)();
+    int (*EnumDevices)(unsigned int, void*);
+    int (*CreateHandle)(void**, const void*);
+    int (*DestroyHandle)(void*);
+    int (*OpenDevice)(void*, unsigned int, unsigned short);
+    int (*CloseDevice)(void*);
+    int (*StartGrabbing)(void*);
+    int (*StopGrabbing)(void*);
+    int (*GetImageBuffer)(void*, void*, int);
+    int (*FreeImageBuffer)(void*, void*);
+    int (*SetEnumValue)(void*, const char*, unsigned int);
+    int (*SetIntValue)(void*, const char*, int);
+    int (*SetFloatValue)(void*, const char*, float);
+    int (*SetBoolValue)(void*, const char*, bool);
+    int (*GetIntValue)(void*, const char*, void*);
+    int (*ConvertPixelTypeEx)(void*, void*);
+};
+
+// Test-only injection entry point. Pass nullptr to clear injection.
+extern "C" void HikCamera_InjectMvsSdkForTesting(const MvsFnTable* table);

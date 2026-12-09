@@ -25,12 +25,16 @@ elseif(AOI_WITH_HIKROBOT)
   add_library(aoi_hal STATIC src/HikCamera.cpp)
   target_link_libraries(aoi_hal PUBLIC aoi_core)
 
+  # Headers only - we use them for type definitions and enum values.
+  # MvCameraControl.dll is loaded at runtime via LoadLibrary + GetProcAddress
+  # in HikCamera.cpp, so the resulting binary has NO hard link-time dependency
+  # on the DLL. Same binary runs on a laptop without MVS (open() returns false
+  # with a descriptive error) and on the production PC (DLL loaded lazily).
   target_include_directories(aoi_hal PUBLIC include)
   target_include_directories(aoi_hal PRIVATE "${AOI_MVS_ROOT}/Development/Includes")
-  target_link_directories(aoi_hal PUBLIC "${AOI_MVS_ROOT}/Development/Libraries/win64")
-  target_link_libraries(aoi_hal PUBLIC MvCameraControl)
 
   target_compile_definitions(aoi_hal PUBLIC AOI_WITH_HIKROBOT=1)
+  target_compile_definitions(aoi_hal PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
 else()
   message(STATUS "AOI_WITH_HIKROBOT=OFF: HikCamera is not compiled. Enable it on the AOI PC.")
 endif()

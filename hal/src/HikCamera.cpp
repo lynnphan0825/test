@@ -6,6 +6,7 @@
 #include <vector>
 
 #ifdef AOI_WITH_HIKROBOT
+#include <windows.h>
 #include "MvCameraControl.h"
 #endif
 
@@ -16,6 +17,111 @@ namespace {
 constexpr const char* kName = "HikCamera";
 
 #ifdef AOI_WITH_HIKROBOT
+
+// Function-pointer types matching MVS SDK signatures. We declare these here
+// (instead of relying on import library linkage) so the resulting binary has
+// NO hard dependency on MvCameraControl.dll at load time. The DLL is loaded
+// on demand by loadMvsSdk() and resolved via GetProcAddress(). This lets the
+// same binary run on a laptop without MVS installed (open() returns false with
+// a descriptive error) and on the production PC (DLL present, all calls work).
+struct MvsSdk {
+    HMODULE module = nullptr;
+
+    using FnInitialize           = int (*)();
+    using FnFinalize             = int (*)();
+    using FnEnumDevices          = int (*)(unsigned int, void*);
+    using FnCreateHandle         = int (*)(void**, const void*);
+    using FnDestroyHandle        = int (*)(void*);
+    using FnOpenDevice           = int (*)(void*, unsigned int, unsigned short);
+    using FnCloseDevice          = int (*)(void*);
+    using FnStartGrabbing        = int (*)(void*);
+    using FnStopGrabbing         = int (*)(void*);
+    using FnGetImageBuffer       = int (*)(void*, void*, int);
+    using FnFreeImageBuffer      = int (*)(void*, void*);
+    using FnSetEnumValue         = int (*)(void*, const char*, unsigned int);
+    using FnSetIntValue          = int (*)(void*, const char*, int);
+    using FnSetFloatValue        = int (*)(void*, const char*, float);
+    using FnSetBoolValue         = int (*)(void*, const char*, bool);
+    using FnGetIntValue          = int (*)(void*, const char*, void*);
+    using FnConvertPixelTypeEx   = int (*)(void*, void*);
+
+    FnInitialize          Initialize          = nullptr;
+    FnFinalize            Finalize            = nullptr;
+    FnEnumDevices         EnumDevices         = nullptr;
+    FnCreateHandle        CreateHandle        = nullptr;
+    FnDestroyHandle       DestroyHandle       = nullptr;
+    FnOpenDevice          OpenDevice          = nullptr;
+    FnCloseDevice         CloseDevice         = nullptr;
+    FnStartGrabbing       StartGrabbing       = nullptr;
+    FnStopGrabbing        StopGrabbing        = nullptr;
+    FnGetImageBuffer      GetImageBuffer      = nullptr;
+    FnFreeImageBuffer     FreeImageBuffer     = nullptr;
+    FnSetEnumValue        SetEnumValue        = nullptr;
+    FnSetIntValue         SetIntValue         = nullptr;
+    FnSetFloatValue       SetFloatValue       = nullptr;
+    FnSetBoolValue        SetBoolValue        = nullptr;
+    FnGetIntValue         GetIntValue         = nullptr;
+    FnConvertPixelTypeEx  ConvertPixelTypeEx  = nullptr;
+
+    bool loaded() const { return module != nullptr; }
+
+    bool load() {
+        if (module) return true;
+        module = ::LoadLibraryA("MvCameraControl.dll");
+        if (!module) return false;
+        #define RESOLVE(name) name = reinterpret_cast<Fn##name>(::GetProcAddress(module, "MV_CC_" #name))
+        RESOLVE(Initialize);
+        RESOLVE(Finalize);
+        RESOLVE(EnumDevices);
+        RESOLVE(CreateHandle);
+        RESOLVE(DestroyHandle);
+        RESOLVE(OpenDevice);
+        RESOLVE(CloseDevice);
+        RESOLVE(StartGrabbing);
+        RESOLVE(StopGrabbing);
+        RESOLVE(GetImageBuffer);
+        RESOLVE(FreeImageBuffer);
+        RESOLVE(SetEnumValue);
+        RESOLVE(SetIntValue);
+        RESOLVE(SetFloatValue);
+        RESOLVE(SetBoolValue);
+        RESOLVE(GetIntValue);
+        RESOLVE(ConvertPixelTypeEx);
+        #undef RESOLVE
+        return Initialize && EnumDevices && CreateHandle && OpenDevice && StartGrabbing;
+    }
+};
+
+MvsSdk& mvs() {
+    static MvsSdk instance;
+    return instance;
+}
+
+extern "C" void HikCamera_InjectMvsSdkForTesting(const MvsFnTable* table) {
+    if (!table) {
+        mvs() = MvsSdk{};
+        return;
+    }
+    MvsSdk& sdk = mvs();
+    sdk.module = reinterpret_cast<HMODULE>(static_cast<uintptr_t>(1));
+    sdk.Initialize          = table->Initialize;
+    sdk.Finalize            = table->Finalize;
+    sdk.EnumDevices         = table->EnumDevices;
+    sdk.CreateHandle        = table->CreateHandle;
+    sdk.DestroyHandle       = table->DestroyHandle;
+    sdk.OpenDevice          = table->OpenDevice;
+    sdk.CloseDevice         = table->CloseDevice;
+    sdk.StartGrabbing       = table->StartGrabbing;
+    sdk.StopGrabbing        = table->StopGrabbing;
+    sdk.GetImageBuffer      = table->GetImageBuffer;
+    sdk.FreeImageBuffer     = table->FreeImageBuffer;
+    sdk.SetEnumValue        = table->SetEnumValue;
+    sdk.SetIntValue         = table->SetIntValue;
+    sdk.SetFloatValue       = table->SetFloatValue;
+    sdk.SetBoolValue        = table->SetBoolValue;
+    sdk.GetIntValue         = table->GetIntValue;
+    sdk.ConvertPixelTypeEx  = table->ConvertPixelTypeEx;
+}
 
 PixelFormat toPixelFormat(unsigned int mvPixelType) {
     switch (mvPixelType) {
@@ -80,7 +186,7 @@ void logGigEDevice(const MV_CC_DEVICE_INFO* info, int index) {
 }
 
 bool setEnum(void* handle, const char* key, unsigned int value) {
-    int ret = MV_CC_SetEnumValue(handle, key, value);
+    int ret = mvs().SetEnumValue(handle, key, value);
     if (ret != MV_OK) {
         std::fprintf(stderr, "[%s] setEnum(%s, %u) failed: 0x%x\n", kName, key, value, ret);
         return false;
@@ -88,7 +194,7 @@ bool setEnum(void* handle, const char* key, unsigned int value) {
     return true;
 }
 bool setFloat(void* handle, const char* key, float value) {
-    int ret = MV_CC_SetFloatValue(handle, key, value);
+    int ret = mvs().SetFloatValue(handle, key, value);
     if (ret != MV_OK) {
         std::fprintf(stderr, "[%s] setFloat(%s, %g) failed: 0x%x\n", kName, key, value, ret);
         return false;
@@ -96,7 +202,7 @@ bool setFloat(void* handle, const char* key, float value) {
     return true;
 }
 bool setBool(void* handle, const char* key, bool value) {
-    int ret = MV_CC_SetBoolValue(handle, key, value);
+    int ret = mvs().SetBoolValue(handle, key, value);
     if (ret != MV_OK) {
         std::fprintf(stderr, "[%s] setBool(%s, %d) failed: 0x%x\n", kName, key, value ? 1 : 0, ret);
         return false;
@@ -104,7 +210,7 @@ bool setBool(void* handle, const char* key, bool value) {
     return true;
 }
 bool setInt(void* handle, const char* key, int value) {
-    int ret = MV_CC_SetIntValue(handle, key, value);
+    int ret = mvs().SetIntValue(handle, key, value);
     if (ret != MV_OK) {
         std::fprintf(stderr, "[%s] setInt(%s, %d) failed: 0x%x\n", kName, key, value, ret);
         return false;
@@ -118,20 +224,20 @@ void logErr(const char* what, int ret) {
 
 bool readRoi(void* handle, HikCamera::RoiRect& out) {
     MVCC_INTVALUE v{};
-    if (MV_CC_GetIntValue(handle, "Width",  &v) != MV_OK) return false;
+    if (mvs().GetIntValue(handle, "Width",  &v) != MV_OK) return false;
     out.w = static_cast<int>(v.nCurValue);
-    if (MV_CC_GetIntValue(handle, "Height", &v) != MV_OK) return false;
+    if (mvs().GetIntValue(handle, "Height", &v) != MV_OK) return false;
     out.h = static_cast<int>(v.nCurValue);
-    if (MV_CC_GetIntValue(handle, "OffsetX", &v) != MV_OK) return false;
+    if (mvs().GetIntValue(handle, "OffsetX", &v) != MV_OK) return false;
     out.x = static_cast<int>(v.nCurValue);
-    if (MV_CC_GetIntValue(handle, "OffsetY", &v) != MV_OK) return false;
+    if (mvs().GetIntValue(handle, "OffsetY", &v) != MV_OK) return false;
     out.y = static_cast<int>(v.nCurValue);
     return true;
 }
 
-#endif
+#endif // AOI_WITH_HIKROBOT
 
-}
+} // namespace
 
 HikCamera::HikCamera() = default;
 
@@ -152,7 +258,14 @@ bool HikCamera::open(const CameraConfig& cfg) {
     lastError_.clear();
 
 #ifdef AOI_WITH_HIKROBOT
-    int nRet = MV_CC_Initialize();
+    if (!mvs().loaded() && !mvs().load()) {
+        setLastError("MvCameraControl.dll not found - install Hikrobot MVS SDK "
+                     "or switch source to 'file' for testing without a camera");
+        std::fprintf(stderr, "[%s] MvCameraControl.dll not found (PC-proc needs MVS installed)\n", kName);
+        return false;
+    }
+
+    int nRet = mvs().Initialize();
     if (nRet != MV_OK) {
         setLastError("MV_CC_Initialize", nRet);
         logErr("MV_CC_Initialize", nRet);
@@ -161,24 +274,24 @@ bool HikCamera::open(const CameraConfig& cfg) {
 
     unsigned int enumMask = MV_GIGE_DEVICE;
     if (cfg.source == "usb3" || cfg.source == "usb") enumMask = MV_USB_DEVICE;
-    else if (cfg.source == "gige" || cfg.source.empty()) enumMask = MV_GIGE_DEVICE;
+    else if (cfg.source == "gigE" || cfg.source.empty()) enumMask = MV_GIGE_DEVICE;
     else enumMask = MV_GIGE_DEVICE | MV_USB_DEVICE;
 
     MV_CC_DEVICE_INFO_LIST deviceList{};
-    nRet = MV_CC_EnumDevices(enumMask, &deviceList);
+    nRet = mvs().EnumDevices(enumMask, &deviceList);
     if (nRet != MV_OK) {
         setLastError("MV_CC_EnumDevices", nRet);
         logErr("MV_CC_EnumDevices", nRet);
-        MV_CC_Finalize();
+        mvs().Finalize();
         return false;
     }
     if (deviceList.nDeviceNum == 0) {
         const char* maskName = (enumMask == MV_USB_DEVICE) ? "USB"
                               : (enumMask == MV_GIGE_DEVICE) ? "GigE"
                               : "GigE+USB";
-        setLastError(std::string("no devices found (searched: ") + std::string(maskName) + ")");
+        setLastError(std::string("no devices found (searched: ") + maskName + ")");
         std::fprintf(stderr, "[%s] no devices found (mask=0x%x)\n", kName, enumMask);
-        MV_CC_Finalize();
+        mvs().Finalize();
         return false;
     }
 
@@ -207,29 +320,34 @@ bool HikCamera::open(const CameraConfig& cfg) {
             }
         }
         if (!matched) {
-            setLastError(std::string("no GigE device at IP ") + cfg.ip + " (found: " + [&]() { std::string s; for (size_t i = 0; i < ipsFound.size(); ++i) { if (i) s += ", "; s += ipsFound[i]; } return s; }() + ")");
+            std::string ipsStr;
+            for (size_t i = 0; i < ipsFound.size(); ++i) {
+                if (i) ipsStr += ", ";
+                ipsStr += ipsFound[i];
+            }
+            setLastError(std::string("no GigE device at IP ") + cfg.ip + " (found: " + ipsStr + ")");
             std::fprintf(stderr, "[%s] no GigE device matched ip=%s\n", kName, cfg.ip.c_str());
-            MV_CC_Finalize();
+            mvs().Finalize();
             return false;
         }
     }
 
     MV_CC_DEVICE_INFO* pInfo = deviceList.pDeviceInfo[deviceIdx];
-    nRet = MV_CC_CreateHandle(&handle_, pInfo);
+    nRet = mvs().CreateHandle(&handle_, pInfo);
     if (nRet != MV_OK) {
         setLastError("MV_CC_CreateHandle", nRet);
         logErr("MV_CC_CreateHandle", nRet);
-        MV_CC_Finalize();
+        mvs().Finalize();
         return false;
     }
 
-    nRet = MV_CC_OpenDevice(handle_, MV_ACCESS_Exclusive, 0);
+    nRet = mvs().OpenDevice(handle_, MV_ACCESS_Exclusive, 0);
     if (nRet != MV_OK) {
         setLastError("MV_CC_OpenDevice (check MVS driver / USB3 vision cable)", nRet);
         logErr("MV_CC_OpenDevice", nRet);
-        MV_CC_DestroyHandle(handle_);
+        mvs().DestroyHandle(handle_);
         handle_ = nullptr;
-        MV_CC_Finalize();
+        mvs().Finalize();
         return false;
     }
 
@@ -248,14 +366,14 @@ bool HikCamera::open(const CameraConfig& cfg) {
         setInt(handle_, "BlackLevel", cfg.blackLevel);
     }
 
-    nRet = MV_CC_StartGrabbing(handle_);
+    nRet = mvs().StartGrabbing(handle_);
     if (nRet != MV_OK) {
         setLastError("MV_CC_StartGrabbing", nRet);
         logErr("MV_CC_StartGrabbing", nRet);
-        MV_CC_CloseDevice(handle_);
-        MV_CC_DestroyHandle(handle_);
+        mvs().CloseDevice(handle_);
+        mvs().DestroyHandle(handle_);
         handle_ = nullptr;
-        MV_CC_Finalize();
+        mvs().Finalize();
         return false;
     }
 
@@ -263,8 +381,8 @@ bool HikCamera::open(const CameraConfig& cfg) {
 
     if (cfg.cropMode == 1 && cfg.cropPct > 0 && cfg.cropPct < 100) {
         MVCC_INTVALUE maxW{}, maxH{};
-        if (MV_CC_GetIntValue(handle_, "WidthMax",  &maxW) == MV_OK &&
-            MV_CC_GetIntValue(handle_, "HeightMax", &maxH) == MV_OK) {
+        if (mvs().GetIntValue(handle_, "WidthMax",  &maxW) == MV_OK &&
+            mvs().GetIntValue(handle_, "HeightMax", &maxH) == MV_OK) {
             const int w = static_cast<int>(maxW.nCurValue) * cfg.cropPct / 100;
             const int h = static_cast<int>(maxH.nCurValue) * cfg.cropPct / 100;
             const int x = (static_cast<int>(maxW.nCurValue) - w) / 2;
@@ -303,10 +421,16 @@ bool HikCamera::open(const CameraConfig& cfg) {
 
 bool HikCamera::grab(Frame& out, int timeoutMs) {
 #ifdef AOI_WITH_HIKROBOT
+    if (!mvs().loaded()) {
+        if (!mvs().load()) {
+            setLastError("MvCameraControl.dll not found");
+            return false;
+        }
+    }
     if (!handle_ || !grabbing_) return false;
 
     MV_FRAME_OUT frame{};
-    int nRet = MV_CC_GetImageBuffer(handle_, &frame, timeoutMs);
+    int nRet = mvs().GetImageBuffer(handle_, &frame, timeoutMs);
     if (nRet != MV_OK) {
         setLastError("MV_CC_GetImageBuffer (timeout/no frame)", nRet);
         std::fprintf(stderr, "[%s] MV_CC_GetImageBuffer failed: 0x%x (timeout=%d ms)\n",
@@ -352,7 +476,7 @@ bool HikCamera::grab(Frame& out, int timeoutMs) {
         cvt.nDstLen = static_cast<unsigned int>(dstSize);
         cvt.nDstBufferSize = static_cast<unsigned int>(dstSize);
 
-        const int cvtRet = MV_CC_ConvertPixelTypeEx(handle_, &cvt);
+        const int cvtRet = mvs().ConvertPixelTypeEx(handle_, &cvt);
         if (cvtRet == MV_OK) {
             f.format = PixelFormat::Bgr8;
             f.channels = 3;
@@ -367,7 +491,7 @@ bool HikCamera::grab(Frame& out, int timeoutMs) {
     }
 
     {
-        const int freeRet = MV_CC_FreeImageBuffer(handle_, &frame);
+        const int freeRet = mvs().FreeImageBuffer(handle_, &frame);
         if (freeRet != MV_OK) logErr("MV_CC_FreeImageBuffer", freeRet);
     }
 
@@ -437,19 +561,24 @@ bool HikCamera::grab(Frame& out, int timeoutMs) {
 
 void HikCamera::close() {
 #ifdef AOI_WITH_HIKROBOT
+    if (!mvs().loaded()) {
+        handle_ = nullptr;
+        grabbing_ = false;
+        return;
+    }
     if (handle_) {
         if (grabbing_) {
-            const int r = MV_CC_StopGrabbing(handle_);
+            const int r = mvs().StopGrabbing(handle_);
             if (r != MV_OK) logErr("MV_CC_StopGrabbing", r);
             grabbing_ = false;
         }
-        const int r1 = MV_CC_CloseDevice(handle_);
+        const int r1 = mvs().CloseDevice(handle_);
         if (r1 != MV_OK) logErr("MV_CC_CloseDevice", r1);
-        const int r2 = MV_CC_DestroyHandle(handle_);
+        const int r2 = mvs().DestroyHandle(handle_);
         if (r2 != MV_OK) logErr("MV_CC_DestroyHandle", r2);
         handle_ = nullptr;
     }
-    const int r3 = MV_CC_Finalize();
+    const int r3 = mvs().Finalize();
     if (r3 != MV_OK) logErr("MV_CC_Finalize", r3);
 #elif defined(AOI_MOCK_MODE)
     grabbing_ = false;
@@ -462,11 +591,15 @@ void HikCamera::close() {
 
 bool HikCamera::setRoi(int offsetX, int offsetY, int width, int height) {
 #ifdef AOI_WITH_HIKROBOT
+    if (!mvs().loaded()) {
+        setLastError("setRoi: MvCameraControl.dll not loaded");
+        return false;
+    }
     if (!handle_ || !grabbing_) {
         setLastError("setRoi: camera not open / not grabbing");
         return false;
     }
-    const int stopRet = MV_CC_StopGrabbing(handle_);
+    const int stopRet = mvs().StopGrabbing(handle_);
     if (stopRet != MV_OK) {
         setLastError("setRoi: MV_CC_StopGrabbing", stopRet);
         logErr("MV_CC_StopGrabbing (pre-ROI)", stopRet);
@@ -480,7 +613,7 @@ bool HikCamera::setRoi(int offsetX, int offsetY, int width, int height) {
     ok = setInt(handle_, "Width",   width)   && ok;
     ok = setInt(handle_, "Height",  height)  && ok;
 
-    const int startRet = MV_CC_StartGrabbing(handle_);
+    const int startRet = mvs().StartGrabbing(handle_);
     if (startRet != MV_OK) {
         setLastError("setRoi: MV_CC_StartGrabbing", startRet);
         logErr("MV_CC_StartGrabbing (post-ROI)", startRet);
@@ -511,10 +644,10 @@ bool HikCamera::setRoi(int offsetX, int offsetY, int width, int height) {
 void HikCamera::clearRoi() {
     currentRoi_ = {0, 0, 0, 0};
 #ifdef AOI_WITH_HIKROBOT
-    if (!handle_) return;
+    if (!mvs().loaded() || !handle_) return;
     setInt(handle_, "OffsetX", 0);
     setInt(handle_, "OffsetY", 0);
 #endif
 }
 
-}
+} // namespace aoi
