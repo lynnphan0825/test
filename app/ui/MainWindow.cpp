@@ -255,8 +255,6 @@ void MainWindow::setupCentralWidget() {
         diagnosticsPage_->setCameraSource(type);
 
         if (thread_) {
-            thread_->requestStop();
-            thread_->wait();
             thread_->applyConfig(cfg_);
         }
     });

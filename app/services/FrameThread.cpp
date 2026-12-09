@@ -66,6 +66,7 @@ FrameThread::~FrameThread() {
 void FrameThread::requestStop() { stop_.store(true); }
 
 void FrameThread::run() {
+    std::fprintf(stderr, "[FrameThread] run() start: source=%s ip=%s filePattern=%s cropMode=%d cropPct=%d\n", cfg_.source.c_str(), cfg_.ip.c_str(), cfg_.filePattern.c_str(), cfg_.cropMode, cfg_.cropPct);
     auto camera = makeCamera(cfg_);
     if (!camera) {
         emit failed(QStringLiteral("camera source '%1' not available in this build")
@@ -103,7 +104,7 @@ void FrameThread::run() {
 
 void FrameThread::applyConfig(aoi::CameraConfig cfg) {
     cfg_ = std::move(cfg);
-    if (!isRunning()) return;
+    // BUG FIX (commit d827419-era): removed early-return; it prevented thread restart after MainWindow killed it via requestStop+wait
 
     // Signal run() to exit at the next stop_ check, wait for it, then restart
     // with the new cfg_. requestStop() + wait() is safe because the grab loop

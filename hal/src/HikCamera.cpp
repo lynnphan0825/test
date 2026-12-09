@@ -67,7 +67,21 @@ struct MvsSdk {
 
     bool load() {
         if (module) return true;
-        module = ::LoadLibraryA("MvCameraControl.dll");
+        // Try multiple paths because MVS SDK installs MvCameraControl.dll to a
+        // non-standard location that may not be in PATH. Bare-filename LoadLibrary
+        // relies on the standard search order; explicit paths are a safety net.
+        const char* kCandidatePaths[] = {
+            "MvCameraControl.dll",  // standard search (app dir, system32, PATH)
+            "C:\\Program Files (x86)\\Common Files\\MVS\\Runtime\\Win64_x64\\MvCameraControl.dll",
+            "C:\\Program Files\\Common Files\\MVS\\Runtime\\Win64_x64\\MvCameraControl.dll",
+            nullptr,
+        };
+        for (int i = 0; kCandidatePaths[i]; ++i) {
+            module = ::LoadLibraryA(kCandidatePaths[i]);
+            std::fprintf(stderr, "[HikCamera] LoadLibraryA(\"%s\") -> %p\n",
+                         kCandidatePaths[i], reinterpret_cast<void*>(module));
+            if (module) break;
+        }
         if (!module) return false;
         #define RESOLVE(name) name = reinterpret_cast<Fn##name>(::GetProcAddress(module, "MV_CC_" #name))
         RESOLVE(Initialize);
@@ -378,20 +392,8 @@ bool HikCamera::open(const CameraConfig& cfg) {
     }
 
     grabbing_ = true;
-
-    if (cfg.cropMode == 1 && cfg.cropPct > 0 && cfg.cropPct < 100) {
-        MVCC_INTVALUE maxW{}, maxH{};
-        if (mvs().GetIntValue(handle_, "WidthMax",  &maxW) == MV_OK &&
-            mvs().GetIntValue(handle_, "HeightMax", &maxH) == MV_OK) {
-            const int w = static_cast<int>(maxW.nCurValue) * cfg.cropPct / 100;
-            const int h = static_cast<int>(maxH.nCurValue) * cfg.cropPct / 100;
-            const int x = (static_cast<int>(maxW.nCurValue) - w) / 2;
-            const int y = (static_cast<int>(maxH.nCurValue) - h) / 2;
-            setRoi(x, y, w, h);
-        } else {
-            std::fprintf(stderr, "[%s] could not query sensor max for ROI; skipping\n", kName);
-        }
-    }
+    std::fprintf(stderr, "[%s] camera started: source=%s ip=%s cropMode=%d cropPct=%d\n",
+                 kName, cfg.source.c_str(), cfg.ip.c_str(), cfg.cropMode, cfg.cropPct);
     return true;
 #elif defined(AOI_MOCK_MODE)
     (void)cfg;
