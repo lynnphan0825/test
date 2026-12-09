@@ -393,6 +393,12 @@ bool HikCamera::open(const CameraConfig& cfg) {
 
     grabbing_ = true;
 
+    // ALWAYS reset sensor to full frame. Hikrobot cameras persist ROI in
+    // non-volatile memory, so the previous session's crop survives an
+    // app restart. Without this clearRoi(), a 100% cropPct slider value
+    // would not restore the original 5472x3648 frame.
+    clearRoi();
+
     // Optional hardware ROI: only when user EXPLICITLY chose cropMode==1 (Hardware)
     // and set cropPct below 100%. If setRoi fails (sensor rejects the values),
     // log a warning and continue — camera is already grabbing.
@@ -668,8 +674,30 @@ void HikCamera::clearRoi() {
     currentRoi_ = {0, 0, 0, 0};
 #ifdef AOI_WITH_HIKROBOT
     if (!mvs().loaded() || !handle_) return;
-    setInt(handle_, "OffsetX", 0);
-    setInt(handle_, "OffsetY", 0);
+    // GenICam ROI requires StopGrabbing before writing Width/Height.
+    if (mvs().StopGrabbing(handle_) != MV_OK) {
+        std::fprintf(stderr, "[%s] clearRoi: StopGrabbing failed\n", kName);
+    }
+    grabbing_ = false;
+    // Read max sensor size so we reset Width/Height back to full frame.
+    MVCC_INTVALUE maxW{}, maxH{};
+    const int wRet = mvs().GetIntValue(handle_, "WidthMax",  &maxW);
+    const int hRet = mvs().GetIntValue(handle_, "HeightMax", &maxH);
+    bool ok = true;
+    ok = setInt(handle_, "OffsetX", 0) && ok;
+    ok = setInt(handle_, "OffsetY", 0) && ok;
+    if (wRet == MV_OK) ok = setInt(handle_, "Width",  static_cast<int>(maxW.nCurValue)) && ok;
+    if (hRet == MV_OK) ok = setInt(handle_, "Height", static_cast<int>(maxH.nCurValue)) && ok;
+    if (mvs().StartGrabbing(handle_) != MV_OK) {
+        std::fprintf(stderr, "[%s] clearRoi: StartGrabbing failed\n", kName);
+        return;
+    }
+    grabbing_ = true;
+    if (!ok) {
+        std::fprintf(stderr, "[%s] clearRoi: one or more SetInt failed (sensor ROI may persist)\n", kName);
+    } else {
+        std::fprintf(stderr, "[%s] clearRoi: reset to full frame\n", kName);
+    }
 #endif
 }
 
