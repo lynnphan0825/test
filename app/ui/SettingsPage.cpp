@@ -74,7 +74,7 @@ SettingsPage::SettingsPage(QWidget* parent)
     cropModeCombo_->addItem("Off", 0);
     cropModeCombo_->addItem("Hardware (sensor ROI)", 1);
     cropModeCombo_->addItem("Software (Qt crop)", 2);
-    cropModeCombo_->setCurrentIndex(2); // default to Software (works on MOCK too)
+    cropModeCombo_->setCurrentIndex(0); // default: Off (slider hidden)
     form->addRow(cropModeLabel_, cropModeCombo_);
 
     cropPctLabel_ = new QLabel(this);
@@ -99,6 +99,15 @@ SettingsPage::SettingsPage(QWidget* parent)
     connect(cropPctSlider_, &QSlider::valueChanged, this, [this](int v) {
         cropPctValueLabel_->setText(QString::number(v) + "%");
     });
+
+    // Hide the crop% row when mode is "Off" (idx 0). Show for idx 1/2.
+    auto updateCropRowVisibility = [this, cropRow]() {
+        const bool showRow = cropModeCombo_->currentIndex() != 0;
+        cropPctLabel_->setVisible(showRow);
+        cropRow->setVisible(showRow);
+    };
+    connect(cropModeCombo_, qOverload<int>(&QComboBox::currentIndexChanged), this, updateCropRowVisibility);
+    updateCropRowVisibility();
 
     layout->addLayout(form);
 

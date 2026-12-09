@@ -392,6 +392,27 @@ bool HikCamera::open(const CameraConfig& cfg) {
     }
 
     grabbing_ = true;
+
+    // Optional hardware ROI: only when user EXPLICITLY chose cropMode==1 (Hardware)
+    // and set cropPct below 100%. If setRoi fails (sensor rejects the values),
+    // log a warning and continue — camera is already grabbing.
+    if (cfg.cropMode == 1 && cfg.cropPct > 0 && cfg.cropPct < 100) {
+        MVCC_INTVALUE maxW{}, maxH{};
+        if (mvs().GetIntValue(handle_, "WidthMax",  &maxW) == MV_OK &&
+            mvs().GetIntValue(handle_, "HeightMax", &maxH) == MV_OK) {
+            const int w = static_cast<int>(maxW.nCurValue) * cfg.cropPct / 100;
+            const int h = static_cast<int>(maxH.nCurValue) * cfg.cropPct / 100;
+            const int x = (static_cast<int>(maxW.nCurValue) - w) / 2;
+            const int y = (static_cast<int>(maxH.nCurValue) - h) / 2;
+            if (!setRoi(x, y, w, h)) {
+                std::fprintf(stderr, "[%s] hardware ROI failed (camera continues at full frame): %s\n",
+                             kName, lastError_.c_str());
+            }
+        } else {
+            std::fprintf(stderr, "[%s] could not query sensor max for ROI; skipping\n", kName);
+        }
+    }
+
     std::fprintf(stderr, "[%s] camera started: source=%s ip=%s cropMode=%d cropPct=%d\n",
                  kName, cfg.source.c_str(), cfg.ip.c_str(), cfg.cropMode, cfg.cropPct);
     return true;

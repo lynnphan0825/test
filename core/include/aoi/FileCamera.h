@@ -11,6 +11,8 @@
 
 namespace aoi {
 
+struct RoiRect { int x; int y; int w; int h; };
+
 // Replays images from disk as if they were a camera.
 //
 // This is what lets the whole application be developed and tested on a PC with
@@ -35,6 +37,7 @@ private:
     std::chrono::microseconds framePeriod_{0};
     std::chrono::steady_clock::time_point nextFrame_{};
     std::string lastError_;
+    RoiRect currentRoi_{0, 0, 0, 0}; // software crop rect (0,0,0,0 = no crop)
 };
 
 } // namespace aoi
