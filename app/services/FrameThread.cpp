@@ -7,7 +7,6 @@
 #if defined(AOI_WITH_HIKROBOT) || defined(AOI_MOCK_MODE)
 #include "aoi/hal/HikCamera.h"
 #endif
-
 namespace {
 
 QImage toQImage(const aoi::Frame& frame) {
@@ -29,7 +28,7 @@ QImage toQImage(const aoi::Frame& frame) {
 }
 
 std::unique_ptr<aoi::ICamera> makeCamera(const aoi::CameraConfig& cfg) {
-    if (cfg.source == "gige") {
+    if (cfg.source == "gigE") {
 #if defined(AOI_WITH_HIKROBOT) || defined(AOI_MOCK_MODE)
         return std::make_unique<aoi::HikCamera>();
 #else
@@ -41,6 +40,10 @@ std::unique_ptr<aoi::ICamera> makeCamera(const aoi::CameraConfig& cfg) {
 
 QString cameraLastError(aoi::ICamera* cam) {
     if (!cam) return {};
+    if (auto* file = dynamic_cast<aoi::FileCamera*>(cam)) {
+        const std::string err = file->lastError();
+        return err.empty() ? QString() : QString::fromStdString(err);
+    }
 #if defined(AOI_WITH_HIKROBOT) || defined(AOI_MOCK_MODE)
     if (auto* hik = dynamic_cast<aoi::HikCamera*>(cam)) {
         const std::string err = hik->lastError();

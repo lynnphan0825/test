@@ -91,10 +91,18 @@ bool loadBmp(const fs::path& path, Frame& out) {
 
 }
 
+void FileCamera::setLastError(std::string msg) {
+    lastError_ = std::move(msg);
+}
+
 bool FileCamera::open(const CameraConfig& cfg) {
     close();
+    lastError_.clear();
 
-    if (cfg.filePattern.empty()) return false;
+    if (cfg.filePattern.empty()) {
+        setLastError("filePattern is empty (set a path or directory of .bmp files)");
+        return false;
+    }
 
     const fs::path root(cfg.filePattern);
     std::error_code ec;
@@ -114,10 +122,14 @@ bool FileCamera::open(const CameraConfig& cfg) {
         }
         std::sort(files_.begin(), files_.end());
     } else {
+        setLastError(std::string("path does not exist or is not accessible: ") + cfg.filePattern);
         return false;
     }
 
-    if (files_.empty()) return false;
+    if (files_.empty()) {
+        setLastError(std::string("no .bmp files found in: ") + cfg.filePattern);
+        return false;
+    }
 
     next_ = 0;
     frameId_ = 0;
@@ -146,7 +158,10 @@ bool FileCamera::grab(Frame& out, int timeoutMs) {
     }
 
     Frame frame;
-    if (!loadBmp(files_[next_], frame)) return false;
+    if (!loadBmp(files_[next_], frame)) {
+        setLastError("failed to load bmp: " + files_[next_].string());
+        return false;
+    }
 
     frame.frameId = frameId_++;
     out = std::move(frame);

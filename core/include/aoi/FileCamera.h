@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <string>
 #include <vector>
 
 #include "aoi/ICamera.h"
@@ -23,12 +24,17 @@ public:
 
     std::size_t frameCount() const { return files_.size(); }
 
+    std::string lastError() const { return lastError_; }
+
 private:
+    void setLastError(std::string msg);
+
     std::vector<std::filesystem::path> files_;
     std::size_t next_ = 0;
     std::uint64_t frameId_ = 0;
     std::chrono::microseconds framePeriod_{0};
     std::chrono::steady_clock::time_point nextFrame_{};
+    std::string lastError_;
 };
 
 } // namespace aoi
