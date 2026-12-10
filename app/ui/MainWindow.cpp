@@ -596,7 +596,6 @@ void MainWindow::onFrame(const QImage& image, quint64 frameId) {
 
     if (!resolutionReported_ && image.width() > 0 && image.height() > 0) {
         const QString actual = QString("%1 x %2").arg(image.width()).arg(image.height());
-        infoPanel_->setCameraResolution(actual);
         diagnosticsPage_->setResolution(actual);
         resolutionReported_ = true;
     }
@@ -683,7 +682,6 @@ void MainWindow::updateFps() {
     if (elapsed > 0) currentFps_ = framesInInterval_ * 1000.0 / static_cast<double>(elapsed);
     framesInInterval_ = 0;
     fpsStartTime_ = now;
-    infoPanel_->setCameraFps(currentFps_);
     diagnosticsPage_->setInputFps(currentFps_);
     diagnosticsPage_->setFramesReceived(totalFrames_);
 }

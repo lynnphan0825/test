@@ -19,12 +19,12 @@ InfoPanel::InfoPanel(QWidget* parent)
     layout->addWidget(productSectionLabel_);
     layout->addSpacing(8);
     productNameLabel_ = createValueLabel();
-    recipeVersionLabel_ = createValueLabel();
-    lotIdLabel_ = createValueLabel();
+    fccIdLabel_ = createValueLabel();
+    serialIdLabel_ = createValueLabel();
     lotCountLabel_ = createValueLabel();
     layout->addWidget(productNameLabel_);
-    layout->addWidget(recipeVersionLabel_);
-    layout->addWidget(lotIdLabel_);
+    layout->addWidget(fccIdLabel_);
+    layout->addWidget(serialIdLabel_);
     layout->addWidget(lotCountLabel_);
     layout->addSpacing(12);
     layout->addWidget(createSeparator());
@@ -75,13 +75,8 @@ InfoPanel::InfoPanel(QWidget* parent)
     layout->addWidget(createSeparator());
     layout->addSpacing(12);
 
-    cameraSectionLabel_ = createSectionLabel(lm.text("panel.camera"));
-    layout->addWidget(cameraSectionLabel_);
-    layout->addSpacing(8);
-    cameraResLabel_ = createValueLabel();
-    cameraFpsLabel_ = createValueLabel();
-    layout->addWidget(cameraResLabel_);
-    layout->addWidget(cameraFpsLabel_);
+    cycleTimeLabel_ = createValueLabel();
+    layout->addWidget(cycleTimeLabel_);
 
     layout->addStretch();
 
@@ -94,14 +89,14 @@ void InfoPanel::setProductName(const QString& name) {
     productNameLabel_->setText(name);
 }
 
-void InfoPanel::setRecipeVersion(const QString& version) {
-    recipeVersion_ = version;
-    recipeVersionLabel_->setText(version);
+void InfoPanel::setFccId(const QString& id) {
+    fccId_ = id;
+    renderValues();
 }
 
-void InfoPanel::setLotId(const QString& lotId) {
-    lotId_ = lotId;
-    lotIdLabel_->setText(lotId);
+void InfoPanel::setSerialId(const QString& id) {
+    serialId_ = id;
+    renderValues();
 }
 
 void InfoPanel::setLotCount(int count) {
@@ -141,16 +136,6 @@ void InfoPanel::setCycleTimeMs(int ms) {
     renderValues();
 }
 
-void InfoPanel::setCameraResolution(const QString& resolution) {
-    camRes_ = resolution;
-    renderValues();
-}
-
-void InfoPanel::setCameraFps(double fps) {
-    camFps_ = fps;
-    renderValues();
-}
-
 void InfoPanel::retranslate() {
     auto& lm = LanguageManager::instance();
 
@@ -158,8 +143,6 @@ void InfoPanel::retranslate() {
     resultSectionLabel_->setText(lm.text("panel.result"));
     oeeSectionLabel_->setText(lm.text("panel.oee"));
     cycleSectionLabel_->setText(lm.text("panel.cycle"));
-    cameraSectionLabel_->setText(lm.text("panel.camera"));
-
     oeeALabelCaption_->setText(lm.text("panel.availability"));
     oeePLabelCaption_->setText(lm.text("panel.performance"));
     oeeQLabelCaption_->setText(lm.text("panel.quality"));
@@ -172,8 +155,8 @@ void InfoPanel::renderValues() {
     auto& lm = LanguageManager::instance();
 
     productNameLabel_->setText(lm.text("panel.product_name") + ": " + productName_);
-    recipeVersionLabel_->setText(lm.text("panel.recipe_version") + ": " + recipeVersion_);
-    lotIdLabel_->setText(lm.text("panel.lot_id") + ": " + lotId_);
+    fccIdLabel_->setText(lm.text("panel.fcc_id") + ": " + fccId_);
+    serialIdLabel_->setText(lm.text("panel.serial_id") + ": " + serialId_);
     lotCountLabel_->setText(lm.text("panel.lot_count") + QString(": %1").arg(lotCount_));
 
     okCountLabel_->setText(lm.text("panel.ok_count") + QString(": %1").arg(okCount_));
@@ -181,9 +164,6 @@ void InfoPanel::renderValues() {
     yieldLabel_->setText(lm.text("panel.yield") + QString(": %1%").arg(yield_, 0, 'f', 1));
 
     cycleTimeLabel_->setText(lm.text("panel.cycle_time") + QString(": %1 %2").arg(cycleMs_).arg(lm.text("unit.ms")));
-
-    cameraResLabel_->setText(lm.text("panel.resolution") + QString(": %1").arg(camRes_));
-    cameraFpsLabel_->setText(lm.text("panel.fps") + QString(": %1 %2").arg(camFps_, 0, 'f', 1).arg(lm.text("unit.fps")));
 
     oeeALabel_->setText(QString("%1%").arg(oeeAvail_, 0, 'f', 1));
     oeePLabel_->setText(QString("%1%").arg(oeePerf_, 0, 'f', 1));
