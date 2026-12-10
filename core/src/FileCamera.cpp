@@ -6,11 +6,76 @@
 #include <system_error>
 #include <thread>
 
+#ifdef _WIN32
+#include <objbase.h>
+#include <gdiplus.h>
+#pragma comment(lib, "gdiplus.lib")
+#endif
+
 namespace fs = std::filesystem;
 
 namespace aoi {
 namespace {
 
+#ifdef _WIN32
+// GDI+ based loader supports BMP/PNG/JPG/GIF/TIFF natively. GDI+ ships with
+// Windows so no third-party deps are needed on the dev box or PC-prod.
+class GdiplusScope {
+public:
+    GdiplusScope() {
+        Gdiplus::GdiplusStartupInput in;
+        in.GdiplusVersion = 1;
+        gdiplusToken_ = 0;
+        Gdiplus::GdiplusStartup(&gdiplusToken_, &in, nullptr);
+    }
+    ~GdiplusScope() {
+        if (gdiplusToken_) Gdiplus::GdiplusShutdown(gdiplusToken_);
+    }
+    GdiplusScope(const GdiplusScope&) = delete;
+    GdiplusScope& operator=(const GdiplusScope&) = delete;
+private:
+    ULONG_PTR gdiplusToken_ = 0;
+};
+
+static const GdiplusScope& gdiplusScope() {
+    static GdiplusScope s;
+    return s;
+}
+
+bool loadViaGdiplus(const fs::path& path, Frame& out) {
+    (void)gdiplusScope();
+    const std::wstring wpath(path.wstring());
+    Gdiplus::Bitmap bmp(wpath.c_str(), /*useEmbeddedColorManagement*/ FALSE);
+    if (bmp.GetLastStatus() != Gdiplus::Ok) return false;
+    const int width = static_cast<int>(bmp.GetWidth());
+    const int height = static_cast<int>(bmp.GetHeight());
+    if (width <= 0 || height <= 0) return false;
+
+    out.width = width;
+    out.height = height;
+    out.channels = 3;
+    out.format = PixelFormat::Bgr8;
+    out.stride = static_cast<std::size_t>(width) * 3u;
+    out.data.resize(out.stride * static_cast<std::size_t>(height));
+
+    Gdiplus::Rect rect(0, 0, width, height);
+    Gdiplus::BitmapData data;
+    if (bmp.LockBits(&rect, Gdiplus::ImageLockModeRead,
+                     PixelFormat24bppRGB, &data) != Gdiplus::Ok) {
+        return false;
+    }
+    for (int y = 0; y < height; ++y) {
+        const unsigned char* src = static_cast<const unsigned char*>(data.Scan0)
+            + static_cast<std::ptrdiff_t>(y) * data.Stride;
+        unsigned char* dst = out.data.data() + out.stride * static_cast<std::size_t>(y);
+        std::memcpy(dst, src, out.stride);
+    }
+    bmp.UnlockBits(&data);
+    return true;
+}
+#endif
+
+// BMP loader kept for the no-GDI+ fallback path; minimal, dependency-free.
 std::uint16_t le16(const unsigned char* p) {
     return static_cast<std::uint16_t>(p[0] | (static_cast<std::uint16_t>(p[1]) << 8));
 }
@@ -22,10 +87,15 @@ std::uint32_t le32(const unsigned char* p) {
 
 std::int32_t le32s(const unsigned char* p) { return static_cast<std::int32_t>(le32(p)); }
 
-// Minimal, dependency-free reader for uncompressed BMP (24-bit from MVS/Paint,
-// 32-bit from System.Drawing). Other depths are rejected explicitly rather than
-// silently producing garbage.
 bool loadBmp(const fs::path& path, Frame& out) {
+#ifdef _WIN32
+    return loadViaGdiplus(path, out);
+#else
+    return loadBmpRaw(path, out);
+#endif
+}
+
+bool loadBmpRaw(const fs::path& path, Frame& out) {
     std::ifstream f(path, std::ios::binary);
 
     if (!f) return false;
@@ -100,23 +170,26 @@ bool FileCamera::open(const CameraConfig& cfg) {
     lastError_.clear();
 
     if (cfg.filePattern.empty()) {
-        setLastError("filePattern is empty (set a path or directory of .bmp files)");
+        setLastError("filePattern is empty (set a path or directory of image files)");
         return false;
     }
 
     const fs::path root(cfg.filePattern);
     std::error_code ec;
 
+    auto acceptExt = [](const fs::path& p) {
+        auto ext = p.extension().string();
+        std::transform(ext.begin(), ext.end(), ext.begin(),
+                       [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        return ext == ".bmp" || ext == ".png" || ext == ".jpg" || ext == ".jpeg";
+    };
+
     if (fs::is_regular_file(root, ec)) {
-        files_.push_back(root);
+        if (acceptExt(root)) files_.push_back(root);
     } else if (fs::is_directory(root, ec)) {
         for (fs::recursive_directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec)) {
             if (!it->is_regular_file(ec)) continue;
-
-            auto ext = it->path().extension().string();
-            std::transform(ext.begin(), ext.end(), ext.begin(),
-                           [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-            if (ext == ".bmp") {
+            if (acceptExt(it->path())) {
                 files_.push_back(it->path());
             }
         }
