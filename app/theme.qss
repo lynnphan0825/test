@@ -27,10 +27,41 @@ QMainWindow, QWidget, QStackedWidget, QFrame#pageFrame {
 }
 
 /* Elevated surfaces: toolbars, panels, inputs, tooltips */
-QToolBar, QStatusBar, QFrame#infoPanel, QComboBox, QComboBox QAbstractItemView, QPlainTextEdit, QToolTip {
-    background-color: #EEEEEE;
+QFrame#infoPanel, QComboBox, QComboBox QAbstractItemView, QPlainTextEdit, QToolTip {
+    background-color: #F5F5F5;
     color: #000;
 }
+
+QToolBar {
+    background-color: #fff;
+    border-bottom: 2px solid #000;
+    spacing: 8px;
+    padding: 4px 8px;
+}
+
+QWidget#toolbarSpacer {
+    background-color: transparent;
+}
+
+QStatusBar {
+    background-color: #fff;
+    color: #1A1D20;
+    border-top: 2px solid #000;
+    font-size: 12px;
+}
+
+QStatusBar::item {
+    border: none;
+}
+
+QStatusBar QLabel,
+QStatusBar QLabel#valueLabel,
+QStatusBar QLabel#userBadge {
+    background-color: transparent;
+    color: #1A1D20;
+}
+
+
 
 /* Muted and secondary text labels */
 QLabel#mutedLabel, QLabel#sectionLabel, QStatusBar {
@@ -148,6 +179,10 @@ QPushButton#startButton, QPushButton#stopButton, QPushButton#simulatePassButton,
     color: #FFFFFF;
 }
 
+QPushButton#captureButton {
+    background-color: #f5f5f5;
+    border-color: #000;
+}
 
 QPushButton#startButton {
     background-color: #16c47f;
@@ -197,7 +232,7 @@ QPushButton#logoutButton {
     max-width: 80px;
     min-height: 20px;
     max-height: 20px;
-    padding: 0px 2px;
+    padding: 0px 2px 4px 2px;
     font-size: 14px;
     border: 1px solid #000;
 }

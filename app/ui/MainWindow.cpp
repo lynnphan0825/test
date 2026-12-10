@@ -166,6 +166,7 @@ void MainWindow::setupToolBar() {
     toolBar_->addSeparator();
 
     auto* spacer = new QWidget(this);
+    spacer->setObjectName("toolbarSpacer");
     spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     toolBar_->addWidget(spacer);
 
@@ -282,10 +283,6 @@ void MainWindow::setupStatusBar() {
     logoutButton_->setObjectName("logoutButton");
     logoutButton_->setFlat(true);
     logoutButton_->setCursor(Qt::PointingHandCursor);
-    logoutButton_->setFixedSize(20, 20);
-
-    logoutButton_->setStyleSheet("padding-top: 0px; padding-bottom: 4px;");
-
     bar->addWidget(logoutButton_, 0);
 
     currentUserLabel_ = new QLabel(this);
