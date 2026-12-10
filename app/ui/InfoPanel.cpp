@@ -71,12 +71,6 @@ InfoPanel::InfoPanel(QWidget* parent)
     layout->addSpacing(8);
     cycleTimeLabel_ = createValueLabel();
     layout->addWidget(cycleTimeLabel_);
-    layout->addSpacing(12);
-    layout->addWidget(createSeparator());
-    layout->addSpacing(12);
-
-    cycleTimeLabel_ = createValueLabel();
-    layout->addWidget(cycleTimeLabel_);
 
     layout->addStretch();
 
