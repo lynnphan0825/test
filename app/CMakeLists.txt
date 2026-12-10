@@ -1,4 +1,4 @@
-﻿option(AOI_BUILD_APP "Build the Qt frontend" ON)
+option(AOI_BUILD_APP "Build the Qt frontend" ON)
 
 set(CMAKE_AUTOMOC ON)
 
@@ -45,7 +45,15 @@ target_include_directories(aoi_app PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/auth
 )
 
-target_link_libraries(aoi_app PRIVATE aoi_core aoi_services Qt6::Widgets Qt6::Concurrent)
+target_link_libraries(aoi_app PRIVATE aoi_core aoi_services Qt6::Widgets Qt6::Concurrent d3d11 dxgi dxguid d3d12)
+
+if(MSVC)
+  target_link_directories(aoi_app PUBLIC
+    C:/Program Files (x86)/Windows Kits/10/lib/10.0.26100.0/um/x64
+    C:/Program Files (x86)/Windows Kits/10/lib/10.0.26100.0/ucrt/x64
+    C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Tools/MSVC/14.44.35207/lib/x64
+  )
+endif()
 
 if(TARGET aoi_hal)
   target_link_libraries(aoi_app PRIVATE aoi_hal)

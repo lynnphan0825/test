@@ -11,6 +11,7 @@
 #include <QTimer>
 
 #include "SessionManager.h"
+#include "InspectionTypes.h"
 #include "aoi/CameraConfig.h"
 
 class FrameThread;
@@ -42,6 +43,7 @@ private slots:
     void onModeToggled();
     void onImportTriggered();
     void onInspectionStateChanged(int state);
+    void onInspectionCompleted(InspectionResult result);
     void onCountersChanged();
     void onLogEntryAdded(const QString& level, const QString& message);
     void updateClock();

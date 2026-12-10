@@ -1,4 +1,4 @@
-﻿#include "MainWindow.h"
+#include "MainWindow.h"
 #include "widgets/Toast.h"
 #include "AuthService.h"
 #include "SessionManager.h"
@@ -87,6 +87,8 @@ MainWindow::MainWindow(aoi::CameraConfig cfg, QWidget* parent)
     auto& runner = InspectionRunner::instance();
     connect(&runner, &InspectionRunner::stateChanged, this,
             [this](InspectionState s) { onInspectionStateChanged(static_cast<int>(s)); });
+    connect(&runner, &InspectionRunner::inspectionCompleted, this,
+            &MainWindow::onInspectionCompleted);
 
     auto& oee = OeeCounter::instance();
     connect(&oee, &OeeCounter::countersChanged, this, &MainWindow::onCountersChanged);
@@ -444,7 +446,7 @@ void MainWindow::connectSignals() {
 
     connect(mainPage_, &MainPage::triggerRequested, this, [this]() {
         AppLogger::instance().info("Trigger pressed");
-        InspectionRunner::instance().startInspection();
+        InspectionRunner::instance().startInspection(latestFrame_);
     });
 
     connect(diagnosticsPage_, &DiagnosticsPage::simulatePassRequested, this, [this]() {
@@ -469,6 +471,34 @@ void MainWindow::onInspectionStateChanged(int stateInt) {
         }
         return ResultState::Idle;
     }(state));
+}
+
+void MainWindow::onInspectionCompleted(InspectionResult result) {
+    auto& log = AppLogger::instance();
+    if (!result.valid) {
+        log.warn(QStringLiteral("[Inspection] scan failed: %1").arg(result.error));
+        return;
+    }
+    log.info(QStringLiteral("[Inspection] %1 ROIs, %2 ms, overall=%3")
+                 .arg(result.rois.size()).arg(result.elapsedMs)
+                 .arg(result.overallPass ? QStringLiteral("PASS") : QStringLiteral("NG")));
+    for (const auto& r : result.rois) {
+        if (!r.error.isEmpty()) {
+            log.warn(QStringLiteral("[Inspection] %1 (%2): %3").arg(r.name).arg(r.type).arg(r.error));
+        } else if (r.type == QLatin1String("text")) {
+            log.info(QStringLiteral("[Inspection] text %1: \"%2\" meanConf=%.1f%% lowConf=%3")
+                          .arg(r.name).arg(r.text).arg(0.0).arg(0));
+        } else if (r.type == QLatin1String("logo")) {
+            log.info(QStringLiteral("[Inspection] logo %1: score=%.3f pass=%2")
+                          .arg(r.name).arg(r.score).arg(r.pass ? QStringLiteral("yes") : QStringLiteral("no")));
+        }
+    }
+    for (const auto& r : result.rois) {
+        if (!r.error.isEmpty()) continue;
+        if (r.name == QLatin1String("productName")) infoPanel_->setProductName(r.text);
+        else if (r.name == QLatin1String("fccId")) infoPanel_->setFccId(r.text);
+        else if (r.name == QLatin1String("serialId")) infoPanel_->setSerialId(r.text);
+    }
 }
 
 void MainWindow::onCountersChanged() {

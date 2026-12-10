@@ -14,7 +14,9 @@ static void testStartStop() {
     r.stopInspection();
     OeeCounter::instance().reset();
     CHECK(r.state() == InspectionState::Idle);
-    r.startInspection();
+    QImage frame(640, 480, QImage::Format_Grayscale8);
+    frame.fill(0);
+    r.startInspection(frame);
     CHECK(r.state() == InspectionState::Capturing);
     r.stopInspection();
     CHECK(r.state() == InspectionState::Idle);

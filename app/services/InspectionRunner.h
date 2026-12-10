@@ -1,6 +1,9 @@
 #pragma once
 
+#include <QImage>
 #include <QObject>
+
+#include "InspectionTypes.h"
 
 enum class InspectionState {
     Idle,
@@ -17,13 +20,14 @@ class InspectionRunner : public QObject {
 public:
     static InspectionRunner& instance();
 
-    void startInspection();
+    void startInspection(const QImage& frame);
     void stopInspection();
     void forceResult(bool ok);
     InspectionState state() const { return state_; }
 
 signals:
     void stateChanged(InspectionState s);
+    void inspectionCompleted(InspectionResult result);
 
 private:
     InspectionRunner() = default;

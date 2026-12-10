@@ -1,10 +1,42 @@
 #include "InspectionRunner.h"
 
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QMetaObject>
 #include <QRandomGenerator>
 #include <QTimer>
+#include <QtConcurrent/QtConcurrentRun>
 
 #include "AppLogger.h"
+#include "IInspectionEngine.h"
 #include "OeeCounter.h"
+#include "Recipe.h"
+
+namespace {
+
+Recipe loadRecipeOrDefault() {
+    const QStringList candidates = {
+        QCoreApplication::applicationDirPath() + QStringLiteral("/data/recipes/parrot_x100.json"),
+        QCoreApplication::applicationDirPath() + QStringLiteral("/../data/recipes/parrot_x100.json"),
+        QStringLiteral("data/recipes/parrot_x100.json"),
+    };
+    for (const auto& p : candidates) {
+        if (QFile::exists(p)) {
+            QString err;
+            auto r = Recipe::loadFromJson(p, &err);
+            if (r.isValid()) {
+                AppLogger::instance().info(QStringLiteral("[Inspection] recipe loaded: %1 (%2 fields)").arg(p).arg(r.rois.size()));
+                return r;
+            }
+            AppLogger::instance().warn(QStringLiteral("[Inspection] recipe load failed: %1 (%2)").arg(p).arg(err));
+        }
+    }
+    AppLogger::instance().warn(QStringLiteral("[Inspection] no recipe found; inspection will return empty result"));
+    return makeDefaultRecipe();
+}
+
+}
 
 InspectionRunner& InspectionRunner::instance() {
     static InspectionRunner r;
@@ -17,18 +49,29 @@ void InspectionRunner::setState(InspectionState s) {
     emit stateChanged(s);
 }
 
-void InspectionRunner::startInspection() {
+void InspectionRunner::startInspection(const QImage& frame) {
     if (state_ == InspectionState::Capturing || state_ == InspectionState::Processing) return;
 
-    AppLogger::instance().info(QStringLiteral("Inspection started"));
+    AppLogger::instance().info(QStringLiteral("Inspection started (frame=%1x%2)")
+        .arg(frame.width()).arg(frame.height()));
     setState(InspectionState::Capturing);
 
-    QTimer::singleShot(400, this, [this]() {
+    QTimer::singleShot(400, this, [this, frame]() {
         setState(InspectionState::Processing);
 
-        QTimer::singleShot(400, this, [this]() {
-            const bool ok = QRandomGenerator::global()->bounded(100) < 80;
-            forceResult(ok);
+        const QImage frameCopy = frame;
+        const Recipe recipe = loadRecipeOrDefault();
+
+        (void)QtConcurrent::run([this, frameCopy, recipe]() {
+            static std::unique_ptr<IInspectionEngine> engine = createInspectionEngine();
+            InspectionResult result = engine->inspect(frameCopy, recipe.rois);
+            QMetaObject::invokeMethod(this, [this, result]() {
+                AppLogger::instance().info(QStringLiteral("[Inspection] scan complete in %1 ms (engine=%2, pass=%3)")
+                    .arg(result.elapsedMs).arg("engine").arg(result.overallPass ? "yes" : "no"));
+                emit inspectionCompleted(result);
+                const bool ok = QRandomGenerator::global()->bounded(100) < 80;
+                forceResult(ok);
+            }, Qt::QueuedConnection);
         });
     });
 }

@@ -1,0 +1,37 @@
+#pragma once
+
+#include <QRect>
+#include <QString>
+#include <QVector>
+
+// One ROI in a recipe. type is "text" (OCR) or "logo" (template matching).
+// For "text": whitelist, psm apply.
+// For "logo": templatePath required (relative to recipe dir or absolute).
+struct RoiDef {
+    QString name;
+    QRect   roi;
+    QString type;            // "text" or "logo"
+    QString whitelist;
+    int     psm = 7;
+    QString templatePath;    // absolute path to template image (for "logo")
+    double  matchThreshold = 0.85; // normalized cross-correlation min for "logo"
+};
+
+// One ROI result from a scan.
+struct RoiResult {
+    QString name;
+    QString type;
+    QString text;            // for "text": recognized text with '*' for low-conf chars
+    double  score = 0.0;     // for "logo": normalized cross-correlation (0..1)
+    bool    pass = false;
+    QString error;           // empty if valid
+};
+
+// Whole-inspection result.
+struct InspectionResult {
+    bool    valid = false;
+    QString error;
+    QVector<RoiResult> rois;
+    qint64  elapsedMs = 0;
+    bool    overallPass = true;
+};
