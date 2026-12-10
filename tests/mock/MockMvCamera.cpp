@@ -158,9 +158,24 @@ int MV_CC_SetIntValue(void*, const char* key, int v) {
 int MV_CC_SetIntValueEx(void*, const char*, int64_t) { return MV_OK; }
 int MV_CC_GetIntValue(void*, const char* key, MVCC_INTVALUE* p) {
     if (!p) return 1;
-    p->nCurValue = MockMvCamera_LastInt(key);
-    p->nMax = 10000; p->nMin = 0; p->nInc = 1;
     for (int i = 0; i < 4; ++i) p->nReserved[i] = 0;
+    if (std::strcmp(key, "WidthMax") == 0) {
+        p->nCurValue = kMaxW; p->nMax = kMaxW; p->nMin = kMinW; p->nInc = 1;
+    } else if (std::strcmp(key, "HeightMax") == 0) {
+        p->nCurValue = kMaxH; p->nMax = kMaxH; p->nMin = kMinH; p->nInc = 1;
+    } else {
+        p->nCurValue = MockMvCamera_LastInt(key);
+        if (std::strcmp(key, "Width") == 0 ||
+            std::strcmp(key, "Height") == 0) {
+            const bool isW = (key[0] == 'W');
+            p->nMax = isW ? kMaxW : kMaxH;
+            p->nMin = isW ? kMinW : kMinH;
+        } else {
+            p->nMax = 4096;
+            p->nMin = 0;
+        }
+        p->nInc = kInc;
+    }
     return MV_OK;
 }
 
