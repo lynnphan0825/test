@@ -159,11 +159,53 @@ static void testSetRoiAndClear() {
     cam.close();
 }
 
+
+static void testSetCenteredRoi() {
+    MockMvCamera_Reset();
+    HikCamera_InjectMvsSdkForTesting(&kMockTable);
+
+    aoi::HikCamera cam;
+    aoi::CameraConfig cfg;
+    cfg.source = "gigE";
+    cfg.ip = "192.168.1.100";
+    CHECK(cam.open(cfg));
+
+    // 70% crop on 5472x3648. nInc=4 rounds Width 3830 -> 3828, Height 2552 stays.
+    // Centered offset: x = (5472 - 3828) / 2 = 822 -> snapDown(822, 4) = 820
+    //                  y = (3648 - 2552) / 2 = 548 -> snapDown(548, 4) = 548
+    CHECK(cam.setCenteredRoi(3830, 2552));
+    const auto r = cam.currentRoi();
+    CHECK(r.w == 3828);
+    CHECK(r.h == 2552);
+    CHECK(r.x == 820);
+    CHECK(r.y == 548);
+
+    // 100% crop -> full sensor. 5472 / 4 * 4 = 5472, centered offset = 0.
+    CHECK(cam.setCenteredRoi(5472, 3648));
+    const auto r2 = cam.currentRoi();
+    CHECK(r2.w == 5472);
+    CHECK(r2.h == 3648);
+    CHECK(r2.x == 0);
+    CHECK(r2.y == 0);
+
+    // 50% crop on 5472x3648. Width=2736 (aligned), Height=1824 (aligned).
+    // Centered offset: x = (5472 - 2736) / 2 = 1368 (aligned)
+    //                  y = (3648 - 1824) / 2 = 912 (aligned)
+    CHECK(cam.setCenteredRoi(2736, 1824));
+    const auto r3 = cam.currentRoi();
+    CHECK(r3.w == 2736);
+    CHECK(r3.h == 1824);
+    CHECK(r3.x == 1368);
+    CHECK(r3.y == 912);
+
+    cam.close();
+}
 int main() {
     testOpenGrabClose();
     testNoDevicePath();
     testGrabReturnError();
     testSetRoiAndClear();
+    testSetCenteredRoi();
     if (fails) {
         std::fprintf(stderr, "%d failure(s)\n", fails);
         return 1;

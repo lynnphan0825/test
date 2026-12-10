@@ -31,6 +31,33 @@ MockState& state() {
     return s;
 }
 
+
+// MV-CS200-10GC sensor (modeled in the mock). WidthMax/HeightMax are the
+// fixed full-frame bounds the real camera reports. Width/Height/OffsetX/
+// OffsetY have nInc=4 - the real sensor rounds writes down to the nearest
+// multiple of nInc. The mock applies the same rounding in MV_CC_SetIntValue
+// so reading back via MV_CC_GetIntValue returns the actual applied value,
+// not the requested one. This is what causes the off-center crop bug
+// against a naive (width, offsetX) = (cropPct * max, (max - w)/2) write.
+constexpr unsigned int kMaxW = 5472;
+constexpr unsigned int kMaxH = 3648;
+constexpr unsigned int kMinW = 1280;
+constexpr unsigned int kMinH = 720;
+constexpr unsigned int kInc  = 4;
+
+static unsigned int incForKey(const char* key) {
+    if (!key) return 1;
+    if (std::strcmp(key, "Width") == 0)   return kInc;
+    if (std::strcmp(key, "Height") == 0)  return kInc;
+    if (std::strcmp(key, "OffsetX") == 0) return kInc;
+    if (std::strcmp(key, "OffsetY") == 0) return kInc;
+    return 1;
+}
+
+static unsigned int snapDown(unsigned int v, unsigned int inc) {
+    if (inc <= 1) return v;
+    return (v / inc) * inc;
+}
 static unsigned int g_lastWidth = 0;
 static unsigned int g_lastHeight = 0;
 static unsigned int g_lastOffsetX = 0;
@@ -123,7 +150,11 @@ int MV_CC_FreeImageBuffer(void*, MV_FRAME_OUT*) { return MV_OK; }
 int MV_CC_SetEnumValue(void*, const char*, unsigned int) { return MV_OK; }
 int MV_CC_SetFloatValue(void*, const char*, float) { return MV_OK; }
 int MV_CC_SetBoolValue(void*, const char*, bool) { return MV_OK; }
-int MV_CC_SetIntValue(void*, const char* key, int v) { MockMvCamera_RecordLastInt(key, static_cast<unsigned int>(v)); return MV_OK; }
+int MV_CC_SetIntValue(void*, const char* key, int v) {
+    const unsigned int snapped = snapDown(static_cast<unsigned int>(v), incForKey(key));
+    MockMvCamera_RecordLastInt(key, snapped);
+    return MV_OK;
+}
 int MV_CC_SetIntValueEx(void*, const char*, int64_t) { return MV_OK; }
 int MV_CC_GetIntValue(void*, const char* key, MVCC_INTVALUE* p) {
     if (!p) return 1;

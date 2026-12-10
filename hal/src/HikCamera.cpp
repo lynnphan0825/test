@@ -400,17 +400,15 @@ bool HikCamera::open(const CameraConfig& cfg) {
     clearRoi();
 
     // Optional hardware ROI: only when user EXPLICITLY chose cropMode==1 (Hardware)
-    // and set cropPct below 100%. If setRoi fails (sensor rejects the values),
-    // log a warning and continue — camera is already grabbing.
+    // and set cropPct below 100%. If setCenteredRoi fails (sensor rejects the
+    // values), log a warning and continue - camera is already grabbing.
     if (cfg.cropMode == 1 && cfg.cropPct > 0 && cfg.cropPct < 100) {
         MVCC_INTVALUE maxW{}, maxH{};
         if (mvs().GetIntValue(handle_, "WidthMax",  &maxW) == MV_OK &&
             mvs().GetIntValue(handle_, "HeightMax", &maxH) == MV_OK) {
             const int w = static_cast<int>(maxW.nCurValue) * cfg.cropPct / 100;
             const int h = static_cast<int>(maxH.nCurValue) * cfg.cropPct / 100;
-            const int x = (static_cast<int>(maxW.nCurValue) - w) / 2;
-            const int y = (static_cast<int>(maxH.nCurValue) - h) / 2;
-            if (!setRoi(x, y, w, h)) {
+            if (!setCenteredRoi(w, h)) {
                 std::fprintf(stderr, "[%s] hardware ROI failed (camera continues at full frame): %s\n",
                              kName, lastError_.c_str());
             }
@@ -636,11 +634,50 @@ bool HikCamera::setRoi(int offsetX, int offsetY, int width, int height) {
     }
     grabbing_ = false;
 
+    // Reset offsets first so Width/Height can grow without being clamped.
     bool ok = true;
-    ok = setInt(handle_, "OffsetX", offsetX) && ok;
-    ok = setInt(handle_, "OffsetY", offsetY) && ok;
-    ok = setInt(handle_, "Width",   width)   && ok;
-    ok = setInt(handle_, "Height",  height)  && ok;
+    ok = setInt(handle_, "OffsetX", 0) && ok;
+    ok = setInt(handle_, "OffsetY", 0) && ok;
+
+    // Read nMin/nMax/nInc so we can safely round the caller values.
+    MVCC_INTVALUE wIv{}, hIv{}, oxIv{}, oyIv{};
+    int maxW = width, maxH = height, wMin = 0, hMin = 0;
+    int wInc = 1, hInc = 1, oxInc = 1, oyInc = 1;
+    if (mvs().GetIntValue(handle_, "Width",   &wIv) == MV_OK) {
+        maxW = static_cast<int>(wIv.nMax);
+        wMin = static_cast<int>(wIv.nMin);
+        if (wIv.nInc > 0) wInc = static_cast<int>(wIv.nInc);
+    }
+    if (mvs().GetIntValue(handle_, "Height",  &hIv) == MV_OK) {
+        maxH = static_cast<int>(hIv.nMax);
+        hMin = static_cast<int>(hIv.nMin);
+        if (hIv.nInc > 0) hInc = static_cast<int>(hIv.nInc);
+    }
+    if (mvs().GetIntValue(handle_, "OffsetX", &oxIv) == MV_OK) {
+        if (oxIv.nInc > 0) oxInc = static_cast<int>(oxIv.nInc);
+    }
+    if (mvs().GetIntValue(handle_, "OffsetY", &oyIv) == MV_OK) {
+        if (oyIv.nInc > 0) oyInc = static_cast<int>(oyIv.nInc);
+    }
+
+    int w = (width  / wInc) * wInc;
+    int h = (height / hInc) * hInc;
+    if (w < wMin) w = wMin;
+    if (w > maxW) w = maxW;
+    if (h < hMin) h = hMin;
+    if (h > maxH) h = maxH;
+
+    int x = (offsetX / oxInc) * oxInc;
+    int y = (offsetY / oyInc) * oyInc;
+    if (x < 0) x = 0;
+    if (y < 0) y = 0;
+    if (x > maxW - w) x = maxW - w;
+    if (y > maxH - h) y = maxH - h;
+
+    ok = setInt(handle_, "OffsetX", x) && ok;
+    ok = setInt(handle_, "OffsetY", y) && ok;
+    ok = setInt(handle_, "Width",   w) && ok;
+    ok = setInt(handle_, "Height",  h) && ok;
 
     const int startRet = mvs().StartGrabbing(handle_);
     if (startRet != MV_OK) {
@@ -651,8 +688,8 @@ bool HikCamera::setRoi(int offsetX, int offsetY, int width, int height) {
     grabbing_ = true;
 
     if (readRoi(handle_, currentRoi_)) {
-        std::fprintf(stderr, "[%s] Hardware ROI applied: %dx%d at (%d,%d)\n",
-                     kName, currentRoi_.w, currentRoi_.h, currentRoi_.x, currentRoi_.y);
+        std::fprintf(stderr, "[%s] Hardware ROI applied: requested %dx%d at (%d,%d); actual %dx%d at (%d,%d)\n",
+                     kName, width, height, offsetX, offsetY, currentRoi_.w, currentRoi_.h, currentRoi_.x, currentRoi_.y);
     }
     return ok;
 #elif defined(AOI_MOCK_MODE)
@@ -666,6 +703,118 @@ bool HikCamera::setRoi(int offsetX, int offsetY, int width, int height) {
     return true;
 #else
     (void)offsetX; (void)offsetY; (void)width; (void)height;
+    return false;
+#endif
+}
+
+bool HikCamera::setCenteredRoi(int width, int height) {
+#ifdef AOI_WITH_HIKROBOT
+    if (!mvs().loaded()) {
+        setLastError("setCenteredRoi: MvCameraControl.dll not loaded");
+        return false;
+    }
+    if (!handle_ || !grabbing_) {
+        setLastError("setCenteredRoi: camera not open / not grabbing");
+        return false;
+    }
+
+    // 1. StopGrabbing (GenICam requires acquisition to be stopped to mutate ROI).
+    const int stopRet = mvs().StopGrabbing(handle_);
+    if (stopRet != MV_OK) {
+        setLastError("setCenteredRoi: MV_CC_StopGrabbing", stopRet);
+        logErr("MV_CC_StopGrabbing (pre-ROI)", stopRet);
+        return false;
+    }
+    grabbing_ = false;
+
+    // 2. Reset offsets to 0 first so Width/Height can expand without clamp.
+    bool ok = true;
+    ok = setInt(handle_, "OffsetX", 0) && ok;
+    ok = setInt(handle_, "OffsetY", 0) && ok;
+
+    // 3. Read MVCC_INTVALUE for all 4 ROI nodes. nInc of OffsetX may differ
+    //    from Width, so we cannot assume they share an increment.
+    MVCC_INTVALUE wIv{}, hIv{}, oxIv{}, oyIv{};
+    bool readOk = true;
+    readOk = (mvs().GetIntValue(handle_, "Width",   &wIv)  == MV_OK) && readOk;
+    readOk = (mvs().GetIntValue(handle_, "Height",  &hIv)  == MV_OK) && readOk;
+    readOk = (mvs().GetIntValue(handle_, "OffsetX", &oxIv) == MV_OK) && readOk;
+    readOk = (mvs().GetIntValue(handle_, "OffsetY", &oyIv) == MV_OK) && readOk;
+    if (!readOk) {
+        setLastError("setCenteredRoi: failed to read Width/Height/OffsetX/OffsetY metadata");
+        mvs().StartGrabbing(handle_);
+        grabbing_ = true;
+        return false;
+    }
+
+    const int maxW = static_cast<int>(wIv.nMax);
+    const int maxH = static_cast<int>(hIv.nMax);
+    const int wMin = static_cast<int>(wIv.nMin);
+    const int hMin = static_cast<int>(hIv.nMin);
+    const int wInc  = static_cast<int>(wIv.nInc  > 0 ? wIv.nInc  : 1);
+    const int hInc  = static_cast<int>(hIv.nInc  > 0 ? hIv.nInc  : 1);
+    const int oxInc = static_cast<int>(oxIv.nInc > 0 ? oxIv.nInc : 1);
+    const int oyInc = static_cast<int>(oyIv.nInc > 0 ? oyIv.nInc : 1);
+
+    // 4. Round requested w/h down to nInc multiple, clamp to [nMin, nMax].
+    int w = (width  / wInc) * wInc;
+    int h = (height / hInc) * hInc;
+    if (w < wMin) w = wMin;
+    if (w > maxW) w = maxW;
+    if (h < hMin) h = hMin;
+    if (h > maxH) h = maxH;
+
+    // 5. Write Width, Height, then read back actualW, actualH so we honor
+    //    whatever the sensor ended up applying after its own internal clamp.
+    ok = setInt(handle_, "Width",  w) && ok;
+    ok = setInt(handle_, "Height", h) && ok;
+
+    MVCC_INTVALUE actualW{}, actualH{};
+    if (mvs().GetIntValue(handle_, "Width",  &actualW) != MV_OK ||
+        mvs().GetIntValue(handle_, "Height", &actualH) != MV_OK) {
+        setLastError("setCenteredRoi: failed to read back actual Width/Height");
+        mvs().StartGrabbing(handle_);
+        grabbing_ = true;
+        return false;
+    }
+    const int actW = static_cast<int>(actualW.nCurValue);
+    const int actH = static_cast<int>(actualH.nCurValue);
+
+    // 6. Center the cropped region. Round the centered offset to its own
+    //    nInc and clamp so it never extends past the sensor edge.
+    int x = (maxW - actW) / 2;
+    int y = (maxH - actH) / 2;
+    x = (x / oxInc) * oxInc;
+    y = (y / oyInc) * oyInc;
+    if (x < 0) x = 0;
+    if (y < 0) y = 0;
+    if (x > maxW - actW) x = maxW - actW;
+    if (y > maxH - actH) y = maxH - actH;
+
+    ok = setInt(handle_, "OffsetX", x) && ok;
+    ok = setInt(handle_, "OffsetY", y) && ok;
+
+    // 7. Restart grabbing. App layer picks up new actualW/actualH on the
+    //    next frame (FrameView/FrameThread see the actual size via grab()).
+    const int startRet = mvs().StartGrabbing(handle_);
+    if (startRet != MV_OK) {
+        setLastError("setCenteredRoi: MV_CC_StartGrabbing", startRet);
+        logErr("MV_CC_StartGrabbing (post-ROI)", startRet);
+        return false;
+    }
+    grabbing_ = true;
+
+    if (readRoi(handle_, currentRoi_)) {
+        std::fprintf(stderr, "[%s] Hardware ROI (centered): requested %dx%d, actual %dx%d at (%d,%d)\n",
+                     kName, width, height, currentRoi_.w, currentRoi_.h, currentRoi_.x, currentRoi_.y);
+    }
+    return ok;
+#elif defined(AOI_MOCK_MODE)
+    // No sensor writes in MOCK; the open() flow stores currentRoi_ separately.
+    (void)width; (void)height;
+    return true;
+#else
+    (void)width; (void)height;
     return false;
 #endif
 }
