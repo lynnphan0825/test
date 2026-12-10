@@ -12,27 +12,13 @@ set(AOI_SERVICES_SRC
   QtInspectionEngine.cpp
   QtTemplateMatcher.cpp
   StubOcrEngine.cpp
+  TesseractCliEngine.cpp
   MotionService.cpp
 )
 
-# Optional Tesseract OCR engine (production builds with Tesseract installed).
-option(AOI_WITH_TESSERACT "Enable Tesseract OCR engine" OFF)
-if(AOI_WITH_TESSERACT)
-  find_package(Tesseract REQUIRED)
-  list(REMOVE_ITEM AOI_SERVICES_SRC StubOcrEngine.cpp)
-  list(APPEND AOI_SERVICES_SRC TesseractOcrEngine.cpp)
-  message(STATUS "Tesseract OCR: ${Tesseract_VERSION}")
-endif()
-
 add_library(aoi_services STATIC ${AOI_SERVICES_SRC})
 
-# Tesseract settings -- must come after add_library
-if(AOI_WITH_TESSERACT)
-  target_compile_definitions(aoi_services PUBLIC AOI_WITH_TESSERACT=1)
-  target_include_directories(aoi_services PRIVATE ${Tesseract_INCLUDE_DIRS})
-  target_link_libraries(aoi_services PUBLIC ${Tesseract_LIBRARIES})
-endif()
-
+# Tesseract OCR engine uses CLI (tesseract.exe via QProcess), no dev files needed.
 # MSVC: inject CRT headers since Ninja generator doesn't propagate vcvars INCLUDE env
 if(MSVC)
   target_include_directories(aoi_services PUBLIC
@@ -41,9 +27,7 @@ if(MSVC)
   )
 endif()
 
-target_link_libraries(aoi_services PUBLIC aoi_core Qt6::Core Qt6::Gui)
-
-# Propagate Qt6 include dirs
+target_link_libraries(aoi_services PUBLIC aoi_core Qt6::Core Qt6::Gui)# Propagate Qt6 include dirs
 get_target_property(_qtc_includes Qt6::Core INTERFACE_INCLUDE_DIRECTORIES)
 get_target_property(_qtg_includes Qt6::Gui INTERFACE_INCLUDE_DIRECTORIES)
 target_include_directories(aoi_services PUBLIC ${_qtc_includes} ${_qtg_includes})

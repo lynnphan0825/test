@@ -21,8 +21,11 @@ struct RoiDef {
 struct RoiResult {
     QString name;
     QString type;
-    QString text;            // for "text": recognized text with '*' for low-conf chars
+    QString text;            // recognized text with '*' for low-conf chars (CLI: same as rawText)
+    QString rawText;         // recognized text without '*' markers
     double  score = 0.0;     // for "logo": normalized cross-correlation (0..1)
+    double  meanConfidence = 0.0;
+    int     lowConfCount = 0;
     bool    pass = false;
     QString error;           // empty if valid
 };

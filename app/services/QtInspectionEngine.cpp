@@ -30,10 +30,17 @@ public:
             rr.type = def.type;
             const QImage cropped = frame.copy(def.roi);
             if (def.type == QStringLiteral("logo")) {
-                rr = tmpl->match(def.name, cropped, def);
+                rr = tmpl ? tmpl->match(def.name, cropped, def) : RoiResult{};
+                if (!tmpl) rr.error = QStringLiteral("template matcher unavailable");
             } else {
-                // default: text OCR
-                rr = ocr->recognize(def.name, cropped, def, 70.0);
+                if (ocr) {
+                    rr = ocr->recognize(def.name, cropped, def, 70.0);
+                } else {
+                    rr.name = def.name;
+                    rr.type = QStringLiteral("text");
+                    rr.text = QStringLiteral("---");
+                    rr.error = QStringLiteral("OCR engine unavailable (tesseract.exe not found)");
+                }
             }
             if (!rr.pass && rr.error.isEmpty()) overall = false;
             if (!rr.error.isEmpty()) overall = false;
