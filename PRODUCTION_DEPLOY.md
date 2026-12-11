@@ -8,7 +8,7 @@
 
 ### What works in Dev mode
 - **Import → CSV**: choose `data\samples\products.csv` → lot count = 5, entries visible in InfoPanel.
-- **Import → BMP**: any `.bmp` in `data\samples\` (or browse elsewhere) → preview in MainPage.
+- **Import → Image**: any `.bmp`, `.png`, `.jpg`, `.jpeg` in `data\samples\` (or browse elsewhere) → preview in MainPage.
 - **Click Progress**: state cycles Idle → Capturing → Processing → **Pass/Fail** (random 80/20), banner changes color, OEE counters increment.
 - **Diagnostics tab**: scrollable log of every action with [INFO]/[WARN]/[ERROR] tags.
 - **Settings tab**: read-only display of camera config (placeholder, see HikCamera below).
@@ -52,9 +52,16 @@ OEE counters (Total / OK / NG / A / P / Q / OEE) update accordingly. Diagnostics
 
 ## Sample data in `data/samples/`
 
-- `ok/board_ok_001.bmp`     — sample OK board (FileCamera replays this)
-- `ng/board_ng_001.bmp`     — sample NG board
-- `products.csv`            — 5 sample lots for CSV import test
+Drop your product images here. FileCamera picks the **newest** file in the selected folder
+(mtime descending). Supported formats: `.bmp`, `.png`, `.jpg`, `.jpeg`.
+
+Layout convention used during development:
+- `ok/<your_ok_image>.png`     — pass-condition samples
+- `ng/<your_ng_image>.png`     — fail-condition samples
+- `products.csv`               — 5 sample lots for CSV import test
+
+When you change the contents of `data/samples/` on disk, rebuild and re-launch the app —
+the deploy script copies the source directory into the output directory on every build.
 
 ## Files in this package
 
@@ -65,7 +72,7 @@ Qt6*.dll                    - Qt 6.8 runtime DLLs
 theme.qss                   - stylesheet (industrial light theme)
 i18n/                       - en/vi/zh translations
 platforms/, imageformats/, ... - Qt plugins
-data/samples/               - sample BMPs + products.csv
+data/samples/               - sample images (.bmp/.png/.jpg/.jpeg) + products.csv
 start.bat                   - launcher
 README.txt                  - one-page summary
 ```
@@ -75,8 +82,8 @@ README.txt                  - one-page summary
 - No real defect detection (YOLO inference — Phase 3 in roadmap)
 - No motion control (ADLINK APS SDK — Phase 5)
 - No SFIS integration
-- No OCR
-- No recipe YAML (just simple product CSV)
+- OCR is functional (Tesseract CLI) but ROI coords need tuning per product — see `data/recipes/`
+- Recipe format is JSON (see `data/recipes/parrot_x100.json`); YAML migration deferred
 - HikCamera only activates when MVS SDK is installed + cmake reconfigured
 
 ## Diagnostics — sending logs back to developer

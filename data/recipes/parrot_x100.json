@@ -2,32 +2,52 @@
   "productName": "Parrot_X100",
   "fields": [
     {
+      "name": "logoCheck",
+      "type": "logo",
+      "roi": {
+        "x": 950,
+        "y": 300,
+        "w": 1000,
+        "h": 500
+      },
+      "templatePath": "data/recipes/logo_template.png",
+      "matchThreshold": 0.85
+    },
+    {
       "name": "productName",
       "type": "text",
-      "roi": { "x": 1200, "y": 800, "w": 400, "h": 60 },
+      "roi": {
+        "x": 1100,
+        "y": 1220,
+        "w": 450,
+        "h": 85
+      },
       "psm": 7,
-      "whitelist": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_/ "
+      "whitelist": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_/"
     },
     {
       "name": "fccId",
       "type": "text",
-      "roi": { "x": 1200, "y": 900, "w": 300, "h": 50 },
+      "roi": {
+        "x": 1350,
+        "y": 1440,
+        "w": 450,
+        "h": 85
+      },
       "psm": 7,
-      "whitelist": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-/"
+      "whitelist": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-/"
     },
     {
       "name": "serialId",
       "type": "text",
-      "roi": { "x": 1200, "y": 1000, "w": 350, "h": 50 },
+      "roi": {
+        "x": 1200,
+        "y": 1680,
+        "w": 850,
+        "h": 110
+      },
       "psm": 7,
       "whitelist": "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-"
-    },
-    {
-      "name": "logoCheck",
-      "type": "logo",
-      "roi": { "x": 200, "y": 400, "w": 300, "h": 300 },
-      "templatePath": "data/recipes/logo_template.png",
-      "matchThreshold": 0.85
     }
   ]
 }

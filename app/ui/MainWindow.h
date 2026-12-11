@@ -109,6 +109,11 @@ private:
     bool cameraConnected_ = false;
     QImage latestFrame_;
     bool previewVisible_ = true;
+    // Freeze preview between triggers so the displayed image matches the frame
+    // being inspected. First frame is shown unconditionally, then the display
+    // is held until InspectionRunner returns to Ready (end of a cycle).
+    bool previewFrozen_ = true;
+    bool firstFrameShown_ = false;
     void onCaptureRequested();
     void onCaptureSaved(const QString& path);
     QString saveCapture(const QImage& image, const QString& ext);

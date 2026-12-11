@@ -85,6 +85,7 @@ add_custom_target(aoi_assets
   COMMAND ${CMAKE_COMMAND} -E copy_if_different
           "${CMAKE_CURRENT_SOURCE_DIR}/auth/users.json"
           "$<TARGET_FILE_DIR:aoi_app>/users.json"
+  COMMAND ${CMAKE_COMMAND} -E rm -rf "$<TARGET_FILE_DIR:aoi_app>/images"
   COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:aoi_app>/images"
   COMMAND ${CMAKE_COMMAND} -E copy_directory
           "${CMAKE_SOURCE_DIR}/images"
@@ -100,6 +101,16 @@ add_custom_target(aoi_assets
   COMMAND ${CMAKE_COMMAND} -E copy_if_different
           "${CMAKE_CURRENT_SOURCE_DIR}/../assets/icons/parrot_aoi.png"
           "$<TARGET_FILE_DIR:aoi_app>/icons/parrot_aoi.png"
-  COMMENT "Syncing theme.qss, i18n, users.json, images, fonts and icons to the output directory"
+  COMMAND ${CMAKE_COMMAND} -E rm -rf "$<TARGET_FILE_DIR:aoi_app>/data/samples"
+  COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:aoi_app>/data/samples"
+  COMMAND ${CMAKE_COMMAND} -E copy_directory
+          "${CMAKE_SOURCE_DIR}/data/samples"
+          "$<TARGET_FILE_DIR:aoi_app>/data/samples"
+  COMMAND ${CMAKE_COMMAND} -E rm -rf "$<TARGET_FILE_DIR:aoi_app>/data/recipes"
+  COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:aoi_app>/data/recipes"
+  COMMAND ${CMAKE_COMMAND} -E copy_directory
+          "${CMAKE_SOURCE_DIR}/data/recipes"
+          "$<TARGET_FILE_DIR:aoi_app>/data/recipes"
+  COMMENT "Syncing theme.qss, i18n, users.json, images, fonts, icons, data/samples and data/recipes to the output directory"
   VERBATIM)
 add_dependencies(aoi_app aoi_assets)

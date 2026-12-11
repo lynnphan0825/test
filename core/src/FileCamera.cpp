@@ -1,4 +1,4 @@
-#include "aoi/FileCamera.h"
+﻿#include "aoi/FileCamera.h"
 
 #include <algorithm>
 #include <cstring>
@@ -193,7 +193,14 @@ bool FileCamera::open(const CameraConfig& cfg) {
                 files_.push_back(it->path());
             }
         }
-        std::sort(files_.begin(), files_.end());
+        std::sort(files_.begin(), files_.end(),
+            [](const fs::path& a, const fs::path& b) {
+                std::error_code ecA, ecB;
+                auto ta = fs::last_write_time(a, ecA);
+                auto tb = fs::last_write_time(b, ecB);
+                if (ecA || ecB) return false;
+                return ta > tb; // newest first
+            });
     } else {
         setLastError(std::string("path does not exist or is not accessible: ") + cfg.filePattern);
         return false;

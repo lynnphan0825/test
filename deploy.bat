@@ -73,6 +73,12 @@ if exist "%AOI_ROOT%\data\samples" (
     xcopy /E /I /Y "%AOI_ROOT%\data\samples" "%OUT_DIR%\data\samples\" >nul
 )
 
+REM Recipe configs (parrot_x100.json + any logo templates) so InspectionRunner
+REM can load ROI definitions at runtime on the production PC.
+if exist "%AOI_ROOT%\data\recipes" (
+    xcopy /E /I /Y "%AOI_ROOT%\data\recipes" "%OUT_DIR%\data\recipes\" >nul
+)
+
 REM Production-deploy guide for the operator at the AOI PC
 if exist "%AOI_ROOT%\PRODUCTION_DEPLOY.md" (
     copy /Y "%AOI_ROOT%\PRODUCTION_DEPLOY.md" "%OUT_DIR%\PRODUCTION_DEPLOY.md" >nul
@@ -108,6 +114,7 @@ REM README
     echo   i18n\                        - translations (en/vi/zh^)
     echo   theme.qss                    - stylesheet
     echo   data\samples\                - sample BMP images for FileCamera
+    echo   data\recipes\                - recipe configs (parrot_x100.json + templates)
     echo   start.bat                    - launcher
     echo.
     echo Build mode:

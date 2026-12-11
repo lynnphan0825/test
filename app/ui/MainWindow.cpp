@@ -471,6 +471,10 @@ void MainWindow::onInspectionStateChanged(int stateInt) {
         }
         return ResultState::Idle;
     }(state));
+
+    if (state == InspectionState::Ready) {
+        previewFrozen_ = false;
+    }
 }
 
 void MainWindow::onInspectionCompleted(InspectionResult result) {
@@ -630,10 +634,15 @@ void MainWindow::onFrame(const QImage& image, quint64 frameId) {
     latestFrame_ = image;
 
     if (previewVisible_) {
-        if (stackedWidget_->currentIndex() == 0) {
-            mainPage_->setPreviewImage(image);
+        if (!firstFrameShown_) {
+            if (stackedWidget_->currentIndex() == 0) mainPage_->setPreviewImage(image);
+            if (stackedWidget_->currentIndex() == 1) cameraPage_->setPreviewImage(image);
+            firstFrameShown_ = true;
+        } else if (!previewFrozen_) {
+            if (stackedWidget_->currentIndex() == 0) mainPage_->setPreviewImage(image);
+            if (stackedWidget_->currentIndex() == 1) cameraPage_->setPreviewImage(image);
+            previewFrozen_ = true;
         }
-        if (stackedWidget_->currentIndex() == 1) cameraPage_->setPreviewImage(image);
     }
 
     auto& lm = LanguageManager::instance();
