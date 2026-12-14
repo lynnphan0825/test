@@ -26,6 +26,7 @@
 #include "MotionPage.h"
 #include "OeeCounter.h"
 #include "ProductData.h"
+#include "Recipe.h"
 #include "SettingsPage.h"
 
 MainWindow::MainWindow(aoi::CameraConfig cfg, QWidget* parent)
@@ -82,7 +83,7 @@ MainWindow::MainWindow(aoi::CameraConfig cfg, QWidget* parent)
     });
 
     auto& mm = ModeManager::instance();
-    connect(&mm, &ModeManager::modeChanged, this, [this](AppMode) { applyModeToUi(); });
+    connect(&mm, &ModeManager::modeChanged, this, [this](AppMode) { firstFrameShown_ = false; previewFrozen_ = true; applyModeToUi(); });
 
     auto& runner = InspectionRunner::instance();
     connect(&runner, &InspectionRunner::stateChanged, this,
@@ -197,6 +198,16 @@ void MainWindow::setupCentralWidget() {
     layout->setContentsMargins(0, 0, 0, 0);
 
     infoPanel_ = new InfoPanel(this);
+    {
+        QString err;
+        const QStringList products = Recipe::listAvailableProducts(&err);
+        if (products.isEmpty()) {
+            AppLogger::instance().warn(QString("Product type combo empty: %1").arg(err));
+        }
+        const QString selected = products.isEmpty() ? QString() : products.first();
+        infoPanel_->setProductTypes(products, selected);
+        currentProductType_ = selected;
+    }
     layout->addWidget(infoPanel_);
 
     stackedWidget_ = new QStackedWidget(this);
@@ -446,7 +457,23 @@ void MainWindow::connectSignals() {
 
     connect(mainPage_, &MainPage::triggerRequested, this, [this]() {
         AppLogger::instance().info("Trigger pressed");
-        InspectionRunner::instance().startInspection(latestFrame_);
+        if (currentProductType_.isEmpty()) {
+            Toast::showMessage(this, LanguageManager::instance().text("toastProductLoaded"),
+                               Toast::Severity::Warning, 3000);
+        } else {
+            Toast::showMessage(this,
+                LanguageManager::instance().text("toastInspectionStarted").arg(currentProductType_),
+                Toast::Severity::Info, 1500);
+        }
+        InspectionRunner::instance().startInspection(latestFrame_, currentProductType_);
+    });
+
+    connect(infoPanel_, &InfoPanel::productTypeChanged, this, [this](const QString& name) {
+        currentProductType_ = name;
+        AppLogger::instance().info(QString("Product type changed to '%1'").arg(name));
+        Toast::showMessage(this,
+            LanguageManager::instance().text("toastProductLoaded").arg(name),
+            Toast::Severity::Success, 2500);
     });
 
     connect(diagnosticsPage_, &DiagnosticsPage::simulatePassRequested, this, [this]() {
@@ -473,6 +500,14 @@ void MainWindow::onInspectionStateChanged(int stateInt) {
     }(state));
 
     if (state == InspectionState::Ready) {
+        // Force-display the latest frame at end of cycle so user sees
+        // a fresh image (or the same if FileCamera cycled back).
+        if (!latestFrame_.isNull() && previewVisible_) {
+            if (stackedWidget_->currentIndex() == 0) mainPage_->setPreviewImage(latestFrame_);
+            if (stackedWidget_->currentIndex() == 1) cameraPage_->setPreviewImage(latestFrame_);
+        }
+        // Allow exactly one more frame to display (whichever arrives next),
+        // then freeze again until next Ready.
         previewFrozen_ = false;
     }
 }
@@ -489,12 +524,17 @@ void MainWindow::onInspectionCompleted(InspectionResult result) {
     for (const auto& r : result.rois) {
         if (!r.error.isEmpty()) {
             log.warn(QStringLiteral("[Inspection] %1 (%2): %3").arg(r.name).arg(r.type).arg(r.error));
-        } else if (r.type == QLatin1String("text")) {
-            log.info(QStringLiteral("[Inspection] text %1: \"%2\" meanConf=%.1f%% lowConf=%3")
-                          .arg(r.name).arg(r.text).arg(0.0).arg(0));
-        } else if (r.type == QLatin1String("logo")) {
-            log.info(QStringLiteral("[Inspection] logo %1: score=%.3f pass=%2")
-                          .arg(r.name).arg(r.score).arg(r.pass ? QStringLiteral("yes") : QStringLiteral("no")));
+        }else if (r.type == QLatin1String("text")) {
+            log.info(QStringLiteral("[Inspection] text %1: \"%2\" score=%3% pass=%4")
+                .arg(r.name)
+                .arg(r.text)
+                .arg(r.score, 0, 'f', 1)
+                .arg(r.pass ? QStringLiteral("yes") : QStringLiteral("no")));
+        }else if (r.type == QLatin1String("logo")) {
+            log.info(QStringLiteral("[Inspection] logo %1: score=%2 pass=%3")
+                .arg(r.name)
+                .arg(r.score, 0, 'f', 3)
+                .arg(r.pass ? QStringLiteral("yes") : QStringLiteral("no")));
         }
     }
     for (const auto& r : result.rois) {
@@ -634,10 +674,12 @@ void MainWindow::onFrame(const QImage& image, quint64 frameId) {
     latestFrame_ = image;
 
     if (previewVisible_) {
-        if (!firstFrameShown_) {
+        const bool prodMode = ModeManager::instance().isProd();
+        if (!firstFrameShown_ || prodMode) {
             if (stackedWidget_->currentIndex() == 0) mainPage_->setPreviewImage(image);
             if (stackedWidget_->currentIndex() == 1) cameraPage_->setPreviewImage(image);
             firstFrameShown_ = true;
+            previewFrozen_ = !prodMode;
         } else if (!previewFrozen_) {
             if (stackedWidget_->currentIndex() == 0) mainPage_->setPreviewImage(image);
             if (stackedWidget_->currentIndex() == 1) cameraPage_->setPreviewImage(image);

@@ -7,6 +7,7 @@
 #include <QStandardPaths>
 #include <QTemporaryFile>
 #include <QUuid>
+#include <QCoreApplication>
 
 #include "AppLogger.h"
 
@@ -76,8 +77,14 @@ public:
 
 private:
     static QString findTesseract() {
+        const QString appDir = QCoreApplication::applicationDirPath();
         const QStringList candidates = {
             qEnvironmentVariable("TESSERACT_EXE"),
+            // Bundled with deploy package (preferred for offline PC-prod)
+            appDir + QStringLiteral("/Tesseract-OCR/tesseract.exe"),
+            appDir + QStringLiteral("/tesseract/tesseract.exe"),
+            appDir + QStringLiteral("/../Tesseract-OCR/tesseract.exe"),
+            // System installs
             QStringLiteral("C:/Program Files/Tesseract-OCR/tesseract.exe"),
             QStringLiteral("C:/Program Files (x86)/Tesseract-OCR/tesseract.exe"),
             QStringLiteral("C:/Users/LYNN_PHAN/AppData/Local/Tesseract-OCR/tesseract.exe"),
@@ -94,8 +101,14 @@ private:
 }
 
 std::unique_ptr<IOcrEngine> createOcrEngine() {
+    const QString appDir = QCoreApplication::applicationDirPath();
     const QStringList probe = {
         qEnvironmentVariable("TESSERACT_EXE"),
+        // Bundled with deploy package (preferred for offline PC-prod)
+        appDir + QStringLiteral("/Tesseract-OCR/tesseract.exe"),
+        appDir + QStringLiteral("/tesseract/tesseract.exe"),
+        appDir + QStringLiteral("/../Tesseract-OCR/tesseract.exe"),
+        // System installs
         QStringLiteral("C:/Program Files/Tesseract-OCR/tesseract.exe"),
         QStringLiteral("C:/Users/LYNN_PHAN/AppData/Local/Tesseract-OCR/tesseract.exe"),
         QStringLiteral("C:/Tools/Tesseract-OCR/tesseract.exe"),

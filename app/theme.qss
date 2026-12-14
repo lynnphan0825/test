@@ -153,6 +153,7 @@ QPushButton {
     border-radius: 12px;
     padding: 12px 24px;
     color: #1A1D20;
+    font-family: "Tektur", "Segoe UI", sans-serif;
     font-size: 18px;
     font-weight: 800;
     min-height: 48px;

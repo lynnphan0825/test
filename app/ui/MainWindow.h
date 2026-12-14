@@ -90,6 +90,7 @@ private:
     SettingsPage* settingsPage_ = nullptr;
 
     ProductData* productData_ = nullptr;
+    QString currentProductType_;
 
     QLabel* statusCamera_ = nullptr;
     QLabel* statusMode_ = nullptr;
@@ -101,6 +102,8 @@ private:
     QTimer* fpsTimer_ = nullptr;
 
     UserRole currentRole_ = UserRole::Operator;
+    QString current
+        ;
     int framesInInterval_ = 0;
     qint64 fpsStartTime_ = 0;
     quint64 totalFrames_ = 0;

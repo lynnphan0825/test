@@ -1,5 +1,7 @@
 #include "InfoPanel.h"
 
+#include <QComboBox>
+#include <QHBoxLayout>
 #include <QVBoxLayout>
 
 #include "LanguageManager.h"
@@ -18,6 +20,24 @@ InfoPanel::InfoPanel(QWidget* parent)
     productSectionLabel_ = createSectionLabel(lm.text("panel.product"));
     layout->addWidget(productSectionLabel_);
     layout->addSpacing(8);
+    productTypeLabel_ = new QLabel(this);
+    productTypeLabel_->setObjectName("valueLabel");
+    productTypeLabel_->setText(lm.text("panel.product_type") + ":");
+    productTypeCombo_ = new QComboBox(this);
+    productTypeCombo_->setObjectName("productTypeCombo");
+    productTypeCombo_->setMinimumWidth(120);
+    connect(productTypeCombo_, QOverload<int>::of(&QComboBox::currentIndexChanged),
+        this, [this](int index) {
+            if (index < 0) return;
+            emit productTypeChanged(productTypeCombo_->itemText(index));
+        });
+    auto* typeRow = new QHBoxLayout;
+    typeRow->setContentsMargins(0, 0, 0, 0);
+    typeRow->setSpacing(8);
+    typeRow->addWidget(productTypeLabel_);
+    typeRow->addWidget(productTypeCombo_, 1);
+    layout->addLayout(typeRow);
+    layout->addWidget(productTypeCombo_);
     productNameLabel_ = createValueLabel();
     fccIdLabel_ = createValueLabel();
     serialIdLabel_ = createValueLabel();
@@ -130,10 +150,30 @@ void InfoPanel::setCycleTimeMs(int ms) {
     renderValues();
 }
 
+void InfoPanel::setProductTypes(const QStringList& names, const QString& selected) {
+    if (!productTypeCombo_) return;
+    {
+        const QSignalBlocker block(productTypeCombo_);
+        productTypeCombo_->clear();
+        productTypeCombo_->addItems(names);
+        if (!names.isEmpty()) {
+            int idx = names.indexOf(selected);
+            if (idx < 0) idx = 0;
+            productTypeCombo_->setCurrentIndex(idx);
+        }
+    }
+}
+
+QString InfoPanel::currentProductType() const {
+    if (!productTypeCombo_ || productTypeCombo_->count() == 0) return QString();
+    return productTypeCombo_->currentText();
+}
+
 void InfoPanel::retranslate() {
     auto& lm = LanguageManager::instance();
 
     productSectionLabel_->setText(lm.text("panel.product"));
+    productTypeLabel_->setText(lm.text("panel.product_type") + ":");
     resultSectionLabel_->setText(lm.text("panel.result"));
     oeeSectionLabel_->setText(lm.text("panel.oee"));
     cycleSectionLabel_->setText(lm.text("panel.cycle"));

@@ -7,6 +7,24 @@
 
 #include "AppLogger.h"
 
+#include <QCoreApplication>
+#include <QDir>
+#include <QFileInfo>
+
+
+namespace {
+
+QStringList recipeDirCandidates() {
+    const QString appDir = QCoreApplication::applicationDirPath();
+    return {
+        appDir + QStringLiteral("/data/recipes"),
+        appDir + QStringLiteral("/../data/recipes"),
+        QStringLiteral("data/recipes"),
+    };
+}
+
+}
+
 Recipe Recipe::loadFromJson(const QString& path, QString* error) {
     Recipe r;
     QFile f(path);
@@ -30,6 +48,7 @@ Recipe Recipe::loadFromJson(const QString& path, QString* error) {
         rd.type         = fo.value(QStringLiteral("type")).toString(QStringLiteral("text"));
         rd.whitelist    = fo.value(QStringLiteral("whitelist")).toString();
         rd.psm          = fo.value(QStringLiteral("psm")).toInt(7);
+        rd.invert        = fo.value(QStringLiteral("invert")).toBool(false);
         rd.templatePath = fo.value(QStringLiteral("templatePath")).toString();
         rd.matchThreshold = fo.value(QStringLiteral("matchThreshold")).toDouble(0.85);
         const auto roi = fo.value(QStringLiteral("roi")).toObject();
@@ -47,4 +66,29 @@ Recipe makeDefaultRecipe() {
     Recipe r;
     r.productName = QStringLiteral("default");
     return r;
+}
+
+
+QStringList Recipe::listAvailableProducts(QString* error) {
+    for (const QString& dir : recipeDirCandidates()) {
+        QDir d(dir);
+        if (!d.exists()) continue;
+
+        QStringList stems;
+        const QFileInfoList entries = d.entryInfoList(QStringList() << QStringLiteral("*.json"),
+                                                       QDir::Files | QDir::Readable,
+                                                       QDir::Name);
+        for (const QFileInfo& fi : entries) {
+            stems << fi.completeBaseName();
+        }
+        stems.sort();
+
+        if (error && stems.isEmpty()) {
+            *error = QStringLiteral("No recipes found in %1").arg(dir);
+        }
+        return stems;
+    }
+
+    if (error) *error = QStringLiteral("recipes directory not found (tried appDir/data/recipes, ../data/recipes, data/recipes)");
+    return {};
 }

@@ -94,6 +94,9 @@ add_custom_target(aoi_assets
   COMMAND ${CMAKE_COMMAND} -E copy_if_different
           "${CMAKE_CURRENT_SOURCE_DIR}/../assets/fonts/RobotoSlab-VariableFont_wght.ttf"
           "$<TARGET_FILE_DIR:aoi_app>/fonts/RobotoSlab-VariableFont_wght.ttf"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
+          "${CMAKE_CURRENT_SOURCE_DIR}/../assets/fonts/Tektur-VariableFont_wdth,wght.ttf"
+          "$<TARGET_FILE_DIR:aoi_app>/fonts/Tektur-VariableFont_wdth,wght.ttf"
   COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:aoi_app>/icons"
   COMMAND ${CMAKE_COMMAND} -E copy_if_different
           "${CMAKE_CURRENT_SOURCE_DIR}/../assets/icons/parrot_aoi.ico"

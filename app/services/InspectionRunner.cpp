@@ -15,11 +15,14 @@
 
 namespace {
 
-Recipe loadRecipeOrDefault() {
+Recipe loadRecipeOrDefault(const QString& productName) {
+    const QString fileName = productName.isEmpty()
+        ? QStringLiteral("parrot_x100.json")
+        : (productName + QStringLiteral(".json"));
     const QStringList candidates = {
-        QCoreApplication::applicationDirPath() + QStringLiteral("/data/recipes/parrot_x100.json"),
-        QCoreApplication::applicationDirPath() + QStringLiteral("/../data/recipes/parrot_x100.json"),
-        QStringLiteral("data/recipes/parrot_x100.json"),
+        QCoreApplication::applicationDirPath() + QStringLiteral("/data/recipes/") + fileName,
+        QCoreApplication::applicationDirPath() + QStringLiteral("/../data/recipes/") + fileName,
+        QStringLiteral("data/recipes/") + fileName,
     };
     for (const auto& p : candidates) {
         if (QFile::exists(p)) {
@@ -49,18 +52,19 @@ void InspectionRunner::setState(InspectionState s) {
     emit stateChanged(s);
 }
 
-void InspectionRunner::startInspection(const QImage& frame) {
+void InspectionRunner::startInspection(const QImage& frame, const QString& productName) {
     if (state_ == InspectionState::Capturing || state_ == InspectionState::Processing) return;
 
-    AppLogger::instance().info(QStringLiteral("Inspection started (frame=%1x%2)")
-        .arg(frame.width()).arg(frame.height()));
+    AppLogger::instance().info(QStringLiteral("Inspection started (frame=%1x%2, product=%3)")
+        .arg(frame.width()).arg(frame.height())
+        .arg(productName.isEmpty() ? QStringLiteral("(none)") : productName));
     setState(InspectionState::Capturing);
 
-    QTimer::singleShot(400, this, [this, frame]() {
+    QTimer::singleShot(400, this, [this, frame, productName]() {
         setState(InspectionState::Processing);
 
         const QImage frameCopy = frame;
-        const Recipe recipe = loadRecipeOrDefault();
+        const Recipe recipe = loadRecipeOrDefault(productName);
 
         (void)QtConcurrent::run([this, frameCopy, recipe]() {
             static std::unique_ptr<IInspectionEngine> engine = createInspectionEngine();

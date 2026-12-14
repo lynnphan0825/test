@@ -13,6 +13,7 @@ struct RoiDef {
     QString type;            // "text" or "logo"
     QString whitelist;
     int     psm = 7;
+    bool    invert = false;  // default false; recipe can override per field
     QString templatePath;    // absolute path to template image (for "logo")
     double  matchThreshold = 0.85; // normalized cross-correlation min for "logo"
 };

@@ -2,6 +2,9 @@
 
 #include <QFrame>
 #include <QLabel>
+#include <QStringList>
+
+class QComboBox;
 
 class InfoPanel : public QFrame {
     Q_OBJECT
@@ -21,6 +24,12 @@ public:
     void setProdMode(bool isProd);
     void retranslate();
 
+    void setProductTypes(const QStringList& names, const QString& selected);
+    QString currentProductType() const;
+
+signals:
+    void productTypeChanged(const QString& name);
+
 private:
     QLabel* createSectionLabel(const QString& text);
     QLabel* createValueLabel();
@@ -28,6 +37,8 @@ private:
     QFrame* createSeparator();
     void renderValues();
 
+    QLabel* productTypeLabel_ = nullptr;
+    QComboBox* productTypeCombo_ = nullptr;
     QLabel* productSectionLabel_ = nullptr;
     QLabel* productNameLabel_ = nullptr;
     QLabel* fccIdLabel_ = nullptr;

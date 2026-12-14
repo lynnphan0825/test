@@ -20,7 +20,7 @@ class InspectionRunner : public QObject {
 public:
     static InspectionRunner& instance();
 
-    void startInspection(const QImage& frame);
+    void startInspection(const QImage& frame, const QString& productName = QString());
     void stopInspection();
     void forceResult(bool ok);
     InspectionState state() const { return state_; }

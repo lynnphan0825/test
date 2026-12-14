@@ -17,6 +17,7 @@
   "lang.vi": "Vietnamese",
   "lang.zh": "Chinese",
   "panel.product": "PRODUCT",
+  "panel.product_type": "Product Type",
   "panel.product_name": "Product Name",
   "panel.fcc_id": "FCC ID",
   "panel.serial_id": "Serial ID",
@@ -104,5 +105,7 @@
   "toastRoleChanged": "Switched to %1 mode",
   "toastSessionExpired": "Session expired, please login again",
   "toastCaptureSaved": "Saved %1",
-  "toastMockActive": "MOCK MODE - no real hardware"
+  "toastMockActive": "MOCK MODE - no real hardware",
+  "toastProductLoaded": "Recipe loaded: %1",
+  "toastInspectionStarted": "Inspection started: %1"
 }

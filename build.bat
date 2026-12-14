@@ -1,4 +1,4 @@
-﻿@echo off
+@echo off
 REM Build helper for AoiSystem MVP. Uses Ninja generator (single-config,
 REM matches CMakeSettings.json intent and puts aoi_app.exe directly at
 REM out/build/<config>/app/aoi_app.exe so Visual Studio F5 works).
@@ -40,6 +40,17 @@ if not "%MVS_ROOT%"=="" (
     ) else (
         echo [WARN] MVS_ROOT set but Development\Includes\MvCameraControl.h not found
         echo [WARN] HikCamera DISABLED
+    )
+)
+
+REM Auto-detect MVS SDK at laptop default copy if MVS_ROOT was not set or invalid.
+REM Lets `build.bat` produce a HikCamera-capable binary on the dev laptop
+REM without requiring the user to set MVS_ROOT manually each time.
+if "%AOI_WITH_HIKROBOT_FLAGS%"=="" (
+    if exist "D:\Users\LYNN_PHAN\Desktop\AOI\MVS\Development\Includes\MvCameraControl.h" (
+        set "MVS_ROOT=D:\Users\LYNN_PHAN\Desktop\AOI\MVS"
+        set "AOI_WITH_HIKROBOT_FLAGS=-DAOI_WITH_HIKROBOT=ON -DAOI_MVS_ROOT=%MVS_ROOT%"
+        echo === HikCamera AUTO-DETECTED at %MVS_ROOT% ===
     )
 )
 

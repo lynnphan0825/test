@@ -68,6 +68,34 @@ if exist "%BUILD_DIR%\app\fonts" (
     echo [OK] Copied fonts
 )
 
+REM Tesseract OCR runtime - bundle into package so PC-prod (no internet)
+REM can run OCR without separate Tesseract install.
+set "TESS_SRC="
+if not "%TESSERACT_PATH%"=="" (
+    if exist "%TESSERACT_PATH%\tesseract.exe" set "TESS_SRC=%TESSERACT_PATH%"
+)
+if "%TESS_SRC%"=="" (
+    for %%P in (
+        "C:\Users\LYNN_PHAN\AppData\Local\Tesseract-OCR"
+        "C:\Tools\Tesseract-OCR"
+        "C:\Program Files\Tesseract-OCR"
+        "C:\Program Files (x86)\Tesseract-OCR"
+    ) do (
+        if exist "%%~P\tesseract.exe" (
+            set "TESS_SRC=%%~P"
+            goto :tess_found
+        )
+    )
+)
+:tess_found
+if not "%TESS_SRC%"=="" (
+    if exist "%OUT_DIR%\Tesseract-OCR" rmdir /S /Q "%OUT_DIR%\Tesseract-OCR"
+    xcopy /E /I /Y "%TESS_SRC%\*" "%OUT_DIR%\Tesseract-OCR\" >nul
+    echo [OK] Bundled Tesseract from %TESS_SRC%
+) else (
+    echo [WARN] Tesseract not found locally; OCR will be unavailable on PC-prod
+)
+
 REM Sample data so FileCamera has something to play on first launch
 if exist "%AOI_ROOT%\data\samples" (
     xcopy /E /I /Y "%AOI_ROOT%\data\samples" "%OUT_DIR%\data\samples\" >nul

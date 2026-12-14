@@ -60,6 +60,7 @@ static void loadAppIcon() {
 static void loadFonts() {
     const QStringList fontFiles = {
         QCoreApplication::applicationDirPath() + "/fonts/RobotoSlab-VariableFont_wght.ttf",
+        QCoreApplication::applicationDirPath() + "/fonts/Tektur-VariableFont_wdth,wght.ttf",
     };
     for (const QString& f : fontFiles) {
         if (!QFileInfo::exists(f)) {
