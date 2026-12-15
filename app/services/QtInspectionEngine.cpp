@@ -140,7 +140,13 @@ namespace {
                     ocrReady.save(QStringLiteral("debug_%1.png").arg(def.name));
 
                     RoiResult rr = ocr ? ocr->recognize(def.name, ocrReady, def, 70.0) : RoiResult{};
-                    if (!ocr) rr.error = QStringLiteral("OCR engine unavailable");
+                    if (!ocr) {
+                        // Keep the field identity so the diagnostics table does not
+                        // show an anonymous " (): OCR engine unavailable" row.
+                        rr.name = def.name;
+                        rr.type = QStringLiteral("text");
+                        rr.error = QStringLiteral("OCR engine unavailable");
+                    }
                     if (!rr.pass || !rr.error.isEmpty()) overall = false;
                     r.rois.push_back(rr);
                 }

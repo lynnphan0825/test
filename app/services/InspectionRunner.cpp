@@ -4,7 +4,6 @@
 #include <QDir>
 #include <QFile>
 #include <QMetaObject>
-#include <QRandomGenerator>
 #include <QTimer>
 #include <QtConcurrent/QtConcurrentRun>
 
@@ -73,8 +72,18 @@ void InspectionRunner::startInspection(const QImage& frame, const QString& produ
                 AppLogger::instance().info(QStringLiteral("[Inspection] scan complete in %1 ms (engine=%2, pass=%3)")
                     .arg(result.elapsedMs).arg("engine").arg(result.overallPass ? "yes" : "no"));
                 emit inspectionCompleted(result);
-                const bool ok = QRandomGenerator::global()->bounded(100) < 80;
-                forceResult(ok);
+
+                // Real verdict from the inspection engine. (Was a random 80/20
+                // demo result, which made the OEE counters and Pass/Fail state
+                // disagree with the actual ROIs.)
+                if (!result.valid) {
+                    const QString why = result.error.isEmpty() ? QStringLiteral("unknown reason") : result.error;
+                    AppLogger::instance().warn(
+                        QStringLiteral("[Inspection] result invalid (%1); recording NG").arg(why));
+                    forceResult(false);
+                    return;
+                }
+                forceResult(result.overallPass);
             }, Qt::QueuedConnection);
         });
     });

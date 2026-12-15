@@ -532,6 +532,22 @@ bool HikCamera::setCenteredRoi(int width, int height) {
         setLastError("setCenteredRoi: camera not open / not grabbing");
         return false;
     }
+
+    // Any exit path below MUST leave the camera grabbing again: open() only
+    // warns when ROI setup fails, so a silent Stop would give the user a camera
+    // that opens fine but never delivers a frame.
+    auto restartGrabbing = [this]() -> bool {
+        const int ret = mvs().StartGrabbing(handle_);
+        if (ret != MV_OK) {
+            grabbing_ = false;
+            setLastError("setCenteredRoi: MV_CC_StartGrabbing", ret);
+            logErr("MV_CC_StartGrabbing (post-ROI)", ret);
+            return false;
+        }
+        grabbing_ = true;
+        return true;
+    };
+
     const int stopRet = mvs().StopGrabbing(handle_);
     if (stopRet != MV_OK) {
         setLastError("setCenteredRoi: MV_CC_StopGrabbing", stopRet);
@@ -540,9 +556,12 @@ bool HikCamera::setCenteredRoi(int width, int height) {
     }
     grabbing_ = false;
 
-    bool ok = setInt(handle_, "OffsetX", 0) && setInt(handle_, "OffsetY", 0);
+    // Reset offsets first so Width/Height can grow without being clamped.
+    bool ok = setInt(handle_, "OffsetX", 0);
+    ok = setInt(handle_, "OffsetY", 0) && ok;
     if (!ok) {
         setLastError("setCenteredRoi: failed to reset offsets", 0);
+        restartGrabbing();
         return false;
     }
 
@@ -552,6 +571,7 @@ bool HikCamera::setCenteredRoi(int width, int height) {
         mvs().GetIntValue(handle_, "OffsetX", &oxIv) != MV_OK ||
         mvs().GetIntValue(handle_, "OffsetY", &oyIv) != MV_OK) {
         setLastError("setCenteredRoi: failed to read Width/Height/OffsetX/OffsetY metadata", 0);
+        restartGrabbing();
         return false;
     }
 
@@ -573,42 +593,58 @@ bool HikCamera::setCenteredRoi(int width, int height) {
 
     if (!setInt(handle_, "Width",  w) || !setInt(handle_, "Height", h)) {
         setLastError("setCenteredRoi: failed to write Width/Height", 0);
+        restartGrabbing();
         return false;
     }
 
-    // After writing Width/Height, the Offset nMax shrinks. Re-read.
-    if (mvs().GetIntValue(handle_, "OffsetX", &oxIv) != MV_OK ||
-        mvs().GetIntValue(handle_, "OffsetY", &oyIv) != MV_OK) {
-        setLastError("setCenteredRoi: failed to read back actual Width/Height", 0);
-        return false;
+    // Center inside the SENSOR, using WidthMax/HeightMax. On real Hikrobot
+    // cameras OffsetX.nMax shrinks to (WidthMax - Width) once Width is written,
+    // so the old `(OffsetX.nMax - w) / 2` went negative and clamped to 0 - the
+    // crop was pinned to the top-left corner instead of being centered.
+    MVCC_INTVALUE wmIv{}, hmIv{};
+    int sensorW = wMax;
+    int sensorH = hMax;
+    if (mvs().GetIntValue(handle_, "WidthMax",  &wmIv) == MV_OK && wmIv.nCurValue > 0) {
+        sensorW = static_cast<int>(wmIv.nCurValue);
     }
-    int newWMax = static_cast<int>(oxIv.nMax);
-    int newHMax = static_cast<int>(oyIv.nMax);
-    int x = (newWMax - w) / 2;
-    int y = (newHMax - h) / 2;
-    x = snapDown(x, oxInc);
-    y = snapDown(y, oyInc);
-    x = clampMin(x, 0);
-    y = clampMin(y, 0);
-    x = clampMax(x, newWMax);
-    y = clampMax(y, newHMax);
+    if (mvs().GetIntValue(handle_, "HeightMax", &hmIv) == MV_OK && hmIv.nCurValue > 0) {
+        sensorH = static_cast<int>(hmIv.nCurValue);
+    }
+    if (sensorW < w) sensorW = w;
+    if (sensorH < h) sensorH = h;
+
+    // Legal offset range is [0, WidthMax - Width]; tighten it with what the
+    // sensor itself reports if that is smaller.
+    int offMaxX = sensorW - w;
+    int offMaxY = sensorH - h;
+    if (mvs().GetIntValue(handle_, "OffsetX", &oxIv) == MV_OK && oxIv.nMax > 0 &&
+        static_cast<int>(oxIv.nMax) < offMaxX) {
+        offMaxX = static_cast<int>(oxIv.nMax);
+    }
+    if (mvs().GetIntValue(handle_, "OffsetY", &oyIv) == MV_OK && oyIv.nMax > 0 &&
+        static_cast<int>(oyIv.nMax) < offMaxY) {
+        offMaxY = static_cast<int>(oyIv.nMax);
+    }
+
+    const int wantX = (sensorW - w) / 2;
+    const int wantY = (sensorH - h) / 2;
+    int x = snapDown(clampMax(clampMin(wantX, 0), offMaxX), oxInc);
+    int y = snapDown(clampMax(clampMin(wantY, 0), offMaxY), oyInc);
 
     if (!setInt(handle_, "OffsetX", x) || !setInt(handle_, "OffsetY", y)) {
         setLastError("setCenteredRoi: failed to write OffsetX/OffsetY", 0);
+        restartGrabbing();
         return false;
     }
 
-    const int startRet = mvs().StartGrabbing(handle_);
-    if (startRet != MV_OK) {
-        setLastError("setCenteredRoi: MV_CC_StartGrabbing", startRet);
-        logErr("MV_CC_StartGrabbing (post-ROI)", startRet);
-        return false;
-    }
-    grabbing_ = true;
+    if (!restartGrabbing()) return false;
 
     if (readRoi(handle_, currentRoi_)) {
-        std::fprintf(stderr, "[%s] setCenteredRoi requested=%dx%d actual=%dx%d@(%d,%d)\n",
-                     kName, width, height, currentRoi_.w, currentRoi_.h, currentRoi_.x, currentRoi_.y);
+        std::fprintf(stderr,
+                     "[%s] setCenteredRoi requested=%dx%d sensor=%dx%d actual=%dx%d@(%d,%d) centerErr=(%d,%d)\n",
+                     kName, width, height, sensorW, sensorH,
+                     currentRoi_.w, currentRoi_.h, currentRoi_.x, currentRoi_.y,
+                     currentRoi_.x - wantX, currentRoi_.y - wantY);
     }
     return true;
 #else
@@ -619,29 +655,54 @@ bool HikCamera::setCenteredRoi(int width, int height) {
 
 void HikCamera::clearRoi() {
 #ifdef AOI_WITH_HIKROBOT
-    if (!mvs().loaded() || !handle_ || !grabbing_) {
+    currentRoi_ = {0, 0, 0, 0};
+    if (!mvs().loaded() || !handle_) {
         grabbing_ = false;
-        currentRoi_ = {0, 0, 0, 0};
         return;
     }
-    const int stopRet = mvs().StopGrabbing(handle_);
-    if (stopRet != MV_OK) {
-        std::fprintf(stderr, "[%s] clearRoi: StopGrabbing failed\n", kName);
+    if (grabbing_) {
+        const int stopRet = mvs().StopGrabbing(handle_);
+        if (stopRet != MV_OK) {
+            std::fprintf(stderr, "[%s] clearRoi: StopGrabbing failed: 0x%x\n", kName, stopRet);
+        }
+        grabbing_ = false;
     }
-    grabbing_ = false;
 
-    bool ok = setInt(handle_, "OffsetX", 0) && setInt(handle_, "OffsetY", 0) &&
-              setInt(handle_, "Width",  5472) && setInt(handle_, "Height", 3648);
+    // Ask the sensor for its true full-frame bounds. The old code hard-coded
+    // 5472x3648, so on any other sensor "back to 100%" restored the wrong size
+    // (and a failed write in the && chain silently skipped the W/H writes).
+    MVCC_INTVALUE wIv{}, hIv{};
+    int fullW = 5472;
+    int fullH = 3648;
+    if (mvs().GetIntValue(handle_, "WidthMax",  &wIv) == MV_OK && wIv.nCurValue > 0) {
+        fullW = static_cast<int>(wIv.nCurValue);
+    }
+    if (mvs().GetIntValue(handle_, "HeightMax", &hIv) == MV_OK && hIv.nCurValue > 0) {
+        fullH = static_cast<int>(hIv.nCurValue);
+    }
+
+    bool ok = setInt(handle_, "OffsetX", 0);
+    ok = setInt(handle_, "OffsetY", 0) && ok;
+    ok = setInt(handle_, "Width",    fullW) && ok;
+    ok = setInt(handle_, "Height",   fullH) && ok;
     if (!ok) {
         std::fprintf(stderr, "[%s] clearRoi: one or more SetInt failed (sensor ROI may persist)\n", kName);
     }
+
     const int startRet = mvs().StartGrabbing(handle_);
     if (startRet != MV_OK) {
-        std::fprintf(stderr, "[%s] clearRoi: StartGrabbing failed\n", kName);
+        logErr("MV_CC_StartGrabbing (clearRoi)", startRet);
+        grabbing_ = false;
+        return;
     }
     grabbing_ = true;
-    currentRoi_ = {0, 0, 0, 0};
-    std::fprintf(stderr, "[%s] clearRoi: reset to full frame\n", kName);
+    if (readRoi(handle_, currentRoi_)) {
+        std::fprintf(stderr, "[%s] clearRoi: reset to full frame %dx%d@(%d,%d)\n",
+                     kName, currentRoi_.w, currentRoi_.h, currentRoi_.x, currentRoi_.y);
+    } else {
+        std::fprintf(stderr, "[%s] clearRoi: reset to full frame %dx%d (read-back failed)\n",
+                     kName, fullW, fullH);
+    }
 #elif defined(AOI_MOCK_MODE)
     grabbing_ = false;
     currentRoi_ = {0, 0, 0, 0};

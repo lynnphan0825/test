@@ -134,8 +134,67 @@ static void testGrabReturnError() {
     CHECK(!cam.grab(f, 100));
 }
 
+static void testCenteredRoiCrop() {
+    MockMvCamera_Reset();
+    HikCamera_InjectMvsSdkForTesting(&kMockTable);
+
+    aoi::HikCamera cam;
+    aoi::CameraConfig cfg;
+    cfg.source = "gigE";
+    cfg.ip = "192.168.1.100";
+    cfg.cropMode = 1;
+    cfg.cropPct = 60;
+    CHECK(cam.open(cfg));
+
+    const int w = static_cast<int>(MockMvCamera_LastInt("Width"));
+    const int h = static_cast<int>(MockMvCamera_LastInt("Height"));
+    const int x = static_cast<int>(MockMvCamera_LastInt("OffsetX"));
+    const int y = static_cast<int>(MockMvCamera_LastInt("OffsetY"));
+
+    CHECK(w == 3280); // 60% of 5472, snapped down to the nInc=4 grid
+    CHECK(h == 2188); // 60% of 3648
+    // Centered: left/right and top/bottom borders equal within one ROI step.
+    CHECK(x * 2 + w >= 5472 - 8 && x * 2 + w <= 5472 + 8);
+    CHECK(y * 2 + h >= 3648 - 8 && y * 2 + h <= 3648 + 8);
+    // Regression guard: the old (OffsetX.nMax - w)/2 math pushed x,y negative
+    // and clamped them to 0, so the crop sat in the top-left corner.
+    CHECK(x > 0 && y > 0);
+
+    cam.close();
+}
+
+static void testCropBackToFullFrame() {
+    MockMvCamera_Reset();
+    HikCamera_InjectMvsSdkForTesting(&kMockTable);
+
+    aoi::CameraConfig cfg;
+    cfg.source = "gigE";
+    cfg.ip = "192.168.1.100";
+    cfg.cropMode = 1;
+    cfg.cropPct = 60;
+
+    aoi::HikCamera cam;
+    CHECK(cam.open(cfg));
+    CHECK(static_cast<int>(MockMvCamera_LastInt("Width")) == 3280);
+    cam.close();
+
+    // Reopening the same (ROI-persistent) camera at 100% must restore the
+    // sensor's full frame, not a hard-coded size and not the old crop.
+    aoi::CameraConfig full = cfg;
+    full.cropPct = 100;
+    aoi::HikCamera cam2;
+    CHECK(cam2.open(full));
+    CHECK(static_cast<int>(MockMvCamera_LastInt("Width")) == 5472);
+    CHECK(static_cast<int>(MockMvCamera_LastInt("Height")) == 3648);
+    CHECK(static_cast<int>(MockMvCamera_LastInt("OffsetX")) == 0);
+    CHECK(static_cast<int>(MockMvCamera_LastInt("OffsetY")) == 0);
+    cam2.close();
+}
+
 int main() {
     testOpenGrabClose();
+    testCenteredRoiCrop();
+    testCropBackToFullFrame();
     testNoDevicePath();
     testGrabReturnError();
     fprintf(stderr, fails == 0 ? "PASS\n" : "FAILED %d checks\n", fails);
