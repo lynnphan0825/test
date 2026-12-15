@@ -27,7 +27,6 @@ public:
     void retranslate();
 
 signals:
-    // cropMode: 0=Off, 1=Hardware (MVS sensor ROI), 2=Software (Qt-side crop).
     void applyRequested(const QString& type,
                         const QString& model,
                         const QString& ip,
@@ -37,7 +36,6 @@ signals:
                         double frameRateFps,
                         int cropMode,
                         int cropPct);
-
 private:
     QLabel* title_ = nullptr;
     QLabel* connectionLabel_ = nullptr;

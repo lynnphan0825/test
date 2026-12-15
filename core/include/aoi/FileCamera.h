@@ -37,7 +37,6 @@ private:
     std::chrono::microseconds framePeriod_{0};
     std::chrono::steady_clock::time_point nextFrame_{};
     std::string lastError_;
-    RoiRect currentRoi_{0, 0, 0, 0}; // software crop rect (0,0,0,0 = no crop)
 };
 
 } // namespace aoi

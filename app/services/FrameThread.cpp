@@ -1,4 +1,4 @@
-﻿#include "FrameThread.h"
+#include "FrameThread.h"
 
 #include <memory>
 
@@ -66,7 +66,7 @@ FrameThread::~FrameThread() {
 void FrameThread::requestStop() { stop_.store(true); }
 
 void FrameThread::run() {
-    std::fprintf(stderr, "[FrameThread] run() start: source=%s ip=%s filePattern=%s cropMode=%d cropPct=%d\n", cfg_.source.c_str(), cfg_.ip.c_str(), cfg_.filePattern.c_str(), cfg_.cropMode, cfg_.cropPct);
+    fprintf(stderr, "[FrameThread] run() start: source=%s ip=%s filePattern=%s cropMode=%d cropPct=%d\n", cfg_.source.c_str(), cfg_.ip.c_str(), cfg_.filePattern.c_str(), cfg_.cropMode, cfg_.cropPct);
     auto camera = makeCamera(cfg_);
     if (!camera) {
         emit failed(QStringLiteral("camera source '%1' not available in this build")

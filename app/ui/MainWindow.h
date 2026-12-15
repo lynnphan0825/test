@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include <QAction>
 #include <QActionGroup>
@@ -102,8 +102,8 @@ private:
     QTimer* fpsTimer_ = nullptr;
 
     UserRole currentRole_ = UserRole::Operator;
-    QString current
-        ;
+
+
     int framesInInterval_ = 0;
     qint64 fpsStartTime_ = 0;
     quint64 totalFrames_ = 0;

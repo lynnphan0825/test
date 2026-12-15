@@ -1,4 +1,4 @@
-﻿#include "aoi/FileCamera.h"
+#include "aoi/FileCamera.h"
 
 #include <algorithm>
 #include <cstring>
@@ -214,17 +214,6 @@ bool FileCamera::open(const CameraConfig& cfg) {
     next_ = 0;
     frameId_ = 0;
 
-    // Software crop: store rect for grab() to apply. Default = no crop.
-    currentRoi_ = {0, 0, 0, 0};
-    if (cfg.cropMode == 2 && cfg.cropPct > 0 && cfg.cropPct < 100) {
-        constexpr int mockW = 1920;
-        constexpr int mockH = 1080;
-        const int w = mockW * cfg.cropPct / 100;
-        const int h = mockH * cfg.cropPct / 100;
-        const int x = (mockW - w) / 2;
-        const int y = (mockH - h) / 2;
-        currentRoi_ = {x, y, w, h};
-    }
 
     framePeriod_ = std::chrono::microseconds(0);
     if (cfg.frameRateEnabled && cfg.frameRateFps > 0.0) {

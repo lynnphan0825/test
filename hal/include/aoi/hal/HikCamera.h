@@ -32,33 +32,16 @@ public:
     // Apply a centered crop region. offsetX/offsetY are top-left in pixels
     // relative to the full sensor; width/height are the cropped size.
     // On MVS branch: stops grabbing, sets OffsetX/OffsetY/Width/Height on
-    // the sensor, restarts grabbing. On MOCK branch: applies a Qt-side
-    // QImage::copy() after each grab() until close() or setRoi(0,0,0,0).
-    // Returns true on success (MVS) or always true (MOCK).
+    // the sensor, restarts grabbing. Returns true on success.
     bool setRoi(int offsetX, int offsetY, int width, int height);
 
     // Apply a centered crop of the given width/height. The actual sensor
     // values for Width/Height are snapped to nInc and may differ slightly
     // from the requested ones; this routine then computes OffsetX/OffsetY
     // so the cropped region is centered in the full sensor frame.
-    //
-    // Procedure (MVS / GenICam safe ROI write):
-    //   1. StopGrabbing (if running).
-    //   2. Set OffsetX = 0, OffsetY = 0 (avoid clamp when expanding).
-    //   3. Read MVCC_INTVALUE for Width, Height, OffsetX, OffsetY (nInc of
-    //      OffsetX may differ from Width, so we read all four).
-    //   4. Round requested w/h down to nInc multiple, clamp to [nMin, nMax].
-    //   5. Write Width, Height, then read back actualW, actualH.
-    //   6. Compute x = (maxW - actualW) / 2, y = (maxH - actualH) / 2,
-    //      round to OffsetX/OffsetY nInc, clamp, write.
-    //   7. StartGrabbing. App layer picks up new actualW/actualH on next frame.
-    //
-    // On MOCK: no-op (returns true) - software crop is handled at the
-    // grab() layer via currentRoi_.
     bool setCenteredRoi(int width, int height);
 
-    // Disable crop. MVS: stops/restarts to revert OffsetX=0, Width=max.
-    // MOCK: clears the crop region.
+    // Disable hardware crop. Stops/restarts to revert OffsetX=0, Width=max.
     void clearRoi();
 
     struct RoiRect { int x; int y; int w; int h; };
@@ -72,7 +55,7 @@ private:
     void* handle_ = nullptr; // opaque MVS device handle
     void* payload_ = nullptr;
     bool grabbing_ = false;
-    RoiRect currentRoi_{0, 0, 0, 0}; // (0,0,0,0) = no crop
+    RoiRect currentRoi_{0, 0, 0, 0}; // last applied hardware ROI
     std::string lastError_;
 
     void setLastError(const char* what, int ret);

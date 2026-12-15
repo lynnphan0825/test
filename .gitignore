@@ -5,6 +5,7 @@ out/
 *.suo
 CMakeUserPresets.json
 build_*.bat
+!build_*.bat
 test_*.bat
 
 __pycache__/

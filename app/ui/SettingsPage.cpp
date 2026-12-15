@@ -37,14 +37,14 @@ SettingsPage::SettingsPage(QWidget* parent)
     form->addRow(modelLabel_, modelCombo_);
 
     ipLabel_ = new QLabel(this);
-    ipEdit_ = new QLineEdit("192.168.1.100", this);
+    ipEdit_ = new QLineEdit("192.168.100.10", this);
     form->addRow(ipLabel_, ipEdit_);
 
     exposureLabel_ = new QLabel(this);
     exposureSpin_ = new QSpinBox(this);
     exposureSpin_->setRange(1, 1000000);
     exposureSpin_->setSuffix(" us");
-    exposureSpin_->setValue(20000);
+    exposureSpin_->setValue(480000);
     form->addRow(exposureLabel_, exposureSpin_);
 
     gainLabel_ = new QLabel(this);
@@ -73,8 +73,7 @@ SettingsPage::SettingsPage(QWidget* parent)
     cropModeCombo_ = new QComboBox(this);
     cropModeCombo_->addItem("Off", 0);
     cropModeCombo_->addItem("Hardware (sensor ROI)", 1);
-    cropModeCombo_->addItem("Software (Qt crop)", 2);
-    cropModeCombo_->setCurrentIndex(0); // default: Off (slider hidden)
+    cropModeCombo_->setCurrentIndex(0);
     form->addRow(cropModeLabel_, cropModeCombo_);
 
     cropPctLabel_ = new QLabel(this);
@@ -100,7 +99,6 @@ SettingsPage::SettingsPage(QWidget* parent)
         cropPctValueLabel_->setText(QString::number(v) + "%");
     });
 
-    // Hide the crop% row when mode is "Off" (idx 0). Show for idx 1/2.
     auto updateCropRowVisibility = [this, cropRow]() {
         const bool showRow = cropModeCombo_->currentIndex() != 0;
         cropPctLabel_->setVisible(showRow);
@@ -175,6 +173,7 @@ void SettingsPage::setCropMode(int mode) {
     int idx = cropModeCombo_->findData(mode);
     if (idx >= 0) cropModeCombo_->setCurrentIndex(idx);
 }
+
 
 void SettingsPage::retranslate() {
     auto& lm = LanguageManager::instance();

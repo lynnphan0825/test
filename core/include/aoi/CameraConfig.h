@@ -15,13 +15,13 @@ namespace aoi {
 struct CameraConfig {
     std::string source = "file"; // "file" = folder image | "gige" = real Hikrobot camera
 
-    std::string ip; // gige only
+    std::string ip = "192.168.100.10"; // gige only
 
     std::string filePattern; // file only
 
     // Acquisition parameters
-    std::int64_t exposureUs = 100000; // 100 ms, qualified value
-    double gainDb = 1.0;
+    std::int64_t exposureUs = 480000; // 480 ms
+    double gainDb = 0.0;
     int blackLevel = 0;
     bool autoWhiteBalanceOnce = true;
     double frameRateFps = 5.0;
@@ -34,8 +34,8 @@ struct CameraConfig {
 
     // cropPct: percent of sensor area to KEEP, centered (100 = full frame).
     int cropPct = 100;
-    // cropMode: 0=Off, 1=Hardware ROI (sensor-side via MVS), 2=Software crop (Qt).
-    // HikCamera picks the best available: MVS SDK -> Hardware; MOCK_MODE -> Software.
+    // cropMode: 0=Off, 1=Hardware (sensor-side ROI via MVS SDK).
+    // Software (Qt-side) crop was removed; only Off and Hardware are supported.
     int cropMode = 0;
 };
 

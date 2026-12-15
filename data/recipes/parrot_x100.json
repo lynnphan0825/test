@@ -1,5 +1,5 @@
 {
-  " Name": "Parrot_X100",
+  "productName": "Parrot_X100",
   "fields": [
     {
       "name": "textBlock",
@@ -11,7 +11,7 @@
         "h": 520
       },
       "psm": 6,
-      "whitelist": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-.:/ "
+      "whitelist": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-.:/ "
     },
     {
       "name": "serialId",

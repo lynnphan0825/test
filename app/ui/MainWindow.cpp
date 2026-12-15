@@ -245,10 +245,13 @@ void MainWindow::setupCentralWidget() {
     settingsPage_->setGain(cfg_.gainDb);
     settingsPage_->setBlackLevel(cfg_.blackLevel);
     settingsPage_->setFrameRate(cfg_.frameRateFps);
+    settingsPage_->setCropMode(cfg_.cropMode);
+    settingsPage_->setCropPct(cfg_.cropPct);
 
     connect(settingsPage_, &SettingsPage::applyRequested, this,
             [this](const QString& type, const QString&, const QString& ip,
-                   int exposureUs, double gainDb, int blackLevel, double frameRateFps, int cropMode, int cropPct) {
+                   int exposureUs, double gainDb, int blackLevel, double frameRateFps,
+                   int cropMode, int cropPct) {
         cfg_.source = type.toStdString();
         cfg_.ip = ip.toStdString();
         cfg_.exposureUs = exposureUs;
@@ -611,8 +614,8 @@ void MainWindow::onCaptureRequested() {
     AppLogger::instance().info("Capture requested, saving in background");
     (void)QtConcurrent::run([frame, dir, this]() {
         const QString stamp = QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss_zzz");
-        const QString path = QString("%1/cap_%2.png").arg(dir).arg(stamp);
-        if (!frame.save(path, "PNG")) {
+        const QString path = QString("%1/cap_%2.bmp").arg(dir).arg(stamp);
+        if (!frame.save(path, "BMP")) {
             QMetaObject::invokeMethod(this, [this, path]() {
                 AppLogger::instance().error(QString("Capture save failed: %1").arg(path));
             }, Qt::QueuedConnection);
