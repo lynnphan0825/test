@@ -77,6 +77,11 @@ if(WIN32)
 endif()
 
 add_custom_target(aoi_assets
+  # Copies are done with copy_if_different / copy_directory_if_different and never
+  # with `cmake -E rm -rf` first: the app may be running from this output directory
+  # and hold theme.qss or a sample image open, so deleting the folder would fail
+  # halfway and leave data/samples or data/recipes emptied. Never deleting also
+  # means unchanged files are not rewritten at all.
   COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:aoi_app>/i18n"
   COMMAND ${CMAKE_COMMAND} -E copy_if_different
           "${CMAKE_CURRENT_SOURCE_DIR}/theme.qss"
@@ -87,9 +92,7 @@ add_custom_target(aoi_assets
   COMMAND ${CMAKE_COMMAND} -E copy_if_different
           "${CMAKE_CURRENT_SOURCE_DIR}/auth/users.json"
           "$<TARGET_FILE_DIR:aoi_app>/users.json"
-  COMMAND ${CMAKE_COMMAND} -E rm -rf "$<TARGET_FILE_DIR:aoi_app>/images"
-  COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:aoi_app>/images"
-  COMMAND ${CMAKE_COMMAND} -E copy_directory
+  COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
           "${CMAKE_SOURCE_DIR}/images"
           "$<TARGET_FILE_DIR:aoi_app>/images"
   COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:aoi_app>/fonts"
@@ -106,14 +109,10 @@ add_custom_target(aoi_assets
   COMMAND ${CMAKE_COMMAND} -E copy_if_different
           "${CMAKE_CURRENT_SOURCE_DIR}/../assets/icons/parrot_aoi.png"
           "$<TARGET_FILE_DIR:aoi_app>/icons/parrot_aoi.png"
-  COMMAND ${CMAKE_COMMAND} -E rm -rf "$<TARGET_FILE_DIR:aoi_app>/data/samples"
-  COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:aoi_app>/data/samples"
-  COMMAND ${CMAKE_COMMAND} -E copy_directory
+  COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
           "${CMAKE_SOURCE_DIR}/data/samples"
           "$<TARGET_FILE_DIR:aoi_app>/data/samples"
-  COMMAND ${CMAKE_COMMAND} -E rm -rf "$<TARGET_FILE_DIR:aoi_app>/data/recipes"
-  COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:aoi_app>/data/recipes"
-  COMMAND ${CMAKE_COMMAND} -E copy_directory
+  COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
           "${CMAKE_SOURCE_DIR}/data/recipes"
           "$<TARGET_FILE_DIR:aoi_app>/data/recipes"
   COMMENT "Syncing theme.qss, i18n, users.json, images, fonts, icons, data/samples and data/recipes to the output directory"
