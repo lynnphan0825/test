@@ -115,6 +115,10 @@ void CameraPage::setPreviewState(FrameView::State state) { preview_->setState(st
 
 void CameraPage::setHint(const QString& text) { preview_->setHint(text); }
 
+void CameraPage::setOverlays(const QVector<FrameView::Overlay>& overlays) {
+    preview_->setOverlays(overlays);
+}
+
 void CameraPage::retranslate() {
     auto& lm = LanguageManager::instance();
     sourceCaption_->setText(lm.text("camera.source"));

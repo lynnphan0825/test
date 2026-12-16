@@ -1,8 +1,9 @@
-﻿#include "MainPage.h"
+#include "MainPage.h"
 
-#include <QVBoxLayout>
+#include <QFrame>
 #include <QHBoxLayout>
 #include <QStyle>
+#include <QVBoxLayout>
 
 #include "FrameThread.h"
 #include "LanguageManager.h"
@@ -10,66 +11,96 @@
 MainPage::MainPage(QWidget* parent)
     : QFrame(parent) {
     setObjectName("pageFrame");
+    setProperty("role", "main");
 
     auto* layout = new QVBoxLayout(this);
-    layout->setSpacing(0);
-    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(12);
+    layout->setContentsMargins(16, 14, 16, 14);
 
-    view_ = new FrameView(this);
-    layout->addWidget(view_, 1);
+    // (1) Live camera viewport wrapped in a clean bordered card
+    auto* previewCard = new QFrame(this);
+    previewCard->setObjectName("mainPreviewCard");
+    auto* previewLayout = new QVBoxLayout(previewCard);
+    previewLayout->setContentsMargins(4, 4, 4, 4);
+    previewLayout->setSpacing(0);
 
+    view_ = new FrameView(previewCard);
+    previewLayout->addWidget(view_);
+    layout->addWidget(previewCard, 1);
+
+    // (2) Inspection status banner + high-contrast OK/NG count pills
     resultBanner_ = new QFrame(this);
     resultBanner_->setObjectName("resultBanner");
-    resultBanner_->setFixedHeight(110);
+    resultBanner_->setFixedHeight(76);
 
     auto* bannerLayout = new QHBoxLayout(resultBanner_);
-    bannerLayout->setContentsMargins(24, 16, 24, 16);
-    bannerLayout->setSpacing(24);
+    bannerLayout->setContentsMargins(16, 10, 16, 10);
+    bannerLayout->setSpacing(12);
 
-    auto* countLayout = new QVBoxLayout();
-    countLayout->setSpacing(4);
-    okCountLabel_ = new QLabel("0", this);
+    auto* okPill = new QFrame(resultBanner_);
+    okPill->setObjectName("bannerCountPill");
+    auto* okPillLayout = new QHBoxLayout(okPill);
+    okPillLayout->setContentsMargins(12, 4, 12, 4);
+    okPillLayout->setSpacing(8);
+    auto* okCap = new QLabel(okPill);
+    okCap->setObjectName("bannerOkCaption");
+    okCountLabel_ = new QLabel("0", okPill);
     okCountLabel_->setObjectName("countLabel");
     okCountLabel_->setProperty("state", "ok");
-    okCountLabel_->setMinimumWidth(80);
-    ngCountLabel_ = new QLabel("0", this);
+    okPillLayout->addWidget(okCap);
+    okPillLayout->addWidget(okCountLabel_);
+
+    auto* ngPill = new QFrame(resultBanner_);
+    ngPill->setObjectName("bannerCountPill");
+    auto* ngPillLayout = new QHBoxLayout(ngPill);
+    ngPillLayout->setContentsMargins(12, 4, 12, 4);
+    ngPillLayout->setSpacing(8);
+    auto* ngCap = new QLabel(ngPill);
+    ngCap->setObjectName("bannerNgCaption");
+    ngCountLabel_ = new QLabel("0", ngPill);
     ngCountLabel_->setObjectName("countLabel");
     ngCountLabel_->setProperty("state", "ng");
-    ngCountLabel_->setMinimumWidth(80);
-    countLayout->addWidget(okCountLabel_);
-    countLayout->addWidget(ngCountLabel_);
-    bannerLayout->addLayout(countLayout);
+    ngPillLayout->addWidget(ngCap);
+    ngPillLayout->addWidget(ngCountLabel_);
 
-    resultStateLabel_ = new QLabel("IDLE", this);
+    bannerLayout->addWidget(okPill);
+    bannerLayout->addWidget(ngPill);
+
+    resultStateLabel_ = new QLabel("IDLE", resultBanner_);
     resultStateLabel_->setObjectName("resultState");
     resultStateLabel_->setAlignment(Qt::AlignCenter);
-    resultStateLabel_->setMinimumWidth(280);
+    resultStateLabel_->setMinimumWidth(220);
     bannerLayout->addWidget(resultStateLabel_, 1);
 
     layout->addWidget(resultBanner_);
 
-    auto* buttonLayout = new QHBoxLayout();
-    buttonLayout->setSpacing(16);
-    buttonLayout->setContentsMargins(24, 16, 24, 16);
+    // (3) Action dock bar
+    auto* actionBar = new QFrame(this);
+    actionBar->setObjectName("mainActionBar");
+    auto* buttonLayout = new QHBoxLayout(actionBar);
+    buttonLayout->setSpacing(12);
+    buttonLayout->setContentsMargins(14, 10, 14, 10);
 
-    startButton_ = new QPushButton(this);
+    startButton_ = new QPushButton(actionBar);
     startButton_->setObjectName("startButton");
-    stopButton_ = new QPushButton(this);
+    startButton_->setCursor(Qt::PointingHandCursor);
+    stopButton_ = new QPushButton(actionBar);
     stopButton_->setObjectName("stopButton");
-    triggerButton_ = new QPushButton(this);
+    stopButton_->setCursor(Qt::PointingHandCursor);
+    triggerButton_ = new QPushButton(actionBar);
     triggerButton_->setObjectName("triggerButton");
-    captureButton_ = new QPushButton(this);
+    triggerButton_->setCursor(Qt::PointingHandCursor);
+    captureButton_ = new QPushButton(actionBar);
     captureButton_->setObjectName("captureButton");
-    captureButton_->setMinimumWidth(140);
-    captureButton_->setMinimumHeight(40);
+    captureButton_->setCursor(Qt::PointingHandCursor);
 
     buttonLayout->addWidget(startButton_);
     buttonLayout->addWidget(stopButton_);
     buttonLayout->addWidget(triggerButton_);
-    buttonLayout->addStretch();
+    buttonLayout->addStretch(1);
     buttonLayout->addWidget(captureButton_);
 
-    layout->addLayout(buttonLayout);
+    layout->addWidget(actionBar);
 
     connect(startButton_, &QPushButton::clicked, this, &MainPage::startRequested);
     connect(stopButton_, &QPushButton::clicked, this, &MainPage::stopRequested);
@@ -115,6 +146,10 @@ void MainPage::setPreviewError(const QString& text) {
     view_->setErrorText(text);
 }
 
+void MainPage::setOverlays(const QVector<FrameView::Overlay>& overlays) {
+    view_->setOverlays(overlays);
+}
+
 void MainPage::setProdMode(bool isProd) {
     auto& lm = LanguageManager::instance();
     startButton_->setEnabled(isProd);
@@ -129,6 +164,14 @@ void MainPage::retranslate() {
     stopButton_->setText(lm.text("action.stop"));
     triggerButton_->setText(lm.text("action.trigger"));
     captureButton_->setText(lm.text("action.capture"));
+
+    if (auto* okCap = findChild<QLabel*>(QStringLiteral("bannerOkCaption"))) {
+        okCap->setText(lm.text("panel.ok_count"));
+    }
+    if (auto* ngCap = findChild<QLabel*>(QStringLiteral("bannerNgCaption"))) {
+        ngCap->setText(lm.text("panel.ng_count"));
+    }
+
     updateResultBanner();
 }
 

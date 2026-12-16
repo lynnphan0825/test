@@ -21,6 +21,7 @@ class CameraPage;
 class MotionPage;
 class DiagnosticsPage;
 class SettingsPage;
+class BoundedPage;
 class ProductData;
 
 enum class UserRole { Operator, Engineer };
@@ -64,6 +65,7 @@ private:
     void applyModeToUi();
     QString findI18nPath() const;
     QString findThemePath() const;
+    void refreshOverlays();
 
     aoi::CameraConfig cfg_;
     FrameThread* thread_ = nullptr;
@@ -74,6 +76,7 @@ private:
     QAction* cameraAction_ = nullptr;
     QAction* motionAction_ = nullptr;
     QAction* diagnosticsAction_ = nullptr;
+    QAction* boundedAction_ = nullptr;
     QAction* settingsAction_ = nullptr;
     QAction* modeAction_ = nullptr;
     QAction* importAction_ = nullptr;
@@ -88,6 +91,7 @@ private:
     MotionPage* motionPage_ = nullptr;
     DiagnosticsPage* diagnosticsPage_ = nullptr;
     SettingsPage* settingsPage_ = nullptr;
+    BoundedPage* boundedPage_ = nullptr;
 
     ProductData* productData_ = nullptr;
     QString currentProductType_;

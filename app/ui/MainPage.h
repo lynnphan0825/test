@@ -26,6 +26,7 @@ public:
     void setPreviewState(FrameView::State state);
     void setHint(const QString& text);
     void setPreviewError(const QString& text);
+    void setOverlays(const QVector<FrameView::Overlay>& overlays);
     bool hasPreview() const { return view_->hasImage(); }
     int okCount() const { return okCount_; }
     int ngCount() const { return ngCount_; }

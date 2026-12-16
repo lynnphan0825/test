@@ -40,6 +40,17 @@ Recipe Recipe::loadFromJson(const QString& path, QString* error) {
     }
     const auto obj = doc.object();
     r.productName = obj.value(QStringLiteral("productName")).toString();
+
+    // Optional "frame" block: absent in older recipes, which keeps frameSize invalid
+    // and frameCropPct at 0.
+    const auto frame = obj.value(QStringLiteral("frame")).toObject();
+    const int frameW = frame.value(QStringLiteral("w")).toInt(0);
+    const int frameH = frame.value(QStringLiteral("h")).toInt(0);
+    if (frameW > 0 && frameH > 0) {
+        r.frameSize = QSize(frameW, frameH);
+    }
+    r.frameCropPct = frame.value(QStringLiteral("cropPct")).toInt(0);
+
     const auto arr = obj.value(QStringLiteral("fields")).toArray();
     for (const auto& v : arr) {
         const auto fo = v.toObject();
@@ -51,6 +62,8 @@ Recipe Recipe::loadFromJson(const QString& path, QString* error) {
         rd.invert        = fo.value(QStringLiteral("invert")).toBool(false);
         rd.templatePath = fo.value(QStringLiteral("templatePath")).toString();
         rd.matchThreshold = fo.value(QStringLiteral("matchThreshold")).toDouble(0.85);
+        rd.enabled      = fo.value(QStringLiteral("enabled")).toBool(true);
+        rd.expected     = fo.value(QStringLiteral("expected")).toString();
         const auto roi = fo.value(QStringLiteral("roi")).toObject();
         rd.roi = QRect(
             roi.value(QStringLiteral("x")).toInt(0),
@@ -66,6 +79,120 @@ Recipe makeDefaultRecipe() {
     Recipe r;
     r.productName = QStringLiteral("default");
     return r;
+}
+
+namespace {
+
+// Writes bytes to target, creating the parent directory first. Returns false and
+// fills error on failure.
+bool writeRecipeBytes(const QString& target, const QByteArray& bytes, QString* error) {
+    const QString parent = QFileInfo(target).absolutePath();
+    if (!parent.isEmpty() && !QDir().mkpath(parent)) {
+        if (error) *error = QStringLiteral("cannot create directory %1").arg(parent);
+        return false;
+    }
+    QFile f(target);
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        if (error) *error = f.errorString();
+        return false;
+    }
+    const qint64 written = f.write(bytes);
+    if (written != bytes.size()) {
+        if (error) *error = f.errorString();
+        f.close();
+        return false;
+    }
+    return f.flush();
+}
+
+}  // namespace
+
+bool Recipe::saveToJson(const QString& path, QString* error) const {
+    QJsonObject obj;
+    obj.insert(QStringLiteral("productName"), productName);
+
+    if (frameSize.isValid()) {
+        QJsonObject frame;
+        frame.insert(QStringLiteral("w"), frameSize.width());
+        frame.insert(QStringLiteral("h"), frameSize.height());
+        frame.insert(QStringLiteral("cropPct"), frameCropPct);
+        obj.insert(QStringLiteral("frame"), frame);
+    }
+
+    QJsonArray fields;
+    for (const auto& rd : rois) {
+        QJsonObject fo;
+        fo.insert(QStringLiteral("name"), rd.name);
+        fo.insert(QStringLiteral("type"), rd.type);
+        fo.insert(QStringLiteral("enabled"), rd.enabled);
+
+        QJsonObject roi;
+        roi.insert(QStringLiteral("x"), rd.roi.x());
+        roi.insert(QStringLiteral("y"), rd.roi.y());
+        roi.insert(QStringLiteral("w"), rd.roi.width());
+        roi.insert(QStringLiteral("h"), rd.roi.height());
+        fo.insert(QStringLiteral("roi"), roi);
+
+        if (!rd.whitelist.isEmpty()) {
+            fo.insert(QStringLiteral("whitelist"), rd.whitelist);
+        }
+        fo.insert(QStringLiteral("psm"), rd.psm);
+        fo.insert(QStringLiteral("invert"), rd.invert);
+        fo.insert(QStringLiteral("matchThreshold"), rd.matchThreshold);
+        if (!rd.expected.isEmpty()) {
+            fo.insert(QStringLiteral("expected"), rd.expected);
+        }
+        if (!rd.templatePath.isEmpty()) {
+            fo.insert(QStringLiteral("templatePath"), rd.templatePath);
+        }
+        fields.push_back(fo);
+    }
+    obj.insert(QStringLiteral("fields"), fields);
+
+    const QByteArray bytes = QJsonDocument(obj).toJson(QJsonDocument::Indented);
+
+    QString writeErr;
+    if (!writeRecipeBytes(path, bytes, &writeErr)) {
+        if (error) *error = QStringLiteral("%1: %2").arg(path, writeErr);
+        AppLogger::instance().error(QStringLiteral("Recipe save failed: %1 (%2)").arg(path, writeErr));
+        return false;
+    }
+    AppLogger::instance().info(QStringLiteral("Recipe saved: %1").arg(path));
+
+    // InspectionRunner only reads the deployed recipes directory, so mirror the
+    // same bytes there. A failing mirror never fails the save.
+    const QString mirrorDir = recipesDir();
+    if (!mirrorDir.isEmpty()) {
+        const QString mirrorPath = mirrorDir + QLatin1Char('/') + QFileInfo(path).fileName();
+        if (QDir::cleanPath(mirrorPath) != QDir::cleanPath(path)) {
+            QString mirrorErr;
+            if (writeRecipeBytes(mirrorPath, bytes, &mirrorErr)) {
+                AppLogger::instance().info(QStringLiteral("Recipe mirrored to: %1").arg(mirrorPath));
+            } else {
+                AppLogger::instance().warn(QStringLiteral("Recipe mirror failed: %1 (%2)")
+                                               .arg(mirrorPath, mirrorErr));
+            }
+        }
+    }
+    return true;
+}
+
+QString Recipe::recipesDir(QString* error) {
+    for (const QString& dir : recipeDirCandidates()) {
+        if (QDir(dir).exists()) return dir;
+    }
+    if (error) {
+        *error = QStringLiteral("recipes directory not found (tried appDir/data/recipes, ../data/recipes, data/recipes)");
+    }
+    return {};
+}
+
+QString Recipe::recipesWriteDir() {
+#ifdef AOI_DATA_SOURCE_DIR
+    const QString sourceDir = QStringLiteral(AOI_DATA_SOURCE_DIR) + QStringLiteral("/recipes");
+    if (QDir(sourceDir).exists()) return sourceDir;
+#endif
+    return recipesDir();
 }
 
 

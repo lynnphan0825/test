@@ -33,6 +33,11 @@ get_target_property(_qtg_includes Qt6::Gui INTERFACE_INCLUDE_DIRECTORIES)
 target_include_directories(aoi_services PUBLIC ${_qtc_includes} ${_qtg_includes})
 target_include_directories(aoi_services PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
+# Recipe.cpp lives in this static lib, so the define has to be set here (a define on
+# aoi_app would never reach it). Recipe::recipesWriteDir() writes recipes into the
+# source data/recipes directory when it exists.
+target_compile_definitions(aoi_services PRIVATE AOI_DATA_SOURCE_DIR="${CMAKE_SOURCE_DIR}/data")
+
 if(AOI_MOCK_MODE)
   message(STATUS "MotionService MOCK MODE")
   target_compile_definitions(aoi_services PUBLIC AOI_MOCK_MODE=1)

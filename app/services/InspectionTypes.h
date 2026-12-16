@@ -16,6 +16,8 @@ struct RoiDef {
     bool    invert = false;  // default false; recipe can override per field
     QString templatePath;    // absolute path to template image (for "logo")
     double  matchThreshold = 0.85; // normalized cross-correlation min for "logo"
+    bool    enabled = true;  // false: field stays in the recipe but is not inspected
+    QString expected;        // expected text, carried through for recipe authoring
 };
 
 // One ROI result from a scan.

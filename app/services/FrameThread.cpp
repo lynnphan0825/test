@@ -87,12 +87,23 @@ void FrameThread::run() {
     emit connected(true);
 
     aoi::Frame frame;
+    QString lastError;
+    int failStreak = 0;
     while (!stop_.load()) {
         if (!camera->grab(frame, 2000)) {
             const QString err = cameraLastError(camera.get());
-            if (!err.isEmpty()) emit failed(err);
+            ++failStreak;
+            // A persistent failure must not flood the log: report a new message
+            // immediately, then repeat the same one only every 50 attempts.
+            if (!err.isEmpty() && (err != lastError || failStreak % 50 == 0)) {
+                emit failed(err);
+                lastError = err;
+            }
+            QThread::msleep(200);
             continue;
         }
+        lastError.clear();
+        failStreak = 0;
         const QImage image = toQImage(frame);
         if (!image.isNull()) {
             emit frameReady(image, static_cast<quint64>(frame.frameId));
@@ -108,7 +119,7 @@ void FrameThread::applyConfig(aoi::CameraConfig cfg) {
 
     // Signal run() to exit at the next stop_ check, wait for it, then restart
     // with the new cfg_. requestStop() + wait() is safe because the grab loop
-    // checks stop_ each iteration (~ms scale).
+    // checks stop_ each iteration (up to ~200 ms while the source is failing).
     requestStop();
     wait();
     stop_.store(false);

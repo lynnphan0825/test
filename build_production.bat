@@ -96,5 +96,6 @@ if errorlevel 1 (
 
 echo === Done ===
 echo Binary: !BUILD_DIR!\app\Release\aoi_app.exe
+echo Package with: deploy.bat Release build\app
 endlocal
 exit /b 0

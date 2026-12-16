@@ -22,6 +22,16 @@ add_executable(test_applogger test_applogger.cpp)
 target_link_libraries(test_applogger PRIVATE aoi_services)
 add_test(NAME applogger COMMAND test_applogger)
 
+add_executable(test_recipe test_recipe.cpp)
+target_link_libraries(test_recipe PRIVATE aoi_services)
+add_test(
+  NAME test_recipe
+  COMMAND test_recipe "${CMAKE_SOURCE_DIR}/data/recipes"
+  # Keep the working dir inside the build tree so Recipe::recipesDir() cannot find a
+  # stray data/recipes and mirror the test recipes into the source tree.
+  WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+)
+
 add_executable(test_inspectionrunner test_inspectionrunner.cpp)
 target_link_libraries(test_inspectionrunner PRIVATE aoi_services)
 add_test(NAME inspectionrunner COMMAND test_inspectionrunner)

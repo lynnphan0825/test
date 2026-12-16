@@ -28,6 +28,7 @@ qt_add_executable(aoi_app
   ui/CameraPage.cpp
   ui/DiagnosticsPage.cpp
   ui/SettingsPage.cpp
+  ui/BoundedPage.cpp
   services/FrameThread.cpp
   services/LanguageManager.cpp
   ui/MotionPage.cpp
@@ -61,6 +62,7 @@ endif()
 
 target_compile_definitions(aoi_app PRIVATE
   AOI_I18N_DIR="${CMAKE_CURRENT_SOURCE_DIR}/i18n"
+  AOI_DATA_SOURCE_DIR="${CMAKE_SOURCE_DIR}/data"
 )
 
 if(WIN32)

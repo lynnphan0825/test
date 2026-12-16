@@ -3,8 +3,14 @@ REM Package AoiSystem for deployment to the production PC.
 REM Output: out\AoiSystem_v0.1.0_x64.zip with aoi_app.exe, Qt DLLs, plugins,
 REM         i18n, theme, fonts, icons, data and a bundled Tesseract-OCR.
 REM
-REM Usage: deploy.bat [Release|Debug]   (default: Release)
-REM        Build that config first, e.g. build.bat Release
+REM Usage: deploy.bat [Release|Debug] [app_dir]   (default: Release)
+REM        Ninja tree: build that config first, e.g. build.bat Release
+REM        Visual Studio tree (build_production.bat): pass the exe folder,
+REM        e.g. deploy.bat Release build\app   - it also looks in app\<config>
+REM
+REM OCR languages bundled with Tesseract (tessdata is ~338 MB in full, ~7 MB for
+REM these three). Override before running, e.g. set TESSERACT_LANGS=eng vie chi_sim
+if not defined TESSERACT_LANGS set "TESSERACT_LANGS=eng vie chi_sim"
 
 setlocal EnableDelayedExpansion
 
@@ -17,9 +23,17 @@ set "BUILD_DIR=%AOI_ROOT%\out\build\x64-%CONFIG%"
 set "OUT_DIR=%AOI_ROOT%\out\package"
 set "OUT_ZIP=%AOI_ROOT%\out\AoiSystem_v0.1.0_x64.zip"
 
-if not exist "%BUILD_DIR%\app\aoi_app.exe" (
-    echo [ERROR] %BUILD_DIR%\app\aoi_app.exe not found.
+REM Folder that holds aoi_app.exe and its windeployqt output. A Visual Studio
+REM multi-config tree puts them in app\<Config>, a Ninja tree in app\.
+set "APP_DIR=%~2"
+if "%APP_DIR%"=="" set "APP_DIR=%BUILD_DIR%\app"
+if not "%APP_DIR:~1,1%"==":" set "APP_DIR=%AOI_ROOT%\%APP_DIR%"
+if not exist "%APP_DIR%\aoi_app.exe" if exist "%APP_DIR%\%CONFIG%\aoi_app.exe" set "APP_DIR=%APP_DIR%\%CONFIG%"
+
+if not exist "%APP_DIR%\aoi_app.exe" (
+    echo [ERROR] %APP_DIR%\aoi_app.exe not found.
     echo         Run: build.bat %CONFIG%
+    echo         or pass the folder that holds the exe: deploy.bat %CONFIG% build\app
     exit /b 1
 )
 
@@ -27,10 +41,10 @@ if not exist "%OUT_DIR%" mkdir "%OUT_DIR%"
 if exist "%OUT_ZIP%" del "%OUT_ZIP%"
 
 echo === Copying executable + assets ===
-copy /Y "%BUILD_DIR%\app\aoi_app.exe"       "%OUT_DIR%\" >nul
-copy /Y "%BUILD_DIR%\app\theme.qss"         "%OUT_DIR%\" >nul
-copy /Y "%BUILD_DIR%\app\users.json"        "%OUT_DIR%\" >nul
-copy /Y "%BUILD_DIR%\app\*.dll"             "%OUT_DIR%\" >nul
+copy /Y "%APP_DIR%\aoi_app.exe"       "%OUT_DIR%\" >nul
+copy /Y "%APP_DIR%\theme.qss"         "%OUT_DIR%\" >nul
+copy /Y "%APP_DIR%\users.json"        "%OUT_DIR%\" >nul
+copy /Y "%APP_DIR%\*.dll"             "%OUT_DIR%\" >nul
 copy /Y "%BUILD_DIR%\core\aoi_core.lib"     "%OUT_DIR%\" >nul 2>&1
 copy /Y "%BUILD_DIR%\tests\aoi_tests.exe"   "%OUT_DIR%\" >nul 2>&1
 
@@ -50,11 +64,11 @@ if exist "%OUT_DIR%\APS168x64.dll" del /F /Q "%OUT_DIR%\APS168x64.dll" >nul 2>&1
 
 REM Qt platform / format / style plugins (sub-folders)
 for %%D in (platforms imageformats iconengines styles tls generic networkinformation) do (
-    if exist "%BUILD_DIR%\app\%%D" xcopy /E /I /Y "%BUILD_DIR%\app\%%D" "%OUT_DIR%\%%D\" >nul
+    if exist "%APP_DIR%\%%D" xcopy /E /I /Y "%APP_DIR%\%%D" "%OUT_DIR%\%%D\" >nul
 )
 
 REM i18n (so vi.json / en.json / zh.json ship together with the exe)
-if exist "%BUILD_DIR%\app\i18n" xcopy /E /I /Y "%BUILD_DIR%\app\i18n" "%OUT_DIR%\i18n\" >nul
+if exist "%APP_DIR%\i18n" xcopy /E /I /Y "%APP_DIR%\i18n" "%OUT_DIR%\i18n\" >nul
 
 REM Branding images (login_bg.jfif, etc.)
 if exist "%AOI_ROOT%\images" (
@@ -70,9 +84,9 @@ if exist "%AOI_ROOT%\assets\icons" (
 )
 
 REM Custom fonts (Roboto Slab, etc.) - used by login dialog + headings
-if exist "%BUILD_DIR%\app\fonts" (
+if exist "%APP_DIR%\fonts" (
     if not exist "%OUT_DIR%\fonts" mkdir "%OUT_DIR%\fonts"
-    xcopy /E /I /Y "%BUILD_DIR%\app\fonts" "%OUT_DIR%\fonts\" >nul
+    xcopy /E /I /Y "%APP_DIR%\fonts" "%OUT_DIR%\fonts\" >nul
     echo [OK] Copied fonts
 )
 
@@ -101,6 +115,23 @@ if not "!TESS_SRC!"=="" (
     if exist "%OUT_DIR%\Tesseract-OCR" rmdir /S /Q "%OUT_DIR%\Tesseract-OCR"
     xcopy /E /I /Y "!TESS_SRC!" "%OUT_DIR%\Tesseract-OCR\" >nul
     echo [OK] Bundled Tesseract from !TESS_SRC!
+    REM Keep only the languages this product reads. The full tessdata set is
+    REM ~338 MB across 129 files; eng + vie + chi_sim are ~7 MB together.
+    if exist "%OUT_DIR%\Tesseract-OCR\tessdata" (
+        set "TESS_KEEP="
+        for %%L in (!TESSERACT_LANGS!) do set "TESS_KEEP=!TESS_KEEP! %%L.traineddata"
+        for %%F in ("%OUT_DIR%\Tesseract-OCR\tessdata\*.traineddata") do (
+            set "TESS_HIT="
+            for %%K in (!TESS_KEEP!) do if /I "%%~nxF"=="%%K" set "TESS_HIT=1"
+            if "!TESS_HIT!"=="" del /Q "%%~fF"
+        )
+        for %%L in (!TESSERACT_LANGS!) do (
+            if not exist "%OUT_DIR%\Tesseract-OCR\tessdata\%%L.traineddata" (
+                echo [WARN] language not available in !TESS_SRC!\tessdata: %%L
+            )
+        )
+        echo [OK] tessdata trimmed to: !TESSERACT_LANGS!
+    )
 ) else (
     echo [WARN] Tesseract not found locally; OCR will be unavailable on PC-prod
     echo        unless Tesseract-OCR is installed there, or set TESSERACT_PATH
@@ -154,6 +185,7 @@ REM README
     echo OCR:
     echo   Uses bundled Tesseract-OCR\tesseract.exe if present, otherwise looks for
     echo   a local install ^(Program Files, %%LOCALAPPDATA%%^) or TESSERACT_EXE.
+    echo   Bundled languages: %TESSERACT_LANGS% ^(set TESSERACT_LANGS=... to change^)
 ) > "%OUT_DIR%\README.txt"
 
 echo === Creating zip ===

@@ -21,6 +21,7 @@ public:
     void setPreviewImage(const QImage& image);
     void setPreviewState(FrameView::State state);
     void setHint(const QString& text);
+    void setOverlays(const QVector<FrameView::Overlay>& overlays);
     void retranslate();
 
 private:

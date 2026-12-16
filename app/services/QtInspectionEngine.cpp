@@ -102,6 +102,7 @@ namespace {
 
             bool overall = true;
             for (const auto& def : rois) {
+                if (!def.enabled) continue;
                 const QImage cropped = frame.copy(def.roi);
 
                 if (def.type == QStringLiteral("logo")) {

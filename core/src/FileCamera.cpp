@@ -1,6 +1,7 @@
 #include "aoi/FileCamera.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <cstring>
 #include <fstream>
 #include <system_error>
@@ -239,16 +240,24 @@ bool FileCamera::grab(Frame& out, int timeoutMs) {
     }
 
     Frame frame;
-    if (!loadBmp(files_[next_], frame)) {
-        setLastError("failed to load bmp: " + files_[next_].string());
-        return false;
+    // Try each file once: a single unreadable/removed sample must not stop the
+    // feed when other samples in the folder are still loadable.
+    const std::size_t count = files_.size();
+    for (std::size_t attempt = 0; attempt < count; ++attempt) {
+        const fs::path candidate = files_[next_];
+        if (loadBmp(candidate, frame)) {
+            frame.frameId = frameId_++;
+            out = std::move(frame);
+            next_ = (next_ + 1) % count;
+            return true;
+        }
+        std::fprintf(stderr, "[FileCamera] skipping unreadable file: %s\n",
+                     candidate.string().c_str());
+        next_ = (next_ + 1) % count;
     }
 
-    frame.frameId = frameId_++;
-    out = std::move(frame);
-
-    next_ = (next_ + 1) % files_.size();
-    return true;
+    setLastError("no readable image in: " + files_[0].parent_path().string());
+    return false;
 }
 
 void FileCamera::close() {
