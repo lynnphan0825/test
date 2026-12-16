@@ -1,13 +1,21 @@
+# build trees (CMake / Visual Studio / Ninja)
 build/
 out/
 .vs/
+CMakeUserPresets.json
+
+# MSVC / IDE user files
 *.user
 *.suo
-CMakeUserPresets.json
-build_*.bat
-!build_*.bat
-test_*.bat
 
+# local scratch, logs and runtime output
+.scratch/
+*.log
+logs/
+captures/
+debug_*.png
+
+# python helpers (aoi_yolo_training lives outside this repo)
 __pycache__/
 *.pyc
 .venv/

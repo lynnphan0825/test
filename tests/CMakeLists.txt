@@ -1,4 +1,4 @@
-find_package(Qt6 REQUIRED COMPONENTS Core)
+find_package(Qt6 REQUIRED COMPONENTS Core Widgets)
 
 include_directories(${CMAKE_SOURCE_DIR}/app/services)
 
@@ -35,6 +35,17 @@ add_test(
 add_executable(test_inspectionrunner test_inspectionrunner.cpp)
 target_link_libraries(test_inspectionrunner PRIVATE aoi_services)
 add_test(NAME inspectionrunner COMMAND test_inspectionrunner)
+
+# Toast lives in the UI layer and needs a QApplication + a widget host, so this
+# test runs on the offscreen platform.
+add_executable(test_toast
+    test_toast.cpp
+    ${CMAKE_SOURCE_DIR}/app/ui/widgets/Toast.cpp)
+set_target_properties(test_toast PROPERTIES AUTOMOC ON)
+target_include_directories(test_toast PRIVATE ${CMAKE_SOURCE_DIR}/app/ui/widgets)
+target_link_libraries(test_toast PRIVATE Qt6::Widgets)
+add_test(NAME test_toast COMMAND test_toast)
+set_tests_properties(test_toast PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 add_executable(verify_hikcamera
     verify_hikcamera_compiles.cpp

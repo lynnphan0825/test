@@ -1458,3 +1458,696 @@ QFrame#pageFrame[role="main"] QPushButton#stopButton:disabled {
     border-color: #CBD5E1;
     color: #94A3B8;
 }
+
+/* ============================================================
+   18 CAMERA PAGE (Scoped to [role="camera"])
+   ============================================================ */
+
+QFrame#pageFrame[role="camera"] QWidget#camSideColumn,
+QFrame#pageFrame[role="camera"] QLabel {
+    background-color: transparent;
+}
+
+QFrame#pageFrame[role="camera"] QFrame#camCard,
+QFrame#pageFrame[role="camera"] QFrame#camPreviewCard {
+    background-color: #FFFFFF;
+    border: 1px solid #D0D7DE;
+    border-radius: 10px;
+}
+
+QFrame#pageFrame[role="camera"] QFrame#camHairline {
+    background-color: #EEF2F6;
+    border: none;
+    max-height: 1px;
+}
+
+QFrame#pageFrame[role="camera"] QLabel#camKeyLabel {
+    color: #64748B;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+QFrame#pageFrame[role="camera"] QLabel#camValueLabel {
+    color: #0F172A;
+    font-family: "Consolas", monospace;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+QFrame#pageFrame[role="camera"] QFrame#camMetricTile {
+    background-color: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 7px;
+}
+
+QFrame#pageFrame[role="camera"] QLabel#camTileCaption {
+    color: #64748B;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+QFrame#pageFrame[role="camera"] QLabel#camTileValue {
+    color: #0F172A;
+    font-family: "Consolas", monospace;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+QFrame#pageFrame[role="camera"] QFrame#camNoteBox {
+    background-color: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    border-left: 4px solid #2563EB;
+    border-radius: 6px;
+}
+
+QFrame#pageFrame[role="camera"] QLabel#camNoteLabel {
+    color: #1E40AF;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* ============================================================
+   19 SETTINGS PAGE (Scoped to [role="settings"])
+   ============================================================ */
+
+QFrame#pageFrame[role="settings"] QLabel,
+QFrame#pageFrame[role="settings"] QWidget#settingsBody,
+QFrame#pageFrame[role="settings"] QWidget#settingsSliderRow,
+QFrame#pageFrame[role="settings"] QSlider {
+    background-color: transparent;
+}
+
+QFrame#pageFrame[role="settings"] QFrame#settingsCard {
+    background-color: #FFFFFF;
+    border: 1px solid #D0D7DE;
+    border-radius: 10px;
+}
+
+QFrame#pageFrame[role="settings"] QFrame#settingsHeader {
+    background-color: #F8FAFC;
+    border: none;
+    border-bottom: 1px solid #E2E8F0;
+    border-top-left-radius: 9px;
+    border-top-right-radius: 9px;
+}
+
+QFrame#pageFrame[role="settings"] QFrame#settingsFooter {
+    background-color: #F8FAFC;
+    border: none;
+    border-top: 1px solid #E2E8F0;
+    border-bottom-left-radius: 9px;
+    border-bottom-right-radius: 9px;
+}
+
+QFrame#pageFrame[role="settings"] QFrame#settingsHairline {
+    background-color: #EEF2F6;
+    border: none;
+    max-height: 1px;
+    margin: 4px 0px;
+}
+
+QFrame#pageFrame[role="settings"] QLabel#settingsTitle {
+    color: #0F172A;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+QFrame#pageFrame[role="settings"] QLabel#settingsFieldLabel {
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+    min-width: 145px;
+}
+
+/* Inputs */
+QFrame#pageFrame[role="settings"] QComboBox,
+QFrame#pageFrame[role="settings"] QLineEdit {
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    padding: 5px 10px;
+    min-height: 24px;
+    color: #0F172A;
+    font-size: 13px;
+}
+
+QFrame#pageFrame[role="settings"] QLineEdit {
+    font-family: "Consolas", monospace;
+}
+
+QFrame#pageFrame[role="settings"] QComboBox:hover,
+QFrame#pageFrame[role="settings"] QLineEdit:hover {
+    border-color: #94A3B8;
+}
+
+QFrame#pageFrame[role="settings"] QComboBox:focus,
+QFrame#pageFrame[role="settings"] QComboBox:on,
+QFrame#pageFrame[role="settings"] QLineEdit:focus {
+    border-color: #1F6F5F;
+}
+
+QFrame#pageFrame[role="settings"] QComboBox QAbstractItemView {
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    selection-background-color: #E6F4F1;
+    selection-color: #0F172A;
+    outline: none;
+}
+
+QFrame#pageFrame[role="settings"] QSpinBox,
+QFrame#pageFrame[role="settings"] QDoubleSpinBox {
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    padding: 5px 28px 5px 10px;
+    min-height: 24px;
+    color: #0F172A;
+    font-family: "Consolas", monospace;
+    font-size: 13px;
+}
+
+QFrame#pageFrame[role="settings"] QSpinBox:hover,
+QFrame#pageFrame[role="settings"] QDoubleSpinBox:hover {
+    border-color: #94A3B8;
+}
+
+QFrame#pageFrame[role="settings"] QSpinBox:focus,
+QFrame#pageFrame[role="settings"] QDoubleSpinBox:focus {
+    border-color: #1F6F5F;
+}
+
+QFrame#pageFrame[role="settings"] QSpinBox::up-button,
+QFrame#pageFrame[role="settings"] QDoubleSpinBox::up-button {
+    subcontrol-origin: border;
+    subcontrol-position: top right;
+    width: 24px;
+    border-left: 1px solid #E2E8F0;
+    border-top-right-radius: 5px;
+    background-color: #F8FAFC;
+}
+
+QFrame#pageFrame[role="settings"] QSpinBox::down-button,
+QFrame#pageFrame[role="settings"] QDoubleSpinBox::down-button {
+    subcontrol-origin: border;
+    subcontrol-position: bottom right;
+    width: 24px;
+    border-left: 1px solid #E2E8F0;
+    border-top: 1px solid #E2E8F0;
+    border-bottom-right-radius: 5px;
+    background-color: #F8FAFC;
+}
+
+QFrame#pageFrame[role="settings"] QSpinBox::up-button:hover,
+QFrame#pageFrame[role="settings"] QDoubleSpinBox::up-button:hover,
+QFrame#pageFrame[role="settings"] QSpinBox::down-button:hover,
+QFrame#pageFrame[role="settings"] QDoubleSpinBox::down-button:hover {
+    background-color: #E2E8F0;
+}
+
+QFrame#pageFrame[role="settings"] QSpinBox::up-arrow,
+QFrame#pageFrame[role="settings"] QDoubleSpinBox::up-arrow {
+    image: none;
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-bottom: 5px solid #475569;
+}
+
+QFrame#pageFrame[role="settings"] QSpinBox::down-arrow,
+QFrame#pageFrame[role="settings"] QDoubleSpinBox::down-arrow {
+    image: none;
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 5px solid #475569;
+}
+
+/* Slider */
+QFrame#pageFrame[role="settings"] QSlider {
+    min-height: 26px;
+}
+
+QFrame#pageFrame[role="settings"] QSlider::groove:horizontal {
+    height: 6px;
+    background-color: #E2E8F0;
+    border-radius: 3px;
+}
+
+QFrame#pageFrame[role="settings"] QSlider::sub-page:horizontal {
+    background-color: #1F6F5F;
+    border-radius: 3px;
+}
+
+QFrame#pageFrame[role="settings"] QSlider::handle:horizontal {
+    background-color: #FFFFFF;
+    border: 2px solid #1F6F5F;
+    width: 14px;
+    height: 14px;
+    margin: -6px 0px;
+    border-radius: 9px;
+}
+
+QFrame#pageFrame[role="settings"] QSlider::handle:horizontal:hover {
+    background-color: #E6F4F1;
+    border-color: #18584B;
+}
+
+QFrame#pageFrame[role="settings"] QLabel#cropPctPill {
+    background-color: #E6F4F1;
+    color: #1F6F5F;
+    border: 1px solid #BFE0D9;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-family: "Consolas", monospace;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* Apply Button */
+QFrame#pageFrame[role="settings"] QPushButton#applySettingsButton {
+    font-family: "Segoe UI", sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    min-height: 22px;
+    min-width: 100px;
+    padding: 6px 24px;
+    border-radius: 7px;
+    background-color: #1F6F5F;
+    border: 1px solid #18584B;
+    color: #FFFFFF;
+}
+
+QFrame#pageFrame[role="settings"] QPushButton#applySettingsButton:hover {
+    background-color: #195B4E;
+    border-color: #13473D;
+}
+
+QFrame#pageFrame[role="settings"] QPushButton#applySettingsButton:pressed {
+    background-color: #14493F;
+}
+
+/* ============================================================
+   20 MOTION PAGE (Scoped to [role="motion"])
+   ============================================================ */
+
+QFrame#pageFrame[role="motion"] QLabel,
+QFrame#pageFrame[role="motion"] QWidget#motionCardBody {
+    background-color: transparent;
+}
+
+QFrame#pageFrame[role="motion"] QFrame#motionTopBar,
+QFrame#pageFrame[role="motion"] QFrame#motionCard {
+    background-color: #FFFFFF;
+    border: 1px solid #D0D7DE;
+    border-radius: 10px;
+}
+
+QFrame#pageFrame[role="motion"] QFrame#motionCardHeader {
+    background-color: #F8FAFC;
+    border: none;
+    border-bottom: 1px solid #E2E8F0;
+    border-top-left-radius: 9px;
+    border-top-right-radius: 9px;
+}
+
+QFrame#pageFrame[role="motion"] QFrame#motionCardFooter {
+    background-color: #F8FAFC;
+    border: none;
+    border-top: 1px solid #E2E8F0;
+    border-bottom-left-radius: 9px;
+    border-bottom-right-radius: 9px;
+}
+
+QFrame#pageFrame[role="motion"] QFrame#motionHairline {
+    background-color: #EEF2F6;
+    border: none;
+    max-height: 1px;
+}
+
+QFrame#pageFrame[role="motion"] QLabel#motionTitle {
+    color: #0F172A;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+QFrame#pageFrame[role="motion"] QLabel#motionCardTitle {
+    color: #0F172A;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+QFrame#pageFrame[role="motion"] QLabel#motionStatusPill {
+    border-radius: 6px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    background-color: #F1F5F9;
+    border: 1px solid #CBD5E1;
+    color: #475569;
+}
+
+QFrame#pageFrame[role="motion"] QLabel#motionStatusPill[state="idle"] {
+    background-color: #D1FAE5;
+    border-color: #10B981;
+    color: #065F46;
+}
+
+QFrame#pageFrame[role="motion"] QLabel#motionStatusPill[state="moving"] {
+    background-color: #DBEAFE;
+    border-color: #3B82F6;
+    color: #1E40AF;
+}
+
+QFrame#pageFrame[role="motion"] QLabel#motionStatusPill[state="error"] {
+    background-color: #FEE2E2;
+    border-color: #EF4444;
+    color: #991B1B;
+}
+
+QFrame#pageFrame[role="motion"] QLabel#motionErrorBanner {
+    background-color: #FEF2F2;
+    color: #991B1B;
+    border: 1px solid #FECACA;
+    border-left: 4px solid #DC2626;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+QFrame#pageFrame[role="motion"] QFrame#motionPosHero {
+    background-color: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+}
+
+QFrame#pageFrame[role="motion"] QLabel#motionHeroCaption {
+    color: #64748B;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+QFrame#pageFrame[role="motion"] QLabel#motionHeroValue {
+    color: #0F172A;
+    font-family: "Consolas", monospace;
+    font-size: 26px;
+    font-weight: 700;
+}
+
+QFrame#pageFrame[role="motion"] QLabel#motionKeyLabel {
+    color: #475569;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+QFrame#pageFrame[role="motion"] QLabel#motionValueLabel {
+    color: #0F172A;
+    font-family: "Consolas", monospace;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+QFrame#pageFrame[role="motion"] QLabel#motionBoolPill {
+    background-color: #F1F5F9;
+    color: #64748B;
+    border: 1px solid #CBD5E1;
+    border-radius: 9px;
+    padding: 1px 10px;
+    font-family: "Consolas", monospace;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+QFrame#pageFrame[role="motion"] QLabel#motionBoolPill[active="true"] {
+    background-color: #D1FAE5;
+    color: #065F46;
+    border-color: #10B981;
+}
+
+QFrame#pageFrame[role="motion"] QFrame#motionAxisRow {
+    background-color: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+}
+
+QFrame#pageFrame[role="motion"] QLabel#motionAxisLabel {
+    color: #0F172A;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* Motion Inputs */
+QFrame#pageFrame[role="motion"] QComboBox {
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    padding: 4px 10px;
+    min-height: 22px;
+    color: #0F172A;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+QFrame#pageFrame[role="motion"] QDoubleSpinBox {
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    padding: 4px 26px 4px 10px;
+    min-height: 24px;
+    color: #0F172A;
+    font-family: "Consolas", monospace;
+    font-size: 13px;
+}
+
+QFrame#pageFrame[role="motion"] QDoubleSpinBox:focus,
+QFrame#pageFrame[role="motion"] QComboBox:focus {
+    border-color: #1F6F5F;
+}
+
+QFrame#pageFrame[role="motion"] QDoubleSpinBox::up-button {
+    subcontrol-origin: border;
+    subcontrol-position: top right;
+    width: 22px;
+    border-left: 1px solid #E2E8F0;
+    border-top-right-radius: 5px;
+    background-color: #F8FAFC;
+}
+
+QFrame#pageFrame[role="motion"] QDoubleSpinBox::down-button {
+    subcontrol-origin: border;
+    subcontrol-position: bottom right;
+    width: 22px;
+    border-left: 1px solid #E2E8F0;
+    border-top: 1px solid #E2E8F0;
+    border-bottom-right-radius: 5px;
+    background-color: #F8FAFC;
+}
+
+QFrame#pageFrame[role="motion"] QDoubleSpinBox::up-arrow {
+    image: none;
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-bottom: 5px solid #475569;
+}
+
+QFrame#pageFrame[role="motion"] QDoubleSpinBox::down-arrow {
+    image: none;
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 5px solid #475569;
+}
+
+/* Motion Buttons */
+QFrame#pageFrame[role="motion"] QPushButton {
+    font-family: "Segoe UI", sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    min-height: 22px;
+    min-width: 78px;
+    padding: 6px 16px;
+    border-radius: 7px;
+    border: 1px solid #CBD5E1;
+    background-color: #FFFFFF;
+    color: #334155;
+}
+
+QFrame#pageFrame[role="motion"] QPushButton:hover {
+    background-color: #F1F5F9;
+    border-color: #94A3B8;
+}
+
+QFrame#pageFrame[role="motion"] QPushButton#jogButton {
+    min-width: 44px;
+    padding: 5px 10px;
+    font-family: "Consolas", monospace;
+    font-weight: 700;
+}
+
+QFrame#pageFrame[role="motion"] QPushButton#motionMoveButton {
+    background-color: #1F6F5F;
+    border-color: #18584B;
+    color: #FFFFFF;
+}
+
+QFrame#pageFrame[role="motion"] QPushButton#motionMoveButton:hover {
+    background-color: #195B4E;
+}
+
+QFrame#pageFrame[role="motion"] QPushButton#motionStopButton {
+    background-color: #FFFBEB;
+    border-color: #F59E0B;
+    color: #B45309;
+}
+
+QFrame#pageFrame[role="motion"] QPushButton#motionStopButton:hover {
+    background-color: #FEF3C7;
+}
+
+QFrame#pageFrame[role="motion"] QPushButton#estopButton {
+    background-color: #DC2626;
+    border-color: #B91C1C;
+    color: #FFFFFF;
+    font-weight: 700;
+    padding: 6px 20px;
+}
+
+QFrame#pageFrame[role="motion"] QPushButton#estopButton:hover {
+    background-color: #B91C1C;
+}
+
+/* ============================================================
+   21 DIAGNOSTICS PAGE (Scoped to [role="diagnostics"])
+   ============================================================ */
+
+QFrame#pageFrame[role="diagnostics"] QLabel,
+QFrame#pageFrame[role="diagnostics"] QCheckBox#diagCheck {
+    background-color: transparent;
+}
+
+QFrame#pageFrame[role="diagnostics"] QFrame#diagKpiCard,
+QFrame#pageFrame[role="diagnostics"] QFrame#diagCard {
+    background-color: #FFFFFF;
+    border: 1px solid #D0D7DE;
+    border-radius: 10px;
+}
+
+QFrame#pageFrame[role="diagnostics"] QLabel#diagKpiCaption {
+    color: #64748B;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+QFrame#pageFrame[role="diagnostics"] QLabel#diagKpiValue {
+    color: #0F172A;
+    font-family: "Consolas", monospace;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+QFrame#pageFrame[role="diagnostics"] QFrame#diagCardHeader {
+    background-color: #F8FAFC;
+    border: none;
+    border-bottom: 1px solid #E2E8F0;
+    border-top-left-radius: 9px;
+    border-top-right-radius: 9px;
+}
+
+QFrame#pageFrame[role="diagnostics"] QFrame#diagCardFooter {
+    background-color: #F8FAFC;
+    border: none;
+    border-top: 1px solid #E2E8F0;
+    border-bottom-left-radius: 9px;
+    border-bottom-right-radius: 9px;
+}
+
+QFrame#pageFrame[role="diagnostics"] QComboBox,
+QFrame#pageFrame[role="diagnostics"] QLineEdit {
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    padding: 4px 10px;
+    min-height: 22px;
+    color: #0F172A;
+    font-size: 12px;
+}
+
+QFrame#pageFrame[role="diagnostics"] QComboBox:focus,
+QFrame#pageFrame[role="diagnostics"] QLineEdit:focus {
+    border-color: #1F6F5F;
+}
+
+QFrame#pageFrame[role="diagnostics"] QComboBox QAbstractItemView {
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    selection-background-color: #E6F4F1;
+    selection-color: #0F172A;
+    outline: none;
+}
+
+QFrame#pageFrame[role="diagnostics"] QLabel#diagWarnBadge {
+    background-color: #FEF3C7;
+    color: #92400E;
+    border: 1px solid #FDE68A;
+    border-radius: 9px;
+    padding: 2px 10px;
+    font-family: "Consolas", monospace;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+QFrame#pageFrame[role="diagnostics"] QLabel#diagErrorBadge {
+    background-color: #FEE2E2;
+    color: #991B1B;
+    border: 1px solid #FECACA;
+    border-radius: 9px;
+    padding: 2px 10px;
+    font-family: "Consolas", monospace;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+QFrame#pageFrame[role="diagnostics"] QCheckBox#diagCheck {
+    color: #334155;
+    font-size: 12px;
+    font-weight: 600;
+    spacing: 6px;
+}
+
+QFrame#pageFrame[role="diagnostics"] QPushButton#diagToolButton {
+    font-family: "Segoe UI", sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    min-height: 20px;
+    min-width: 0px;
+    padding: 4px 12px;
+    border-radius: 6px;
+    border: 1px solid #CBD5E1;
+    background-color: #FFFFFF;
+    color: #334155;
+}
+
+QFrame#pageFrame[role="diagnostics"] QPushButton#diagToolButton:hover {
+    background-color: #F1F5F9;
+    border-color: #94A3B8;
+}
+
+QFrame#pageFrame[role="diagnostics"] QPlainTextEdit#diagLogEdit {
+    background-color: #FFFFFF;
+    border: none;
+    padding: 10px 14px;
+    font-family: "Consolas", monospace;
+    font-size: 12px;
+    color: #1E293B;
+}
+
+QFrame#pageFrame[role="diagnostics"] QLabel#diagPathLabel {
+    color: #64748B;
+    font-family: "Consolas", monospace;
+    font-size: 11px;
+}

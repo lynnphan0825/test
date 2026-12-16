@@ -541,14 +541,6 @@ void MainWindow::connectSignals() {
             Toast::Severity::Success, 2500);
         });
 
-    connect(diagnosticsPage_, &DiagnosticsPage::simulatePassRequested, this, [this]() {
-        InspectionRunner::instance().forceResult(true);
-        });
-
-    connect(diagnosticsPage_, &DiagnosticsPage::simulateFailRequested, this, [this]() {
-        InspectionRunner::instance().forceResult(false);
-        });
-
     connect(boundedPage_, &BoundedPage::overlaysChanged, this, &MainWindow::refreshOverlays);
     connect(boundedPage_, &BoundedPage::recipeSaved, this, [this](const QString& path) {
         AppLogger::instance().info(QString("Recipe saved from Bounded page: %1").arg(path));

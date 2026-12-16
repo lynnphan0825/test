@@ -20,7 +20,7 @@
             "invert": true,
             "matchThreshold": 0.85,
             "name": "serialId",
-            "psm": 6,
+            "psm": 8,
             "roi": {
                 "h": 180,
                 "w": 720,

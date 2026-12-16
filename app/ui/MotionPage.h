@@ -15,6 +15,7 @@ class MotionPage : public QFrame {
 
 public:
     explicit MotionPage(QWidget* parent = nullptr);
+    void retranslate();
 
 private slots:
     void refreshAxes();
@@ -31,38 +32,40 @@ private slots:
 
 private:
     void setupUi();
-    void retranslate();
 
-    QLabel* axisLabel_      = nullptr;
-    QComboBox* axisCombo_    = nullptr;
-    QLabel* statusLabel_    = nullptr;
-    QLabel* errorLabel_     = nullptr;
-    QLabel* nameLabel_      = nullptr;
-    QLabel* posLabel_       = nullptr;
-    QLabel* targetLabel_    = nullptr;
-    QLabel* servoLabel_     = nullptr;
-    QLabel* movingLabel_    = nullptr;
+    QLabel* titleLabel_ = nullptr;
+    QLabel* axisLabel_ = nullptr;
+    QComboBox* axisCombo_ = nullptr;
+    QLabel* statusLabel_ = nullptr;
+    QLabel* errorLabel_ = nullptr;
+    QLabel* nameLabel_ = nullptr;
+    QLabel* posLabel_ = nullptr;
+    QLabel* targetLabel_ = nullptr;
+    QLabel* servoLabel_ = nullptr;
+    QLabel* movingLabel_ = nullptr;
 
-    QLabel* tgtXLabel_      = nullptr;
-    QDoubleSpinBox* tgtXSpin_   = nullptr;
-    QLabel* tgtYLabel_      = nullptr;
-    QDoubleSpinBox* tgtYSpin_   = nullptr;
-    QLabel* tgtZLabel_      = nullptr;
-    QDoubleSpinBox* tgtZSpin_   = nullptr;
-    QLabel* speedLabel_     = nullptr;
-    QDoubleSpinBox* speedSpin_  = nullptr;
+    QLabel* tgtXLabel_ = nullptr;
+    QDoubleSpinBox* tgtXSpin_ = nullptr;
+    QLabel* tgtYLabel_ = nullptr;
+    QDoubleSpinBox* tgtYSpin_ = nullptr;
+    QLabel* tgtZLabel_ = nullptr;
+    QDoubleSpinBox* tgtZSpin_ = nullptr;
+    QLabel* speedLabel_ = nullptr;
+    QDoubleSpinBox* speedSpin_ = nullptr;
+    QLabel* jogStepLabel_ = nullptr;
+    QDoubleSpinBox* jogStepSpin_ = nullptr;
 
-    QPushButton* moveBtn_    = nullptr;
-    QPushButton* homeBtn_    = nullptr;
-    QPushButton* stopBtn_    = nullptr;
-    QPushButton* estopBtn_   = nullptr;
+    QPushButton* moveBtn_ = nullptr;
+    QPushButton* homeBtn_ = nullptr;
+    QPushButton* stopBtn_ = nullptr;
+    QPushButton* estopBtn_ = nullptr;
 
-    QPushButton* jogXPlus_   = nullptr;
-    QPushButton* jogXMinus_  = nullptr;
-    QPushButton* jogYPlus_   = nullptr;
-    QPushButton* jogYMinus_  = nullptr;
-    QPushButton* jogZPlus_   = nullptr;
-    QPushButton* jogZMinus_  = nullptr;
+    QPushButton* jogXPlus_ = nullptr;
+    QPushButton* jogXMinus_ = nullptr;
+    QPushButton* jogYPlus_ = nullptr;
+    QPushButton* jogYMinus_ = nullptr;
+    QPushButton* jogZPlus_ = nullptr;
+    QPushButton* jogZMinus_ = nullptr;
 
     int currentAxisId_ = -1;
 };
