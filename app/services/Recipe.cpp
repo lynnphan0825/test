@@ -64,6 +64,20 @@ Recipe Recipe::loadFromJson(const QString& path, QString* error) {
         rd.matchThreshold = fo.value(QStringLiteral("matchThreshold")).toDouble(0.85);
         rd.enabled      = fo.value(QStringLiteral("enabled")).toBool(true);
         rd.expected     = fo.value(QStringLiteral("expected")).toString();
+        const auto expectedLines = fo.value(QStringLiteral("expectedText")).toArray();
+        for (const auto& line : expectedLines) {
+            rd.expectedText << line.toString();
+        }
+        rd.format       = fo.value(QStringLiteral("format")).toString();
+        rd.ambiguousFix = fo.value(QStringLiteral("ambiguousFix")).toBool(true);
+        rd.ignoreTrailingPunct =
+            fo.value(QStringLiteral("ignoreTrailingPunct")).toBool(true);
+        // Print geometry rules: absent in older recipes, which disables them.
+        rd.minMarginPx  = fo.value(QStringLiteral("minMarginPx")).toInt(0);
+        rd.minInkRatio  = fo.value(QStringLiteral("minInkRatio")).toDouble(0.0);
+        rd.maxShiftPx   = fo.value(QStringLiteral("maxShiftPx")).toInt(0);
+        rd.refInkRatio  = fo.value(QStringLiteral("refInkRatio")).toDouble(0.0);
+        rd.refInkWidth  = fo.value(QStringLiteral("refInkWidth")).toInt(0);
         const auto roi = fo.value(QStringLiteral("roi")).toObject();
         rd.roi = QRect(
             roi.value(QStringLiteral("x")).toInt(0),
@@ -139,8 +153,37 @@ bool Recipe::saveToJson(const QString& path, QString* error) const {
         fo.insert(QStringLiteral("psm"), rd.psm);
         fo.insert(QStringLiteral("invert"), rd.invert);
         fo.insert(QStringLiteral("matchThreshold"), rd.matchThreshold);
+        // Only written when enabled, so untouched recipes keep their shape.
+        if (rd.minMarginPx != 0) {
+            fo.insert(QStringLiteral("minMarginPx"), rd.minMarginPx);
+        }
+        if (rd.minInkRatio != 0.0) {
+            fo.insert(QStringLiteral("minInkRatio"), rd.minInkRatio);
+        }
+        if (rd.maxShiftPx != 0) {
+            fo.insert(QStringLiteral("maxShiftPx"), rd.maxShiftPx);
+        }
+        if (rd.refInkRatio != 0.0) {
+            fo.insert(QStringLiteral("refInkRatio"), rd.refInkRatio);
+        }
+        if (rd.refInkWidth != 0) {
+            fo.insert(QStringLiteral("refInkWidth"), rd.refInkWidth);
+        }
         if (!rd.expected.isEmpty()) {
             fo.insert(QStringLiteral("expected"), rd.expected);
+        }
+        if (!rd.expectedText.isEmpty()) {
+            QJsonArray lines;
+            for (const QString& line : rd.expectedText) lines.push_back(line);
+            fo.insert(QStringLiteral("expectedText"), lines);
+            fo.insert(QStringLiteral("ambiguousFix"), rd.ambiguousFix);
+            fo.insert(QStringLiteral("ignoreTrailingPunct"), rd.ignoreTrailingPunct);
+        }
+        if (!rd.format.isEmpty()) {
+            fo.insert(QStringLiteral("format"), rd.format);
+            if (rd.expectedText.isEmpty()) {
+                fo.insert(QStringLiteral("ignoreTrailingPunct"), rd.ignoreTrailingPunct);
+            }
         }
         if (!rd.templatePath.isEmpty()) {
             fo.insert(QStringLiteral("templatePath"), rd.templatePath);

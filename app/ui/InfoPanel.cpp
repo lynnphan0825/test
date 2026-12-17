@@ -236,8 +236,10 @@ void InfoPanel::setProdMode(bool isProd) {
     (void)isProd;
 }
 
-void InfoPanel::setCycleTimeMs(int ms) {
-    cycleMs_ = ms;
+void InfoPanel::setCycleTimeMs(int lastMs, double averageMs, int samples) {
+    cycleMs_ = lastMs;
+    cycleAvgMs_ = averageMs;
+    cycleSamples_ = samples;
     renderValues();
 }
 
@@ -297,7 +299,15 @@ void InfoPanel::renderValues() {
     ngCountLabel_->setText(QString::number(ngCount_));
     yieldLabel_->setText(QStringLiteral("%1%").arg(yield_, 0, 'f', 1));
 
-    cycleTimeLabel_->setText(QStringLiteral("%1 %2").arg(cycleMs_).arg(lm.text("unit.ms")));
+    // "last / average ms" over the rolling window; dashes before the first run.
+    if (cycleSamples_ > 0) {
+        cycleTimeLabel_->setText(QStringLiteral("%1 / %2 %3")
+            .arg(cycleMs_)
+            .arg(qRound(cycleAvgMs_))
+            .arg(lm.text("unit.ms")));
+    } else {
+        cycleTimeLabel_->setText(QStringLiteral("---"));
+    }
 
     oeeALabel_->setText(QStringLiteral("%1%").arg(oeeAvail_, 0, 'f', 1));
     oeePLabel_->setText(QStringLiteral("%1%").arg(oeePerf_, 0, 'f', 1));

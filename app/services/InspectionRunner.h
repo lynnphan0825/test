@@ -1,8 +1,10 @@
 #pragma once
 
+#include <QElapsedTimer>
 #include <QImage>
 #include <QObject>
 
+#include "CycleStats.h"
 #include "InspectionTypes.h"
 
 enum class InspectionState {
@@ -25,12 +27,21 @@ public:
     void forceResult(bool ok);
     InspectionState state() const { return state_; }
 
+    // Cycle time = trigger -> verdict, i.e. what the operator waits for. The
+    // 1.5 s Pass/Fail dwell after the verdict is deliberately excluded.
+    int lastCycleMs() const { return cycle_.last(); }
+    double averageCycleMs() const { return cycle_.average(); }
+    int cycleSamples() const { return cycle_.count(); }
+
 signals:
     void stateChanged(InspectionState s);
     void inspectionCompleted(InspectionResult result);
+    void cycleTimeChanged(int lastMs, double averageMs, int samples);
 
 private:
     InspectionRunner() = default;
     void setState(InspectionState s);
     InspectionState state_ = InspectionState::Idle;
+    CycleStats cycle_;
+    QElapsedTimer cycleTimer_;
 };

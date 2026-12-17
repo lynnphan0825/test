@@ -18,8 +18,10 @@
 #include <QMessageBox>
 #include <QPainter>
 #include <QPixmap>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QScrollArea>
 #include <QSpinBox>
 #include <QSplitter>
 #include <QTableWidget>
@@ -41,6 +43,57 @@ namespace {
         ColH,
         ColOn,
     };
+
+    // Row order of the "Field detail" form. updateDetailVisibility() refers to
+    // these by name so adding a row never silently shifts another row's rule.
+    enum DetailRow {
+        RowType = 0,
+        RowPsm,
+        RowInvert,
+        RowWhitelist,
+        RowExpected,
+        RowTemplate,
+        RowThreshold,
+        RowExpectedLines,
+        RowFormat,
+        RowAmbiguousFix,
+        RowIgnorePunct,
+        RowMinMargin,
+        RowMinInk,
+        RowRefInkRatio,
+        RowRefInkWidth,
+        RowMaxShift,
+    };
+
+    // Rows that describe a "text" (OCR) field, rows that describe a "logo" field,
+    // and rows that describe both. kSharedRows is applied after the other two so a
+    // shared row is not hidden by a type whose list does not mention it.
+    constexpr DetailRow kTextRows[] = {
+        RowPsm,
+        RowInvert,
+        RowWhitelist,
+        RowExpected,
+        RowExpectedLines,
+        RowFormat,
+        RowAmbiguousFix,
+        RowIgnorePunct,
+        RowMinMargin,
+        RowMinInk,
+        RowRefInkRatio,
+        RowRefInkWidth,
+    };
+
+    constexpr DetailRow kLogoRows[] = {
+        RowTemplate,
+        RowThreshold,
+        RowMaxShift,
+    };
+
+    constexpr DetailRow kSharedRows[] = {
+        RowMinInk,
+    };
+
+    constexpr int kExpectedLinesHeight = 72; // ~3 lines of the default font
 
     constexpr int kMinSide = 32;         // smallest accepted ROI width/height
     constexpr int kFallbackWidth = 5472; // same default CameraConfig uses
@@ -240,8 +293,17 @@ BoundedPage::BoundedPage(QWidget* parent)
     detailHeaderLayout->addWidget(detailFieldBadge_);
     detailCardLayout->addWidget(detailHeader);
 
-    detailBody_ = new QWidget(detailCard_);
+    // The form is taller than the page once every rule key has a row, so it lives
+    // in a scroll area; the detail card itself keeps its fixed width.
+    detailScroll_ = new QScrollArea(detailCard_);
+    detailScroll_->setWidgetResizable(true);
+    detailScroll_->setFrameShape(QFrame::NoFrame);
+    detailScroll_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    detailScroll_->viewport()->setAutoFillBackground(false);
+
+    detailBody_ = new QWidget(detailScroll_);
     detailBody_->setObjectName("detailBody");
+    detailBody_->setAutoFillBackground(false);
     auto* detailLayout = new QFormLayout(detailBody_);
     detailLayout->setContentsMargins(16, 16, 16, 16);
     detailLayout->setHorizontalSpacing(14);
@@ -293,8 +355,62 @@ BoundedPage::BoundedPage(QWidget* parent)
     thresholdSpin_->setValue(0.85);
     detailLayout->addRow(thresholdCaption_, thresholdSpin_);
 
-    detailCardLayout->addWidget(detailBody_);
-    detailCardLayout->addStretch(1);
+    // expectedText: one expected line per row, so the whole contract is visible.
+    expectedLinesCaption_ = new QLabel(detailBody_);
+    expectedLinesCaption_->setObjectName("fieldCaption");
+    expectedLinesEdit_ = new QPlainTextEdit(detailBody_);
+    expectedLinesEdit_->setFixedHeight(kExpectedLinesHeight);
+    detailLayout->addRow(expectedLinesCaption_, expectedLinesEdit_);
+
+    formatCaption_ = new QLabel(detailBody_);
+    formatCaption_->setObjectName("fieldCaption");
+    formatEdit_ = new QLineEdit(detailBody_);
+    detailLayout->addRow(formatCaption_, formatEdit_);
+
+    ambiguousFixCheck_ = new QCheckBox(detailBody_);
+    ambiguousFixCheck_->setObjectName("boundedCheck");
+    detailLayout->addRow(QString(), ambiguousFixCheck_);
+
+    ignorePunctCheck_ = new QCheckBox(detailBody_);
+    ignorePunctCheck_->setObjectName("boundedCheck");
+    detailLayout->addRow(QString(), ignorePunctCheck_);
+
+    minMarginCaption_ = new QLabel(detailBody_);
+    minMarginCaption_->setObjectName("fieldCaption");
+    minMarginSpin_ = new QSpinBox(detailBody_);
+    minMarginSpin_->setRange(0, 2000);
+    detailLayout->addRow(minMarginCaption_, minMarginSpin_);
+
+    minInkCaption_ = new QLabel(detailBody_);
+    minInkCaption_->setObjectName("fieldCaption");
+    minInkSpin_ = new QDoubleSpinBox(detailBody_);
+    minInkSpin_->setRange(0.0, 1.0);
+    minInkSpin_->setSingleStep(0.005);
+    minInkSpin_->setDecimals(3);
+    detailLayout->addRow(minInkCaption_, minInkSpin_);
+
+    refInkRatioCaption_ = new QLabel(detailBody_);
+    refInkRatioCaption_->setObjectName("fieldCaption");
+    refInkRatioSpin_ = new QDoubleSpinBox(detailBody_);
+    refInkRatioSpin_->setRange(0.0, 1.0);
+    refInkRatioSpin_->setSingleStep(0.001);
+    refInkRatioSpin_->setDecimals(4);
+    detailLayout->addRow(refInkRatioCaption_, refInkRatioSpin_);
+
+    refInkWidthCaption_ = new QLabel(detailBody_);
+    refInkWidthCaption_->setObjectName("fieldCaption");
+    refInkWidthSpin_ = new QSpinBox(detailBody_);
+    refInkWidthSpin_->setRange(0, 20000);
+    detailLayout->addRow(refInkWidthCaption_, refInkWidthSpin_);
+
+    maxShiftCaption_ = new QLabel(detailBody_);
+    maxShiftCaption_->setObjectName("fieldCaption");
+    maxShiftSpin_ = new QSpinBox(detailBody_);
+    maxShiftSpin_->setRange(0, 2000);
+    detailLayout->addRow(maxShiftCaption_, maxShiftSpin_);
+
+    detailScroll_->setWidget(detailBody_);
+    detailCardLayout->addWidget(detailScroll_, 1);
 
     auto* splitter = new QSplitter(Qt::Horizontal, this);
     splitter->setObjectName("boundedSplitter");
@@ -352,6 +468,21 @@ BoundedPage::BoundedPage(QWidget* parent)
     connect(templateEdit_, &QLineEdit::textChanged, this, [this](const QString&) { applyDetailToRecipe(); });
     connect(thresholdSpin_, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
         this, [this](double) { applyDetailToRecipe(); });
+    connect(expectedLinesEdit_, &QPlainTextEdit::textChanged,
+        this, [this]() { applyDetailToRecipe(); });
+    connect(formatEdit_, &QLineEdit::textChanged, this, [this](const QString&) { applyDetailToRecipe(); });
+    connect(ambiguousFixCheck_, &QCheckBox::toggled, this, [this](bool) { applyDetailToRecipe(); });
+    connect(ignorePunctCheck_, &QCheckBox::toggled, this, [this](bool) { applyDetailToRecipe(); });
+    connect(minMarginSpin_, QOverload<int>::of(&QSpinBox::valueChanged),
+        this, [this](int) { applyDetailToRecipe(); });
+    connect(minInkSpin_, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+        this, [this](double) { applyDetailToRecipe(); });
+    connect(refInkRatioSpin_, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+        this, [this](double) { applyDetailToRecipe(); });
+    connect(refInkWidthSpin_, QOverload<int>::of(&QSpinBox::valueChanged),
+        this, [this](int) { applyDetailToRecipe(); });
+    connect(maxShiftSpin_, QOverload<int>::of(&QSpinBox::valueChanged),
+        this, [this](int) { applyDetailToRecipe(); });
 
     retranslate();
     reloadProducts();
@@ -397,6 +528,15 @@ void BoundedPage::retranslate() {
     expectedCaption_->setText(lm.text("bounded.expected"));
     templateCaption_->setText(lm.text("bounded.template"));
     thresholdCaption_->setText(lm.text("bounded.threshold"));
+    expectedLinesCaption_->setText(lm.text("bounded.expected_lines"));
+    formatCaption_->setText(lm.text("bounded.format"));
+    ambiguousFixCheck_->setText(lm.text("bounded.ambiguous_fix"));
+    ignorePunctCheck_->setText(lm.text("bounded.ignore_punct"));
+    minMarginCaption_->setText(lm.text("bounded.min_margin"));
+    minInkCaption_->setText(lm.text("bounded.min_ink"));
+    refInkRatioCaption_->setText(lm.text("bounded.ref_ink_ratio"));
+    refInkWidthCaption_->setText(lm.text("bounded.ref_ink_width"));
+    maxShiftCaption_->setText(lm.text("bounded.max_shift"));
     browseAction_->setToolTip(lm.text("bounded.template"));
 
     addButton_->setText(lm.text("bounded.add"));
@@ -643,6 +783,15 @@ void BoundedPage::loadDetailFromRecipe() {
         expectedEdit_->setText(rd.expected);
         templateEdit_->setText(rd.templatePath);
         thresholdSpin_->setValue(rd.matchThreshold);
+        expectedLinesEdit_->setPlainText(rd.expectedText.join(QLatin1Char('\n')));
+        formatEdit_->setText(rd.format);
+        ambiguousFixCheck_->setChecked(rd.ambiguousFix);
+        ignorePunctCheck_->setChecked(rd.ignoreTrailingPunct);
+        minMarginSpin_->setValue(rd.minMarginPx);
+        minInkSpin_->setValue(rd.minInkRatio);
+        refInkRatioSpin_->setValue(rd.refInkRatio);
+        refInkWidthSpin_->setValue(rd.refInkWidth);
+        maxShiftSpin_->setValue(rd.maxShiftPx);
     }
     else {
         detailFieldBadge_->clear();
@@ -667,6 +816,25 @@ void BoundedPage::applyDetailToRecipe() {
     rd.templatePath = templateEdit_->text();
     rd.matchThreshold = thresholdSpin_->value();
 
+    // One expected line per row; blank rows and stray indentation are dropped so
+    // the saved contract never contains an empty "expected" line.
+    QStringList expectedLines;
+    const QStringList rawLines =
+        expectedLinesEdit_->toPlainText().split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+    for (const QString& raw : rawLines) {
+        const QString line = raw.trimmed();
+        if (!line.isEmpty()) expectedLines << line;
+    }
+    rd.expectedText = expectedLines;
+    rd.format = formatEdit_->text();
+    rd.ambiguousFix = ambiguousFixCheck_->isChecked();
+    rd.ignoreTrailingPunct = ignorePunctCheck_->isChecked();
+    rd.minMarginPx = minMarginSpin_->value();
+    rd.minInkRatio = minInkSpin_->value();
+    rd.refInkRatio = refInkRatioSpin_->value();
+    rd.refInkWidth = refInkWidthSpin_->value();
+    rd.maxShiftPx = maxShiftSpin_->value();
+
     updatingTable_ = true;
     if (auto* typeItem = table_->item(row, ColType)) {
         typeItem->setText(rd.type);
@@ -683,11 +851,15 @@ void BoundedPage::applyDetailToRecipe() {
 void BoundedPage::updateDetailVisibility() {
     if (!detailForm_) return;
     const bool isLogo = typeCombo_->currentData().toString() == QStringLiteral("logo");
-    for (int row : {1, 2, 3, 4}) {          // PSM, Invert, Whitelist, Expected
+    detailForm_->setRowVisible(RowType, true);
+    for (const DetailRow row : kTextRows) {
         detailForm_->setRowVisible(row, !isLogo);
     }
-    for (int row : {5, 6}) {                // Template, Match threshold
+    for (const DetailRow row : kLogoRows) {
         detailForm_->setRowVisible(row, isLogo);
+    }
+    for (const DetailRow row : kSharedRows) {
+        detailForm_->setRowVisible(row, true);
     }
 }
 

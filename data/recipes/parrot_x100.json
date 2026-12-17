@@ -1,11 +1,20 @@
 {
     "fields": [
         {
+            "ambiguousFix": true,
             "enabled": true,
-            "invert": false,
+            "expectedText": [
+                "BONX INC.",
+                "BN2-MBK1",
+                "3.7V 188 mAh 0.70 wh",
+                "Made in Vietnam",
+                "FCC ID : 2AJZGBN2"
+            ],
+            "ignoreTrailingPunct": false,
+            "invert": true,
             "matchThreshold": 0.85,
             "name": "textBlock",
-            "psm": 6,
+            "psm": 4,
             "roi": {
                 "h": 500,
                 "w": 670,
@@ -17,10 +26,16 @@
         },
         {
             "enabled": true,
-            "invert": true,
+            "format": "^BN[A-Z0-9]{7}$",
+            "ignoreTrailingPunct": true,
+            "invert": false,
             "matchThreshold": 0.85,
+            "minInkRatio": 0.03,
+            "minMarginPx": 16,
             "name": "serialId",
             "psm": 8,
+            "refInkRatio": 0.0858,
+            "refInkWidth": 650,
             "roi": {
                 "h": 180,
                 "w": 720,
@@ -33,7 +48,9 @@
         {
             "enabled": true,
             "invert": false,
-            "matchThreshold": 0.65,
+            "matchThreshold": 0.85,
+            "maxShiftPx": 30,
+            "minInkRatio": 0.05,
             "name": "logo_1",
             "psm": 7,
             "roi": {
@@ -42,13 +59,15 @@
                 "x": 1150,
                 "y": 390
             },
-            "templatePath": "data/recipes/logo_template_1.png",
+            "templatePath": "data/recipes/logo_1.png",
             "type": "logo"
         },
         {
             "enabled": true,
             "invert": false,
             "matchThreshold": 0.85,
+            "maxShiftPx": 30,
+            "minInkRatio": 0.05,
             "name": "logo_2",
             "psm": 7,
             "roi": {
@@ -57,7 +76,7 @@
                 "x": 1790,
                 "y": 1290
             },
-            "templatePath": "data/recipes/logo_template_2.png",
+            "templatePath": "data/recipes/logo_2.png",
             "type": "logo"
         }
     ],

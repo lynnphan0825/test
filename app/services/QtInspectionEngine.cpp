@@ -8,6 +8,8 @@
 #include "AppLogger.h"
 #include "IOcrEngine.h"
 #include "ITemplateMatcher.h"
+#include "InkRules.h"
+#include "TextRules.h"
 
 namespace {
 
@@ -57,7 +59,8 @@ namespace {
         QString foundFcc;
 
         const QRegularExpression reProduct(QStringLiteral("\\b([A-Z0-9]{2,5}-[A-Z0-9]{2,6})\\b"));
-        const QRegularExpression reFcc(QStringLiteral("FCC\\s*ID\\s*[:\\-]?\\s*([A-Z0-9]{5,12})"));
+        const QRegularExpression reFcc(
+        QStringLiteral("FCC\\s*(?:ID|1D|I\\s*D)\\s*[:\\-]?\\s*([A-Z0-9]{5,12})"));
 
         for (const QString& rawLine : lines) {
             const QString line = rawLine.trimmed().toUpper();
@@ -85,6 +88,34 @@ namespace {
         outRois.push_back(makeFieldResult(QStringLiteral("fccId"), foundFcc));
     }
 
+    TextRuleConfig ruleConfigFor(const RoiDef& def) {
+        TextRuleConfig cfg;
+        cfg.expectedText = def.expectedText;
+        cfg.format = def.format;
+        cfg.ambiguousFix = def.ambiguousFix;
+        cfg.ignoreTrailingPunct = def.ignoreTrailingPunct;
+        return cfg;
+    }
+
+    // Text rules are recipe data, so a mismatch has to say exactly which line and
+    // which character is off: that log is what the operator tunes ROI/psm with.
+    void logTextRules(const QString& field, const TextRuleResult& res) {
+        if (!res.configured) return;
+        auto& log = AppLogger::instance();
+        for (const QString& repair : res.repairs) {
+            log.info(QStringLiteral("[Inspection] %1 text repair: %2").arg(field, repair));
+        }
+        if (res.pass) {
+            log.info(QStringLiteral("[Inspection] %1 text rule %2").arg(field, res.summary()));
+            return;
+        }
+        for (const QString& problem : res.problems) {
+            log.warn(QStringLiteral("[Inspection] %1 text rule: %2").arg(field, problem));
+        }
+        log.warn(QStringLiteral("[Inspection] %1 text rule %2 - tune ROI / psm / invert using the lines above")
+                     .arg(field, res.summary()));
+    }
+
     class QtInspectionEngine final : public IInspectionEngine {
     public:
         QString name() const override { return QStringLiteral("QtInspectionEngine"); }
@@ -106,8 +137,53 @@ namespace {
                 const QImage cropped = frame.copy(def.roi);
 
                 if (def.type == QStringLiteral("logo")) {
-                    RoiResult rr = tmpl ? tmpl->match(def.name, cropped, def) : RoiResult{};
-                    if (!tmpl) rr.error = QStringLiteral("template matcher unavailable");
+                    // How much bright area the ROI carries: a logo that was not
+                    // printed at all has nothing for the matcher to score.
+                    const double inkRatio = brightRatio(cropped);
+                    RoiResult rr;
+                    if (!tmpl) {
+                        rr.name = def.name;
+                        rr.type = QStringLiteral("logo");
+                        rr.error = QStringLiteral("template matcher unavailable");
+                    }
+                    else if (def.minInkRatio > 0.0 && inkRatio < def.minInkRatio) {
+                        rr.name = def.name;
+                        rr.type = QStringLiteral("logo");
+                        rr.error = QStringLiteral("LOGO_NOT_PRINTED (inkRatio=%1 < %2)")
+                                       .arg(inkRatio, 0, 'f', 4)
+                                       .arg(def.minInkRatio, 0, 'f', 4);
+                    }
+                    else {
+                        rr = tmpl->match(def.name, cropped, def);
+                        // Shift check: the peak is where the print actually sits, so
+                        // a logo that slid off its position is a placement defect.
+                        if (def.maxShiftPx > 0 && rr.matchPeakValid
+                            && (qAbs(rr.matchDx) > def.maxShiftPx
+                                || qAbs(rr.matchDy) > def.maxShiftPx)) {
+                            rr.pass = false;
+                            const QString detail =
+                                QStringLiteral("LOGO_OFFSET (dx=%1, dy=%2, max=%3)")
+                                    .arg(rr.matchDx)
+                                    .arg(rr.matchDy)
+                                    .arg(def.maxShiftPx);
+                            rr.error = rr.error.isEmpty()
+                                           ? detail
+                                           : rr.error + QStringLiteral("; ") + detail;
+                        }
+                    }
+                    const QString verdict = !rr.error.isEmpty()
+                                                ? QStringLiteral("FAIL: %1").arg(rr.error)
+                                                : (rr.pass ? QStringLiteral("PASS")
+                                                           : QStringLiteral("FAIL"));
+                    AppLogger::instance().info(
+                        QStringLiteral("[Inspection] %1 logo inkRatio=%2 score=%3 dx=%4 dy=%5 threshold=%6 -> %7")
+                            .arg(def.name)
+                            .arg(inkRatio, 0, 'f', 4)
+                            .arg(rr.score, 0, 'f', 4)
+                            .arg(rr.matchDx)
+                            .arg(rr.matchDy)
+                            .arg(def.matchThreshold, 0, 'f', 2)
+                            .arg(verdict));
                     if (!rr.pass || !rr.error.isEmpty()) overall = false;
                     r.rois.push_back(rr);
                 }
@@ -129,10 +205,40 @@ namespace {
                     AppLogger::instance().info(QStringLiteral("[OCR RAW TEXT BLOCK]:\n%1").arg(blockRes.rawText));
 
                     const int beforeCount = r.rois.size();
-                    parseUpperBlockText(blockRes.rawText, r.rois);
+
+                    // Recipe driven text rules first: the repaired lines are what
+                    // productName / fccId must be parsed from, otherwise a fixed
+                    // OCR confusion would still show up raw in the info panel.
+                    const TextRuleResult rules =
+                        evaluateTextRules(blockRes.rawText, ruleConfigFor(def));
+                    const QString parseSource =
+                        (rules.configured && !rules.lines.isEmpty())
+                            ? rules.lines.join(QStringLiteral("\n"))
+                            : blockRes.rawText;
+                    parseUpperBlockText(parseSource, r.rois);
 
                     for (int i = beforeCount; i < r.rois.size(); ++i) {
                         if (!r.rois[i].pass) overall = false;
+                    }
+
+                    logTextRules(def.name, rules);
+                    if (rules.configured) {
+                        RoiResult ruleRow;
+                        ruleRow.name = def.name;
+                        ruleRow.type = QStringLiteral("text");
+                        // Repaired value, so the diagnostics row agrees with
+                        // productName/fccId instead of showing the raw confusion.
+                        ruleRow.text = rules.lines.isEmpty()
+                                           ? rules.normalized
+                                           : rules.lines.join(QLatin1Char('|'));
+                        ruleRow.rawText = blockRes.rawText;
+                        ruleRow.pass = rules.pass;
+                        if (!rules.pass) {
+                            ruleRow.error = QStringLiteral("text rule: %1")
+                                                .arg(rules.problems.join(QStringLiteral(" | ")));
+                        }
+                        r.rois.push_back(ruleRow);
+                        if (!rules.pass) overall = false;
                     }
                 }
                 else {
@@ -147,6 +253,57 @@ namespace {
                         rr.name = def.name;
                         rr.type = QStringLiteral("text");
                         rr.error = QStringLiteral("OCR engine unavailable");
+                    }
+
+                    const TextRuleResult rules =
+                        evaluateTextRules(rr.rawText, ruleConfigFor(def));
+                    logTextRules(def.name, rules);
+                    if (rules.configured && !rules.pass) {
+                        rr.pass = false;
+                        const QString detail = QStringLiteral("text rule: %1")
+                                                   .arg(rules.problems.join(QStringLiteral(" | ")));
+                        rr.error = rr.error.isEmpty() ? detail
+                                                     : rr.error + QStringLiteral("; ") + detail;
+                    }
+                    // Print geometry on the original (non-inverted) crop: how far
+                    // the ink sits from the white patch edge and how much ink there
+                    // is at all.
+                    if (def.minMarginPx > 0 || def.minInkRatio > 0.0 || def.refInkRatio > 0.0
+                        || def.refInkWidth > 0) {
+                        const SerialGeometry geo = analyzeSerialGeometry(
+                            cropped, def.minMarginPx, def.minInkRatio, def.refInkRatio,
+                            def.refInkWidth);
+                        const QString patchStr = QStringLiteral("(%1,%2 %3x%4)")
+                                                     .arg(geo.patchRect.x())
+                                                     .arg(geo.patchRect.y())
+                                                     .arg(geo.patchRect.width())
+                                                     .arg(geo.patchRect.height());
+                        const QString inkStr = QStringLiteral("(%1,%2 %3x%4)")
+                                                   .arg(geo.inkRect.x())
+                                                   .arg(geo.inkRect.y())
+                                                   .arg(geo.inkRect.width())
+                                                   .arg(geo.inkRect.height());
+                        const QString marginStr = QStringLiteral("L=%1 R=%2 T=%3 B=%4 min=%5")
+                                                      .arg(geo.marginL)
+                                                      .arg(geo.marginR)
+                                                      .arg(geo.marginT)
+                                                      .arg(geo.marginB)
+                                                      .arg(geo.minMargin);
+                        AppLogger::instance().info(
+                            QStringLiteral("[Inspection] %1 serial geometry patch=%2 ink=%3 margins %4 inkRatio=%5 patchFound=%6 ref=(%7, %8px)")
+                                .arg(def.name, patchStr, inkStr, marginStr)
+                                .arg(geo.inkRatio, 0, 'f', 4)
+                                .arg(geo.patchFound ? QStringLiteral("yes") : QStringLiteral("no"))
+                                .arg(def.refInkRatio, 0, 'f', 4)
+                                .arg(def.refInkWidth));
+                        if (!geo.problems.isEmpty()) {
+                            rr.pass = false;
+                            const QString detail = QStringLiteral("serial geometry: %1")
+                                                       .arg(geo.problems.join(QStringLiteral(" | ")));
+                            rr.error = rr.error.isEmpty()
+                                           ? detail
+                                           : rr.error + QStringLiteral("; ") + detail;
+                        }
                     }
                     if (!rr.pass || !rr.error.isEmpty()) overall = false;
                     r.rois.push_back(rr);

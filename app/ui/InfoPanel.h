@@ -21,7 +21,7 @@ public:
     void setNgCount(int count);
     void setYield(double percent);
     void setOee(double total, double availability, double performance, double quality);
-    void setCycleTimeMs(int ms);
+    void setCycleTimeMs(int lastMs, double averageMs, int samples);
     void setProdMode(bool isProd);
     void retranslate();
 
@@ -83,6 +83,8 @@ private:
     int ngCount_ = 0;
     double yield_ = 100.0;
     int cycleMs_ = 0;
+    double cycleAvgMs_ = 0.0;
+    int cycleSamples_ = 0;
     double oeeTotal_ = 100.0;
     double oeeAvail_ = 100.0;
     double oeePerf_ = 100.0;

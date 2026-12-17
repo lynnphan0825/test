@@ -66,7 +66,8 @@ if errorlevel 1 (
 echo === Building test executables ===
 "!CMAKE!" --build "!BUILD_DIR!" --config %CONFIG% --parallel ^
     --target aoi_tests test_productdata test_oeecounter test_applogger ^
-             test_inspectionrunner test_recipe test_toast verify_hikcamera verify_hikcamera_integration >> "%LOG%" 2>&1
+             test_inspectionrunner test_recipe test_textrules test_toast verify_hikcamera verify_hikcamera_integration ^
+             test_inkrules test_templatematcher test_cyclestats >> "%LOG%" 2>&1
 if errorlevel 1 (
     echo [FAIL] build failed - see "%LOG%"
     exit /b 1

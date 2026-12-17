@@ -59,7 +59,7 @@ if not exist "!BUILD_DIR!\CMakeCache.txt" (
     )
 )
 
-"!CMAKE!" --build "!BUILD_DIR!" --config %CONFIG% --parallel --target aoi_tests test_productdata test_oeecounter test_applogger test_inspectionrunner test_recipe test_toast verify_hikcamera verify_hikcamera_integration >> "%BUILD_LOG%" 2>&1
+"!CMAKE!" --build "!BUILD_DIR!" --config %CONFIG% --parallel --target aoi_tests test_productdata test_oeecounter test_applogger test_inspectionrunner test_recipe test_textrules test_toast verify_hikcamera verify_hikcamera_integration test_inkrules test_templatematcher test_cyclestats >> "%BUILD_LOG%" 2>&1
 set "RC=!ERRORLEVEL!"
 echo === EXIT: !RC! %DATE% %TIME% === >> "%BUILD_LOG%"
 if not "!RC!"=="0" (

@@ -15,7 +15,9 @@ class QDoubleSpinBox;
 class QFormLayout;
 class QLabel;
 class QLineEdit;
+class QPlainTextEdit;
 class QPushButton;
+class QScrollArea;
 class QSpinBox;
 class QTableWidget;
 class QTableWidgetItem;
@@ -101,6 +103,7 @@ private:
     QFrame* detailCard_ = nullptr;
     QLabel* detailTitle_ = nullptr;
     QLabel* detailFieldBadge_ = nullptr;
+    QScrollArea* detailScroll_ = nullptr;
     QWidget* detailBody_ = nullptr;
     QFormLayout* detailForm_ = nullptr;
 
@@ -118,6 +121,24 @@ private:
     QAction* browseAction_ = nullptr;
     QLabel* thresholdCaption_ = nullptr;
     QDoubleSpinBox* thresholdSpin_ = nullptr;
+
+    // TextRules/InkRules keys that used to be reachable only by editing the JSON.
+    QLabel* expectedLinesCaption_ = nullptr;
+    QPlainTextEdit* expectedLinesEdit_ = nullptr;
+    QLabel* formatCaption_ = nullptr;
+    QLineEdit* formatEdit_ = nullptr;
+    QCheckBox* ambiguousFixCheck_ = nullptr;
+    QCheckBox* ignorePunctCheck_ = nullptr;
+    QLabel* minMarginCaption_ = nullptr;
+    QSpinBox* minMarginSpin_ = nullptr;
+    QLabel* minInkCaption_ = nullptr;
+    QDoubleSpinBox* minInkSpin_ = nullptr;
+    QLabel* refInkRatioCaption_ = nullptr;
+    QDoubleSpinBox* refInkRatioSpin_ = nullptr;
+    QLabel* refInkWidthCaption_ = nullptr;
+    QSpinBox* refInkWidthSpin_ = nullptr;
+    QLabel* maxShiftCaption_ = nullptr;
+    QSpinBox* maxShiftSpin_ = nullptr;
 
     QPushButton* addButton_ = nullptr;
     QPushButton* removeButton_ = nullptr;

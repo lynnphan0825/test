@@ -32,9 +32,33 @@ add_test(
   WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
 )
 
+# Text rules are pure Qt Core logic, so this test needs no camera and no OCR.
+add_executable(test_textrules
+    test_textrules.cpp
+    ${CMAKE_SOURCE_DIR}/app/services/TextRules.cpp)
+target_link_libraries(test_textrules PRIVATE Qt6::Core)
+add_test(NAME test_textrules COMMAND test_textrules)
+
+# Rolling cycle-time window: header-only arithmetic, no Qt needed.
+add_executable(test_cyclestats test_cyclestats.cpp)
+target_include_directories(test_cyclestats PRIVATE ${CMAKE_SOURCE_DIR}/app/services)
+add_test(NAME test_cyclestats COMMAND test_cyclestats)
+
 add_executable(test_inspectionrunner test_inspectionrunner.cpp)
 target_link_libraries(test_inspectionrunner PRIVATE aoi_services)
 add_test(NAME inspectionrunner COMMAND test_inspectionrunner)
+
+# Ink geometry rules are pure Qt Gui (QImage only): no camera, no OCR, no file IO.
+add_executable(test_inkrules test_inkrules.cpp)
+target_link_libraries(test_inkrules PRIVATE aoi_services)
+add_test(NAME test_inkrules COMMAND test_inkrules)
+
+# The template matcher loads its template from a file, so this one needs the Qt GUI
+# platform plugin and runs on the offscreen platform like the toast test.
+add_executable(test_templatematcher test_templatematcher.cpp)
+target_link_libraries(test_templatematcher PRIVATE aoi_services)
+add_test(NAME test_templatematcher COMMAND test_templatematcher)
+set_tests_properties(test_templatematcher PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 # Toast lives in the UI layer and needs a QApplication + a widget host, so this
 # test runs on the offscreen platform.

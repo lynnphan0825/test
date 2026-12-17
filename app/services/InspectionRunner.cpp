@@ -57,6 +57,7 @@ void InspectionRunner::startInspection(const QImage& frame, const QString& produ
     AppLogger::instance().info(QStringLiteral("Inspection started (frame=%1x%2, product=%3)")
         .arg(frame.width()).arg(frame.height())
         .arg(productName.isEmpty() ? QStringLiteral("(none)") : productName));
+    cycleTimer_.start();
     setState(InspectionState::Capturing);
 
     QTimer::singleShot(400, this, [this, frame, productName]() {
@@ -72,6 +73,17 @@ void InspectionRunner::startInspection(const QImage& frame, const QString& produ
                 AppLogger::instance().info(QStringLiteral("[Inspection] scan complete in %1 ms (engine=%2, pass=%3)")
                     .arg(result.elapsedMs).arg("engine").arg(result.overallPass ? "yes" : "no"));
                 emit inspectionCompleted(result);
+
+                // Cycle time: trigger -> verdict (the display dwell is excluded).
+                const int cycleMs = static_cast<int>(cycleTimer_.elapsed());
+                cycle_.push(cycleMs);
+                AppLogger::instance().info(
+                    QStringLiteral("[Cycle] last=%1 ms avg=%2 ms over %3 run(s) analyze=%4 ms")
+                        .arg(cycleMs)
+                        .arg(cycle_.average(), 0, 'f', 0)
+                        .arg(cycle_.count())
+                        .arg(result.elapsedMs));
+                emit cycleTimeChanged(cycleMs, cycle_.average(), cycle_.count());
 
                 // Real verdict from the inspection engine. (Was a random 80/20
                 // demo result, which made the OEE counters and Pass/Fail state

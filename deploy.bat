@@ -137,8 +137,13 @@ if not "!TESS_SRC!"=="" (
     echo        unless Tesseract-OCR is installed there, or set TESSERACT_PATH
 )
 
-REM Sample data so FileCamera has something to play on first launch
-if exist "%AOI_ROOT%\data\samples" xcopy /E /I /Y "%AOI_ROOT%\data\samples" "%OUT_DIR%\data\samples\" >nul
+REM Sample data: products.csv only. The NG captures are 21.5 MB each, so shipping
+REM images would almost double the zip; copy your own images into data\samples if
+REM you want Dev (file camera) mode on the AOI PC.
+if not exist "%OUT_DIR%\data\samples" mkdir "%OUT_DIR%\data\samples"
+if exist "%AOI_ROOT%\data\samples\products.csv" copy /Y "%AOI_ROOT%\data\samples\products.csv" "%OUT_DIR%\data\samples\" >nul
+for %%E in (bmp png jpg jpeg) do if exist "%OUT_DIR%\data\samples" del /F /Q /S "%OUT_DIR%\data\samples\*.%%E" >nul 2>&1
+echo [OK] data\samples: products.csv only ^(sample images excluded^)
 
 REM Recipe configs (parrot_x100.json + logo templates) for InspectionRunner
 if exist "%AOI_ROOT%\data\recipes" xcopy /E /I /Y "%AOI_ROOT%\data\recipes" "%OUT_DIR%\data\recipes\" >nul
@@ -174,7 +179,7 @@ REM README
     echo   i18n\                        - translations ^(en/vi/zh^)
     echo   theme.qss                    - stylesheet
     echo   Tesseract-OCR\               - bundled OCR engine ^(optional^)
-    echo   data\samples\                - sample images for FileCamera
+    echo   data\samples\                - products.csv only (add images for Dev mode)
     echo   data\recipes\                - recipe configs ^(parrot_x100.json + templates^)
     echo   start.bat                    - launcher
     echo.

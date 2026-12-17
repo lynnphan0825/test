@@ -106,6 +106,10 @@ MainWindow::MainWindow(aoi::CameraConfig cfg, QWidget* parent)
     auto& runner = InspectionRunner::instance();
     connect(&runner, &InspectionRunner::stateChanged, this,
         [this](InspectionState s) { onInspectionStateChanged(static_cast<int>(s)); });
+    connect(&runner, &InspectionRunner::cycleTimeChanged, this,
+        [this](int lastMs, double averageMs, int samples) {
+            infoPanel_->setCycleTimeMs(lastMs, averageMs, samples);
+        });
     connect(&runner, &InspectionRunner::inspectionCompleted, this,
         &MainWindow::onInspectionCompleted);
 
@@ -319,15 +323,16 @@ void MainWindow::setupStatusBar() {
     auto* bar = statusBar();
     bar->setSizeGripEnabled(false);
 
-    currentUserLabel_ = new QLabel(this);
-    currentUserLabel_->setObjectName("userBadge");
-    bar->addWidget(currentUserLabel_, 0);
 
     logoutButton_ = new QPushButton(lm.text("action.logout"), this);
     logoutButton_->setObjectName("logoutButton");
     logoutButton_->setFlat(true);
     logoutButton_->setCursor(Qt::PointingHandCursor);
     bar->addWidget(logoutButton_, 0);
+
+    currentUserLabel_ = new QLabel(this);
+    currentUserLabel_->setObjectName("userBadge");
+    bar->addWidget(currentUserLabel_, 0);
 
     statusMode_ = new QLabel(this);
     statusMode_->setObjectName("statusModePill");
@@ -572,8 +577,16 @@ void MainWindow::onInspectionStateChanged(int stateInt) {
 
 void MainWindow::onInspectionCompleted(InspectionResult result) {
     auto& log = AppLogger::instance();
+    // The panel must never keep values from the previous board: clear it first and
+    // let this scan fill in whatever it actually read. An empty value renders as
+    // "---" through InfoPanel's own styling, so nothing is hidden from the operator.
+    infoPanel_->setProductName(QString());
+    infoPanel_->setFccId(QString());
+    infoPanel_->setSerialId(QString());
+
     if (!result.valid) {
         log.warn(QStringLiteral("[Inspection] scan failed: %1").arg(result.error));
+        log.info(QStringLiteral("[Panel] cleared (scan invalid)"));
         return;
     }
     log.info(QStringLiteral("[Inspection] %1 ROIs, %2 ms, overall=%3")
@@ -597,12 +610,28 @@ void MainWindow::onInspectionCompleted(InspectionResult result) {
                 .arg(r.pass ? QStringLiteral("yes") : QStringLiteral("no")));
         }
     }
+    QString shownProduct;
+    QString shownFcc;
+    QString shownSerial;
     for (const auto& r : result.rois) {
-        if (!r.error.isEmpty()) continue;
-        if (r.name == QLatin1String("productName")) infoPanel_->setProductName(r.text);
-        else if (r.name == QLatin1String("fccId")) infoPanel_->setFccId(r.text);
-        else if (r.name == QLatin1String("serialId")) infoPanel_->setSerialId(r.text);
+        if (r.type != QLatin1String("text")) continue;
+        // Assigned even when the field failed: the operator must see what this
+        // board actually produced (blank -> "---"), never the previous board's ID.
+        if (r.name == QLatin1String("productName")) {
+            infoPanel_->setProductName(r.text);
+            shownProduct = r.text;
+        } else if (r.name == QLatin1String("fccId")) {
+            infoPanel_->setFccId(r.text);
+            shownFcc = r.text;
+        } else if (r.name == QLatin1String("serialId")) {
+            infoPanel_->setSerialId(r.text);
+            shownSerial = r.text;
+        }
     }
+    log.info(QStringLiteral("[Panel] product=\"%1\" fcc=\"%2\" serial=\"%3\"")
+        .arg(shownProduct.isEmpty() ? QStringLiteral("---") : shownProduct)
+        .arg(shownFcc.isEmpty() ? QStringLiteral("---") : shownFcc)
+        .arg(shownSerial.isEmpty() ? QStringLiteral("---") : shownSerial));
 }
 
 void MainWindow::onCountersChanged() {

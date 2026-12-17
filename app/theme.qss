@@ -565,6 +565,8 @@ QLabel#loginLock {
 /* Reset background xám #EEEEEE kế thừa từ rule QWidget toàn cục */
 QFrame#pageFrame[role="bounded"] QLabel,
 QFrame#pageFrame[role="bounded"] QCheckBox,
+QFrame#pageFrame[role="bounded"] QScrollArea,
+QFrame#pageFrame[role="bounded"] QScrollArea > QWidget#qt_scrollarea_viewport,
 QFrame#pageFrame[role="bounded"] QWidget#detailBody {
     background-color: transparent;
 }
@@ -1118,7 +1120,7 @@ QToolBar#mainNavBar::separator {
 
 QToolBar#mainNavBar QToolButton {
     background-color: transparent;
-    border: 1px solid transparent;
+    border: 2px solid transparent;
     border-radius: 7px;
     padding: 6px 13px;
     color: #475569;
@@ -1135,7 +1137,7 @@ QToolBar#mainNavBar QToolButton:hover {
 
 QToolBar#mainNavBar QToolButton:checked {
     background-color: #1F6F5F;
-    border-color: #18584B;
+    border-color: #A5C5BF;
     color: #FFFFFF;
 }
 
@@ -1388,7 +1390,7 @@ QFrame#pageFrame[role="main"] QPushButton {
     min-width: 112px;
     padding: 8px 20px;
     border-radius: 8px;
-    border: 1px solid #CBD5E1;
+    border: 2px solid #CBD5E1;
 }
 
 QFrame#pageFrame[role="main"] QPushButton#startButton {

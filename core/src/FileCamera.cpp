@@ -212,6 +212,13 @@ bool FileCamera::open(const CameraConfig& cfg) {
         return false;
     }
 
+    // One line per open: every image file under the folder is a frame source, so a
+    // stray crop copied into data/samples silently becomes the "live" frame. This
+    // line makes that visible in the log/console instead of looking like a bug.
+    std::fprintf(stderr, "[FileCamera] %zu image(s) in %s (first: %s)\n",
+                 files_.size(), cfg.filePattern.c_str(),
+                 files_.front().string().c_str());
+
     next_ = 0;
     frameId_ = 0;
 

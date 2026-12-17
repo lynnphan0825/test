@@ -10,7 +10,9 @@ set(AOI_SERVICES_SRC
   InspectionRunner.cpp
   Recipe.cpp
   QtInspectionEngine.cpp
+  TextRules.cpp
   QtTemplateMatcher.cpp
+  InkRules.cpp
   StubOcrEngine.cpp
   TesseractCliEngine.cpp
   MotionService.cpp
