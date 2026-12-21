@@ -1,66 +1,66 @@
 #pragma once
 
+#include <mutex>
 #include <string>
 
 #include "aoi/ICamera.h"
 
 namespace aoi {
 
-// Real Hikrobot GigE backend (MV-CS200-10GC).
-//
-// Compiled only when -DAOI_WITH_HIKROBOT=ON. See hal/CMakeLists.txt.
-//
-// To implement on the AOI PC, read the shipped C++ samples first:
-//   <MVS>/Development/Samples/C++/GrabImage
-//   <MVS>/Development/Samples/C++/GrabImage_Thread
-// Map CameraConfig onto the GenICam features already identified:
-//   ExposureTime, ExposureAuto=Off, Gain, GainAuto, BlackLevel,
-//   BalanceWhiteAuto=Once, AcquisitionFrameRate(Enable), PixelFormat, TriggerMode=Off
-class HikCamera final : public ICamera {
-public:
-    HikCamera();
-    ~HikCamera() override;
+    // Real Hikrobot [GigE] / USB3 backend (MV-CS200-10GC).
+    //
+    // Compiled only when -DAOI_WITH_HIKROBOT=ON. See hal/CMakeLists.txt.
+    //
+    // Map CameraConfig onto GenICam features:
+    //   AcquisitionMode=Continuous, TriggerMode=Off,
+    //   ExposureTime, ExposureAuto=Off, Gain, GainAuto=Off, BlackLevel,
+    //   BalanceWhiteAuto=Once/Off, AcquisitionFrameRate(Enable), GevSCPSPacketSize
+    class HikCamera final : public ICamera {
+    public:
+        HikCamera();
+        ~HikCamera() override;
 
-    HikCamera(const HikCamera&) = delete;
-    HikCamera& operator=(const HikCamera&) = delete;
+        HikCamera(const HikCamera&) = delete;
+        HikCamera& operator=(const HikCamera&) = delete;
 
-    bool open(const CameraConfig& cfg) override;
-    bool grab(Frame& out, int timeoutMs) override;
-    void close() override;
-    const char* name() const override { return "HikCamera"; }
+        bool open(const CameraConfig& cfg) override;
+        bool grab(Frame& out, int timeoutMs) override;
+        void close() override;
+        const char* name() const override { return "HikCamera"; }
 
-    // Apply a centered crop region. offsetX/offsetY are top-left in pixels
-    // relative to the full sensor; width/height are the cropped size.
-    // On MVS branch: stops grabbing, sets OffsetX/OffsetY/Width/Height on
-    // the sensor, restarts grabbing. Returns true on success.
-    bool setRoi(int offsetX, int offsetY, int width, int height);
+        // Stops grabbing, sets OffsetX/OffsetY/Width/Height on the sensor,
+        // restarts grabbing. Returns true on success.
+        bool setRoi(int offsetX, int offsetY, int width, int height);
 
-    // Apply a centered crop of the given width/height. The actual sensor
-    // values for Width/Height are snapped to nInc and may differ slightly
-    // from the requested ones; this routine then computes OffsetX/OffsetY
-    // so the cropped region is centered in the full sensor frame.
-    bool setCenteredRoi(int width, int height);
+        // Apply a centered crop of the given width/height.
+        bool setCenteredRoi(int width, int height);
 
-    // Disable hardware crop. Stops/restarts to revert OffsetX=0, Width=max.
-    void clearRoi();
+        // Disable hardware crop. Stops/restarts to revert OffsetX=0, OffsetY=0, Width/Height=max.
+        void clearRoi();
 
-    struct RoiRect { int x; int y; int w; int h; };
-    RoiRect currentRoi() const { return currentRoi_; }
+        struct RoiRect { int x; int y; int w; int h; };
+        RoiRect currentRoi() const;
 
-    // Last error string with SDK hex code, populated by open()/grab()/close().
-    // Empty when no error. Useful for showing "0x8000000c: ..." in the UI.
-    std::string lastError() const { return lastError_; }
+        // Last error string with SDK hex code, populated by open()/grab()/close().
+        std::string lastError() const override;
 
-private:
-    void* handle_ = nullptr; // opaque MVS device handle
-    void* payload_ = nullptr;
-    bool grabbing_ = false;
-    RoiRect currentRoi_{0, 0, 0, 0}; // last applied hardware ROI
-    std::string lastError_;
+    private:
+        void closeLocked();
+        bool applyCenteredRoiStoppedLocked(int width, int height);
+        bool clearRoiStoppedLocked();
+        void setLastError(const char* what, int ret);
+        void setLastError(const std::string& msg);
 
-    void setLastError(const char* what, int ret);
-    void setLastError(const std::string& msg);
-};
+        mutable std::mutex opMutex_;
+        mutable std::mutex errMutex_;
+
+        void* handle_ = nullptr; // opaque MVS device handle
+        bool grabbing_ = false;
+        bool sdkInitialized_ = false;
+        bool loggedFirstFrame_ = false;
+        RoiRect currentRoi_{ 0, 0, 0, 0 };
+        std::string lastError_;
+    };
 
 } // namespace aoi
 

@@ -17,6 +17,7 @@ extern "C" {
 #endif
 
 constexpr unsigned int MV_OK = 0;
+typedef unsigned int MvGvspPixelType;
 constexpr unsigned int MV_GIGE_DEVICE = 1u << 0;
 constexpr unsigned int MV_USB_DEVICE   = 1u << 1;
 constexpr unsigned int MV_ACCESS_Exclusive = 1;
@@ -26,7 +27,7 @@ constexpr unsigned int PixelType_Gvsp_BayerBG8 = 0x0108000B;
 constexpr unsigned int PixelType_Gvsp_BayerGB8 = 0x0108000A;
 constexpr unsigned int PixelType_Gvsp_BayerGR8 = 0x01080009;
 constexpr unsigned int PixelType_Gvsp_BayerRG8 = 0x01080008;
-constexpr unsigned int PixelType_Gvsp_BGR8_Packed = 0x0210001B;
+constexpr unsigned int PixelType_Gvsp_BGR8_Packed = 0x02180015;
 
 typedef struct {
     unsigned int nFrameLen;
@@ -34,6 +35,7 @@ typedef struct {
     unsigned int nWidth;
     unsigned int nHeight;
     unsigned int enPixelType;
+    unsigned int nLostPacket;
     unsigned int nReserved;
 } MV_FRAME_OUT_INFO_EX;
 
@@ -103,7 +105,9 @@ typedef struct {
 int  MV_CC_GetIntValue(void* handle, const char* strKey, MVCC_INTVALUE* pstValue);
 int  MV_CC_GetIntValueEx(void* handle, const char* strKey, MVCC_INTVALUE_EX* pstValue);
 
-#define PixelType_Gvsp_BGR8_Packed 0x0200000C
+#define MV_ACQ_MODE_CONTINUOUS      2
+#define MV_BALANCEWHITE_AUTO_OFF    0
+#define MV_BALANCEWHITE_AUTO_ONCE   2
 
 typedef struct {
     unsigned int nWidth;

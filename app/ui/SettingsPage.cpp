@@ -35,7 +35,6 @@ SettingsPage::SettingsPage(QWidget* parent)
     outerLayout->setContentsMargins(24, 22, 24, 22);
     outerLayout->setSpacing(0);
 
-    // Centered constrained-width settings card
     auto* settingsCard = new QFrame(this);
     settingsCard->setObjectName("settingsCard");
     settingsCard->setMinimumWidth(520);
@@ -45,7 +44,6 @@ SettingsPage::SettingsPage(QWidget* parent)
     cardLayout->setContentsMargins(1, 1, 1, 1);
     cardLayout->setSpacing(0);
 
-    // Header bar
     auto* header = new QFrame(settingsCard);
     header->setObjectName("settingsHeader");
     auto* headerLayout = new QHBoxLayout(header);
@@ -56,7 +54,6 @@ SettingsPage::SettingsPage(QWidget* parent)
     headerLayout->addStretch(1);
     cardLayout->addWidget(header);
 
-    // Form body (single QFormLayout so all 3 groups share exact column alignment)
     auto* body = new QWidget(settingsCard);
     body->setObjectName("settingsBody");
     auto* form = new QFormLayout(body);
@@ -83,6 +80,15 @@ SettingsPage::SettingsPage(QWidget* parent)
     ipLabel_ = createFormCaption(body);
     ipEdit_ = new QLineEdit("192.168.100.10", body);
     form->addRow(ipLabel_, ipEdit_);
+
+    packetSizeLabel_ = createFormCaption(body);
+    packetSizeCombo_ = new QComboBox(body);
+    packetSizeCombo_->addItem(tr("Auto (Optimal)"), 0);
+    packetSizeCombo_->addItem(tr("1500 bytes (Standard)"), 1500);
+    packetSizeCombo_->addItem(tr("4096 bytes"), 4096);
+    packetSizeCombo_->addItem(tr("8192 bytes (Jumbo)"), 8192);
+    packetSizeCombo_->addItem(tr("9000 bytes (Jumbo)"), 9000);
+    form->addRow(packetSizeLabel_, packetSizeCombo_);
 
     form->addRow(createSettingsHairline(body));
 
@@ -115,6 +121,11 @@ SettingsPage::SettingsPage(QWidget* parent)
     frameRateSpin_->setValue(5.0);
     frameRateSpin_->setSingleStep(0.5);
     form->addRow(frameRateLabel_, frameRateSpin_);
+
+    autoWbCheck_ = new QCheckBox(tr("Auto White Balance (Once)"), body);
+    autoWbCheck_->setObjectName("settingsCheck");
+    autoWbCheck_->setChecked(true);
+    form->addRow(QString(), autoWbCheck_);
 
     form->addRow(createSettingsHairline(body));
 
@@ -162,9 +173,17 @@ SettingsPage::SettingsPage(QWidget* parent)
     connect(cropModeCombo_, qOverload<int>(&QComboBox::currentIndexChanged), this, updateCropRowVisibility);
     updateCropRowVisibility();
 
+    auto updateConnectionFields = [this]() {
+        const QString src = connectionCombo_->currentData().toString().toLower();
+        const bool isGige = (src == QLatin1String("gige"));
+        ipEdit_->setEnabled(isGige);
+        packetSizeCombo_->setEnabled(isGige);
+        };
+    connect(connectionCombo_, qOverload<int>(&QComboBox::currentIndexChanged), this, updateConnectionFields);
+    updateConnectionFields();
+
     cardLayout->addWidget(body);
 
-    // Footer action bar
     auto* footer = new QFrame(settingsCard);
     footer->setObjectName("settingsFooter");
     auto* buttonRow = new QHBoxLayout(footer);
@@ -189,13 +208,15 @@ SettingsPage::SettingsPage(QWidget* parent)
         emit applyRequested(
             connectionCombo_->currentData().toString(),
             modelCombo_->currentData().toString(),
-            ipEdit_->text(),
+            ipEdit_->text().trimmed(),
             exposureSpin_->value(),
             gainSpin_->value(),
             blackLevelSpin_->value(),
             frameRateSpin_->value(),
             cropModeCombo_->currentData().toInt(),
-            cropPctSlider_->value());
+            cropPctSlider_->value(),
+            autoWbCheck_->isChecked(),
+            packetSizeCombo_->currentData().toInt());
         AppLogger::instance().info("Settings applied");
         });
 
@@ -203,8 +224,12 @@ SettingsPage::SettingsPage(QWidget* parent)
 }
 
 void SettingsPage::setConnectionType(const QString& type) {
-    int idx = connectionCombo_->findData(type);
-    if (idx >= 0) connectionCombo_->setCurrentIndex(idx);
+    for (int i = 0; i < connectionCombo_->count(); ++i) {
+        if (connectionCombo_->itemData(i).toString().compare(type, Qt::CaseInsensitive) == 0) {
+            connectionCombo_->setCurrentIndex(i);
+            return;
+        }
+    }
 }
 
 void SettingsPage::setCameraModel(const QString& model) {
@@ -214,6 +239,11 @@ void SettingsPage::setCameraModel(const QString& model) {
 
 void SettingsPage::setCameraIp(const QString& ip) {
     ipEdit_->setText(ip);
+}
+
+void SettingsPage::setGigePacketSize(int bytes) {
+    int idx = packetSizeCombo_->findData(bytes);
+    if (idx >= 0) packetSizeCombo_->setCurrentIndex(idx);
 }
 
 void SettingsPage::setExposure(int us) {
@@ -232,6 +262,10 @@ void SettingsPage::setFrameRate(double fps) {
     frameRateSpin_->setValue(fps);
 }
 
+void SettingsPage::setAutoWhiteBalanceOnce(bool enabled) {
+    autoWbCheck_->setChecked(enabled);
+}
+
 void SettingsPage::setCropPct(int pct) {
     cropPctSlider_->setValue(pct);
 }
@@ -247,6 +281,7 @@ void SettingsPage::retranslate() {
     connectionLabel_->setText(lm.text("camera.connection"));
     modelLabel_->setText(lm.text("camera.model"));
     ipLabel_->setText(lm.text("camera.ip"));
+    packetSizeLabel_->setText(tr("GigE Packet Size"));
     exposureLabel_->setText(lm.text("camera.exposure"));
     gainLabel_->setText(lm.text("camera.gain"));
     blackLevelLabel_->setText(lm.text("camera.black_level"));

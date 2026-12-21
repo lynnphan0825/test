@@ -6,19 +6,23 @@
 
 namespace aoi {
 
-// Pixel layout of the buffer in Frame::data. Kept deliberately small: only the
-// formats this station actually produces.
+// [0 - 255]
 enum class PixelFormat {
     Mono8,    // 1 channel, 1 byte per pixel
-    BayerBG8, // 1 channel, raw colour mosaic (what the IMX183 delivers)
+    BayerBG8, // 1 channel, raw colour mosaic (what the IMX183 delivers), 1 byte -- color define rely on x, y coordinates
     Bgr8,     // 3 channels, B,G,R order
 };
 
 // A plain image buffer. No OpenCV, no Qt.
-//
-// Deliberate design choice: the camera layer must not depend on OpenCV or Qt so
-// that it can be built and tested on any machine, and so the vendor SDK boundary
-// stays free of third-party types. Conversion to cv::Mat happens in `vision`.
+
+/* 
+
+Deliberate design choice: the camera layer must not depend on OpenCV or Qt so that it can be 
+built and tested on any machine, and so the vendor SDK boundarystays free of third-party types. 
+
+Conversion to cv::Mat happens in `vision`.
+
+*/
 struct Frame {
     int width = 0;
     int height = 0;

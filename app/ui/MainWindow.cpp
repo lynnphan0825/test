@@ -282,20 +282,24 @@ void MainWindow::setupCentralWidget() {
 
     settingsPage_->setConnectionType(QString::fromStdString(cfg_.source));
     settingsPage_->setCameraIp(QString::fromStdString(cfg_.ip));
+    settingsPage_->setGigePacketSize(cfg_.gigePacketSize);
     settingsPage_->setExposure(static_cast<int>(cfg_.exposureUs));
     settingsPage_->setGain(cfg_.gainDb);
     settingsPage_->setBlackLevel(cfg_.blackLevel);
     settingsPage_->setFrameRate(cfg_.frameRateFps);
+    settingsPage_->setAutoWhiteBalanceOnce(cfg_.autoWhiteBalanceOnce);
     settingsPage_->setCropMode(cfg_.cropMode);
     settingsPage_->setCropPct(cfg_.cropPct);
 
     connect(settingsPage_, &SettingsPage::applyRequested, this,
         [this](const QString& type, const QString&, const QString& ip,
             int exposureUs, double gainDb, int blackLevel, double frameRateFps,
-            int cropMode, int cropPct) {
+            int cropMode, int cropPct, bool autoWhiteBalanceOnce, int gigePacketSize) {
                 cfg_.source = type.toStdString();
                 cfg_.ip = ip.toStdString();
                 cfg_.exposureUs = exposureUs;
+                cfg_.gigePacketSize = gigePacketSize;
+                cfg_.autoWhiteBalanceOnce = autoWhiteBalanceOnce;
                 cfg_.gainDb = static_cast<float>(gainDb);
                 cfg_.blackLevel = blackLevel;
                 cfg_.frameRateFps = static_cast<float>(frameRateFps);

@@ -2153,3 +2153,18 @@ QFrame#pageFrame[role="diagnostics"] QLabel#diagPathLabel {
     font-family: "Consolas", monospace;
     font-size: 11px;
 }
+
+QFrame#pageFrame[role="settings"] QCheckBox#settingsCheck {
+    background-color: transparent;
+    color: #1E293B;
+    font-size: 13px;
+    font-weight: 500;
+    spacing: 8px;
+}
+
+QFrame#pageFrame[role="settings"] QComboBox:disabled,
+QFrame#pageFrame[role="settings"] QLineEdit:disabled {
+    background-color: #F1F5F9;
+    border-color: #E2E8F0;
+    color: #94A3B8;
+}
