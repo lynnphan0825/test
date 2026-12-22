@@ -1,4 +1,4 @@
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Network)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Network Widgets)
 
 set(CMAKE_AUTOMOC ON)
 
@@ -18,7 +18,7 @@ set(AOI_SERVICES_SRC
   MotionService.cpp
   MesClient.h
   MesClient.cpp
-)
+  ThemeLoader.cpp)
 
 add_library(aoi_services STATIC ${AOI_SERVICES_SRC})
 
@@ -31,7 +31,7 @@ if(MSVC)
   )
 endif()
 
-target_link_libraries(aoi_services PUBLIC aoi_core Qt6::Core Qt6::Gui Qt6::Network)
+target_link_libraries(aoi_services PUBLIC aoi_core Qt6::Core Qt6::Gui Qt6::Network Qt6::Widgets)
 
 # Propagate Qt6 include dirs
 get_target_property(_qtc_includes Qt6::Core INTERFACE_INCLUDE_DIRECTORIES)

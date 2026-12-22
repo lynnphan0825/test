@@ -1,0 +1,345 @@
+
+
+/* ============================================================
+ * CONTAINERS - cards, pills, banners, splitters
+# Layout containers with specific objectNames (QFrame#xxx).
+ * ============================================================ */
+
+/* Elevated surfaces: toolbars, panels, inputs, tooltips */
+QFrame#infoPanel, QComboBox, QComboBox QAbstractItemView, QPlainTextEdit, QToolTip {
+    background-color: #F5F5F5;
+    color: #000;
+
+}
+
+QFrame#infoPanel {
+    border-right: 1px solid #D0D7DE;
+
+}
+
+QFrame#separator {
+    background-color: #D0D7DE;
+    max-height: 1px;
+
+}
+
+/* --- 6. AOI INSPECTION RESULT BANNER --- */
+
+QFrame#resultBanner {
+    border: 2px solid #2C3947;
+    margin-top: 4px;
+
+}
+
+QFrame#resultBanner[state="idle"] {
+    background-color: #E8ECEF;
+
+}
+
+QFrame#resultBanner[state="ready"] {
+    background-color: #16c47f;
+
+}
+
+QFrame#resultBanner[state="capturing"], QFrame#resultBanner[state="processing"] {
+    background-color: #FF9D23;
+
+}
+
+QFrame#resultBanner[state="pass"] {
+    background-color: #16c47f;
+
+}
+
+QFrame#resultBanner[state="fail"] {
+    background-color: #F93827;
+
+}
+
+/* High-contrast text colors inside status banners */
+QFrame#resultBanner[state="idle"] QLabel#resultState {
+    color: #1A1D20;
+
+}
+
+QFrame#resultBanner[state="ready"] QLabel#resultState,
+QFrame#resultBanner[state="pass"] QLabel#resultState,
+QFrame#resultBanner[state="fail"] QLabel#resultState {
+    color: #FFFFFF;
+
+}
+
+QFrame#resultBanner[state="capturing"] QLabel#resultState,
+QFrame#resultBanner[state="processing"] QLabel#resultState {
+    color: #1A1D20;
+
+}
+
+/* 13 TOAST */
+QFrame#toast {
+    border: 2px solid #fff;
+    border-radius: 6px;
+    padding: 6px 12px;
+    background-color: #2b2b2b;
+    color: #ffffff;
+
+}
+
+QFrame#toast[state="info"]    { background-color: #2b6cb0; }
+QFrame#toast[state="success"] { background-color: #2f855a; }
+QFrame#toast[state="warning"] { background-color: #b7791f; }
+QFrame#toast[state="error"]   { background-color: #c53030; }
+
+QFrame#toast QLabel#toastLabel {
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    font-weight: 600;
+
+}
+
+QFrame#loginImagePanel {
+    background-color: #1a2942;
+    border: none;
+
+}
+
+/* Title bar - no appTitleLabel, just close X (big red) */
+QFrame#loginTitleBar {
+    background-color: #ffffff;
+    border-bottom: 1px solid #edf2f7;
+    border: none;
+
+}
+
+QFrame#loginUsernameField,
+QFrame#loginPasswordField {
+    background: transparent;
+    border: none;
+    min-height: 68px;
+    max-height: 68px;
+
+}
+
+/* Cards & Bars */
+QFrame#boundedTopBar,
+QFrame#boundedCard {
+    background-color: #FFFFFF;
+    border: 1px solid #D0D7DE;
+    border-radius: 8px;
+
+}
+
+QFrame#boundedFooter {
+    background-color: #F8FAFC;
+    border: 1px solid #D0D7DE;
+    border-radius: 6px;
+
+}
+
+QFrame#cardHeader {
+    background-color: #F8FAFC;
+    border: none;
+    border-bottom: 1px solid #E2E8F0;
+    border-top-left-radius: 7px;
+    border-top-right-radius: 7px;
+
+}
+
+QFrame#cardFooter {
+    background-color: #F8FAFC;
+    border: none;
+    border-top: 1px solid #E2E8F0;
+    border-bottom-left-radius: 7px;
+    border-bottom-right-radius: 7px;
+
+}
+
+QFrame#boundedVDivider {
+    background-color: #E2E8F0;
+    border: none;
+
+}
+
+QFrame#metricChip {
+    background-color: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+
+}
+
+/* Splitter */
+QSplitter#boundedSplitter::handle:horizontal {
+    width: 10px;
+    background-color: transparent;
+
+}
+
+QSplitter#boundedSplitter::handle:horizontal:hover {
+    background-color: #CBD5E1;
+    border-radius: 4px;
+
+}
+
+/* ============================================================
+   16 INFO PANEL (Scoped to QFrame#infoPanel)
+   ============================================================ */
+
+QFrame#infoPanel {
+    background-color: #F3F4F6;
+    border-right: 1px solid #D0D7DE;
+
+}
+
+QFrame#infoPanel QLabel {
+    background-color: transparent;
+
+}
+
+QFrame#infoPanel QFrame#infoCard {
+    background-color: #FFFFFF;
+    border: 1px solid #DCE1E7;
+    border-radius: 8px;
+
+}
+
+QFrame#infoPanel QFrame#infoHairline {
+    background-color: #EEF2F6;
+    border: none;
+    max-height: 1px;
+
+}
+
+QFrame#infoPanel QLabel#infoSectionTitle {
+    color: #475569;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    padding-left: 2px;
+
+}
+
+QFrame#infoPanel QLabel#infoKeyLabel {
+    color: #64748B;
+    font-size: 12px;
+    font-weight: 500;
+
+}
+
+QFrame#infoPanel QLabel#infoValueLabel {
+    color: #0F172A;
+    font-family: "Consolas", monospace;
+    font-size: 13px;
+    font-weight: 600;
+
+}
+
+QFrame#infoPanel QLabel#infoHighlightValue {
+    color: #0F172A;
+    font-family: "Consolas", monospace;
+    font-size: 15px;
+    font-weight: 700;
+
+}
+
+/* ComboBox bên trong InfoPanel */
+QFrame#infoPanel QComboBox#productTypeCombo {
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    padding: 4px 10px;
+    min-height: 22px;
+    color: #0F172A;
+    font-size: 12px;
+    font-weight: 600;
+
+}
+
+QFrame#infoPanel QComboBox#productTypeCombo:hover {
+    border-color: #94A3B8;
+
+}
+
+QFrame#infoPanel QComboBox#productTypeCombo:focus,
+QFrame#infoPanel QComboBox#productTypeCombo:on {
+    border-color: #1F6F5F;
+
+}
+
+QFrame#infoPanel QComboBox#productTypeCombo QAbstractItemView {
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    selection-background-color: #E6F4F1;
+    selection-color: #0F172A;
+    outline: none;
+
+}
+
+/* KPI OK / NG tiles */
+QFrame#infoPanel QFrame#kpiTileOk {
+    background-color: #F0FDF4;
+    border: 1px solid #BBF7D0;
+    border-radius: 6px;
+
+}
+
+QFrame#infoPanel QLabel#kpiCaptionOk {
+    color: #15803D;
+    font-size: 11px;
+    font-weight: 700;
+
+}
+
+QFrame#infoPanel QLabel#kpiValueOk {
+    color: #16A34A;
+    font-family: "Consolas", monospace;
+    font-size: 20px;
+    font-weight: 700;
+
+}
+
+QFrame#infoPanel QFrame#kpiTileNg {
+    background-color: #FEF2F2;
+    border: 1px solid #FECACA;
+    border-radius: 6px;
+
+}
+
+QFrame#infoPanel QLabel#kpiCaptionNg {
+    color: #B91C1C;
+    font-size: 11px;
+    font-weight: 700;
+
+}
+
+QFrame#infoPanel QLabel#kpiValueNg {
+    color: #DC2626;
+    font-family: "Consolas", monospace;
+    font-size: 20px;
+    font-weight: 700;
+
+}
+
+/* OEE 2x2 grid tiles */
+QFrame#infoPanel QFrame#oeeTile,
+QFrame#infoPanel QFrame#oeeTileTotal {
+    background-color: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+
+}
+
+QFrame#infoPanel QLabel#oeeCaption {
+    color: #64748B;
+    font-size: 11px;
+    font-weight: 600;
+
+}
+
+QFrame#infoPanel QLabel#oeeValue {
+    color: #94A3B8;
+    font-family: "Consolas", monospace;
+    font-size: 15px;
+    font-weight: 700;
+
+}

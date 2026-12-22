@@ -52,7 +52,6 @@ MainWindow::MainWindow(aoi::CameraConfig cfg, QWidget* parent)
 
     productData_ = new ProductData();
 
-    loadStyleSheet();
     setupUi();
     setupToolBar();
     setupCentralWidget();
@@ -407,15 +406,6 @@ void MainWindow::refreshSessionDisplay() {
     }
 }
 
-void MainWindow::loadStyleSheet() {
-    const QString themePath = findThemePath();
-    if (!themePath.isEmpty()) {
-        QFile file(themePath);
-        if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-            qApp->setStyleSheet(QString::fromUtf8(file.readAll()));
-        }
-    }
-}
 
 void MainWindow::setUserRole(UserRole role) {
     currentRole_ = role;
@@ -798,7 +788,11 @@ QString MainWindow::findI18nPath() const {
     return {};
 }
 
+/*
 QString MainWindow::findThemePath() const {
+    // Retained for backwards compatibility - returns the legacy theme.qss
+    // file path (singular file) when it still exists. The active theme
+    // loader uses ThemeLoader which reads the theme/ directory instead.
     const QStringList candidates = {
         QApplication::applicationDirPath() + "/theme.qss",
         QApplication::applicationDirPath() + "/../theme.qss",
@@ -809,6 +803,7 @@ QString MainWindow::findThemePath() const {
     }
     return {};
 }
+*/
 
 void MainWindow::onFrame(const QImage& image, quint64 frameId) {
     (void)frameId;

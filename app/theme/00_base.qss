@@ -1,0 +1,211 @@
+
+
+/* ============================================================
+ * BASE WIDGETS - generic Qt class defaults (no objectName)
+# Applies to every page. Edit with care - touches everything.
+ * ============================================================ */
+
+﻿/* ============================================================
+   THEME — AoiSystem station
+   INDEX
+   01 PALETTE        (all colours used below)
+   02 BASE           QWidget / QMainWindow
+   03 TOP NAV        QToolBar, QToolButton
+   04 STATUS BAR     QStatusBar
+   05 DROPDOWNS      QComboBox
+   06 BUTTONS        QPushButton + startButton/stopButton/triggerButton
+   07 TEXT ROLES     sectionLabel / valueLabel / mutedLabel / countLabel
+   08 INFO PANEL     #infoPanel, #separator
+   09 RESULT BANNER  #resultBanner[state=...]
+   10 PAGES          #pageFrame
+   11 DIAGNOSTICS    QPlainTextEdit
+   12 SCROLLBARS
+   ============================================================ */
+
+
+/* --- 1. SHARED BASE STYLES (Grouped to reduce repetition) --- */
+
+/* Main background */
+QMainWindow, QWidget, QStackedWidget, QFrame#pageFrame {
+    background-color: #EEEEEE;
+    color: #000;
+    font-family: "Segoe UI";
+    font-size: 13px;
+
+}
+
+QWidget#toolbarSpacer {
+    background-color: transparent;
+
+}
+
+/* Muted and secondary text labels */
+QLabel#mutedLabel, QLabel#sectionLabel, QStatusBar {
+    color: #000;
+
+}
+
+/* Monospace font for numeric metrics and logs */
+QLabel#valueLabel, QLabel#disabledValueLabel, QLabel#countLabel, QPlainTextEdit {
+    font-family: "Consolas";
+
+}
+
+/* --- 5. LABELS & INFO PANELS --- */
+
+QLabel#mutedLabel {
+    font-size: 11px;
+
+}
+
+QLabel#sectionLabel {
+    font-size: 11px;
+    font-weight: 600;
+
+}
+
+QLabel#valueLabel {
+    color: #1A1D20;
+    font-size: 16px;
+    font-weight: 600;
+
+}
+
+QLabel#disabledValueLabel {
+    color: #A0A6AC;
+    font-size: 16px;
+
+}
+
+QLabel#resultState {
+    font-size: 64px;
+    font-weight: 700;
+
+}
+
+/* Count labels in result banner (OK = green, NG = red) */
+QLabel#countLabel[state="ok"] {
+    color: #2E7D32;
+
+}
+
+QLabel#countLabel[state="ng"] {
+    color: #C62828;
+
+}
+
+QLabel#countLabel {
+    font-size: 48px;
+    font-weight: 700;
+    margin-right: 6px;
+
+}
+
+QToolTip {
+    border: 1px solid #C4CDD5;
+    padding: 6px 10px;
+    font-size: 12px;
+
+}
+
+/* --- 8. SCROLLBARS --- */
+
+QScrollBar:vertical, QScrollBar:horizontal {
+    background-color: #F4F6F8;
+    border-radius: 6px;
+
+}
+
+QScrollBar:vertical {
+    width: 12px;
+
+}
+
+QScrollBar:horizontal {
+    height: 12px;
+
+}
+
+QScrollBar::handle:vertical, QScrollBar::handle:horizontal {
+    background-color: #C4CDD5;
+    border-radius: 6px;
+
+}
+
+QScrollBar::handle:vertical {
+    min-height: 30px;
+
+}
+
+QScrollBar::handle:horizontal {
+    min-width: 30px;
+
+}
+
+QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover {
+    background-color: #1976D2;
+
+}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical,
+QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
+    width: 0px;
+    height: 0px;
+
+}
+
+QWidget#loginFormContainer {
+    background-color: #ffffff;
+    border-left: 1px solid #e2e8f0;
+    border: none;
+
+}
+
+QWidget#formInner {
+    background-color: transparent;
+    border: none;
+
+}
+
+QLabel#formTitle {
+    background: transparent;
+    color: #1a2942;
+    font-family: "Roboto Slab", "Segoe UI", "Arial", sans-serif;
+    font-weight: 700;
+    font-size: 22pt;
+    letter-spacing: -0.5px;
+
+}
+
+QLabel#floatingLabel {
+    background: transparent;
+    color: #2d3748;
+    font-family: "Roboto Slab", "Segoe UI", "Arial", sans-serif;
+    font-size: 10pt;
+    font-weight: 600;
+
+
+}
+
+/* Error / lock labels */
+QLabel#loginError {
+    color: #e53e3e;
+    font-size: 9pt;
+    font-weight: 500;
+    background-color: #fff5f5;
+    border: 1px solid #feb2b2;
+    border-radius: 4px;
+    padding: 6px 10px;
+
+}
+
+QLabel#loginLock {
+    color: #b7791f;
+    font-size: 9pt;
+    font-weight: 500;
+    background-color: #fffaf0;
+    border: 1px solid #f6e05e;
+    border-radius: 4px;
+    padding: 6px 10px;
+
+}

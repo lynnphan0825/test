@@ -84,9 +84,10 @@ add_custom_target(aoi_assets
   # halfway and leave data/samples or data/recipes emptied. Never deleting also
   # means unchanged files are not rewritten at all.
   COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:aoi_app>/i18n"
-  COMMAND ${CMAKE_COMMAND} -E copy_if_different
-          "${CMAKE_CURRENT_SOURCE_DIR}/theme.qss"
-          "$<TARGET_FILE_DIR:aoi_app>/theme.qss"
+  COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:aoi_app>/theme"
+  COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
+          "${CMAKE_CURRENT_SOURCE_DIR}/theme"
+          "$<TARGET_FILE_DIR:aoi_app>/theme"
   COMMAND ${CMAKE_COMMAND} -E copy_directory
           "${CMAKE_CURRENT_SOURCE_DIR}/i18n"
           "$<TARGET_FILE_DIR:aoi_app>/i18n"
@@ -116,6 +117,6 @@ add_custom_target(aoi_assets
   COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
           "${CMAKE_SOURCE_DIR}/data/recipes"
           "$<TARGET_FILE_DIR:aoi_app>/data/recipes"
-  COMMENT "Syncing theme.qss, i18n, users.json, images, fonts, icons, data/samples and data/recipes to the output directory"
+  COMMENT "Syncing theme/, i18n, users.json, images, fonts, icons, data/samples and data/recipes to the output directory"
   VERBATIM)
 add_dependencies(aoi_app aoi_assets)

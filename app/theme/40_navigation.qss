@@ -1,0 +1,288 @@
+
+
+/* ============================================================
+ * NAVIGATION - QToolBar, QStatusBar
+# Top toolbar and bottom status bar.
+ * ============================================================ */
+
+QToolBar {
+    background-color: #fff;
+    border-bottom: 2px solid #000;
+    spacing: 8px;
+    padding: 4px 8px;
+
+}
+
+QStatusBar {
+    background-color: #fff;
+    color: #1A1D20;
+    border-top: 2px solid #000;
+    font-size: 12px;
+
+}
+
+QStatusBar::item {
+    border: none;
+
+}
+
+QStatusBar QLabel,
+QStatusBar QLabel#valueLabel,
+QStatusBar QLabel#userBadge {
+    background-color: transparent;
+    color: #1A1D20;
+
+}
+
+/* --- 2. TOOLBAR & NAVIGATION --- */
+
+QToolBar {
+    border-bottom: 2px solid #000;
+    spacing: 8px;
+    padding: 4px 8px;
+
+}
+
+QToolBar QToolButton {
+    background-color: transparent;
+    border: 2px solid #C5C1C1;
+    border-radius: 12px;
+    padding: 8px 12px;
+    color: #1A1D20;
+    font-size: 15px;
+    font-weight: bold;
+
+}
+
+QToolBar QToolButton:hover {
+    background-color: #E8ECEF;
+    border-color: #000;
+
+}
+
+QToolBar QToolButton:checked {
+    background-color: #1F6F5F;
+    border-color: #000;
+    color: #FFFFFF;
+
+}
+
+QToolBar QToolButton:disabled {
+    color: #9AA0A6;
+    border-color: #E8ECEF;
+
+}
+
+/* --- 3. STATUS BAR & DROPDOWNS --- */
+
+QStatusBar {
+    border-top: 1px solid #D0D7DE;
+    font-size: 12px;
+
+}
+
+/* ============================================================
+   17 MAIN WINDOW (TOOLBAR / STATUSBAR) & MAIN PAGE
+   ============================================================ */
+
+/* --- Top Navigation Toolbar --- */
+QToolBar#mainNavBar {
+    background-color: #FFFFFF;
+    border-bottom: 1px solid #D0D7DE;
+    spacing: 6px;
+    padding: 6px 12px;
+
+}
+
+QToolBar#mainNavBar::separator {
+    background-color: #E2E8F0;
+    width: 1px;
+    margin: 6px 6px;
+
+}
+
+QToolBar#mainNavBar QToolButton {
+    background-color: transparent;
+    border: 2px solid transparent;
+    border-radius: 7px;
+    padding: 6px 13px;
+    color: #475569;
+    font-family: "Tektur", "Segoe UI", sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+
+}
+
+QToolBar#mainNavBar QToolButton:hover {
+    background-color: #F1F5F9;
+    border-color: #E2E8F0;
+    color: #0F172A;
+
+}
+
+QToolBar#mainNavBar QToolButton:checked {
+    background-color: #1F6F5F;
+    border-color: #A5C5BF;
+    color: #FFFFFF;
+
+}
+
+QToolBar#mainNavBar QToolButton:disabled {
+    color: #CBD5E1;
+    background-color: transparent;
+    border-color: transparent;
+
+}
+
+/* Action & Mode pills inside Toolbar */
+QToolBar#mainNavBar QToolButton#importToolButton {
+    background-color: #F8FAFC;
+    border: 1px solid #CBD5E1;
+    color: #334155;
+
+}
+
+QToolBar#mainNavBar QToolButton#importToolButton:hover {
+    background-color: #E2E8F0;
+    border-color: #94A3B8;
+
+}
+
+QToolBar#mainNavBar QToolButton#modeToggleButton[mode="dev"] {
+    background-color: #FEF3C7;
+    border: 1px solid #F59E0B;
+    color: #92400E;
+
+}
+
+QToolBar#mainNavBar QToolButton#modeToggleButton[mode="dev"]:hover {
+    background-color: #FDE68A;
+
+}
+
+QToolBar#mainNavBar QToolButton#modeToggleButton[mode="prod"] {
+    background-color: #D1FAE5;
+    border: 1px solid #10B981;
+    color: #065F46;
+
+}
+
+QToolBar#mainNavBar QToolButton#modeToggleButton[mode="prod"]:hover {
+    background-color: #A7F3D0;
+
+}
+
+QToolBar#mainNavBar QComboBox {
+    background-color: #F8FAFC;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    padding: 4px 10px;
+    min-height: 22px;
+    color: #1E293B;
+    font-size: 12px;
+    font-weight: 600;
+
+}
+
+QToolBar#mainNavBar QComboBox:hover {
+    background-color: #FFFFFF;
+    border-color: #94A3B8;
+
+}
+
+QToolBar#mainNavBar QComboBox QAbstractItemView {
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    selection-background-color: #E6F4F1;
+    selection-color: #0F172A;
+    outline: none;
+
+}
+
+/* --- Status Bar --- */
+QStatusBar {
+    background-color: #FFFFFF;
+    border-top: 1px solid #D0D7DE;
+    padding: 3px 10px;
+    font-size: 12px;
+
+}
+
+QStatusBar QFrame#statusDivider {
+    background-color: #E2E8F0;
+    border: none;
+
+}
+
+QStatusBar QLabel#userBadge {
+    background-color: #F1F5F9;
+    border: 1px solid #E2E8F0;
+    border-radius: 5px;
+    padding: 2px 10px;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 600;
+
+}
+
+QStatusBar QPushButton#logoutButton {
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 5px;
+    min-width: 0px;
+    max-width: 16777215px;
+    min-height: 20px;
+    max-height: 24px;
+    padding: 2px 12px;
+    color: #475569;
+    font-family: "Tektur", "Segoe UI", sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+
+}
+
+QStatusBar QPushButton#logoutButton:hover {
+    background-color: #FEF2F2;
+    border-color: #FCA5A5;
+    color: #DC2626;
+
+}
+
+QStatusBar QLabel#statusModePill {
+    border-radius: 5px;
+    padding: 2px 10px;
+    font-size: 11px;
+    font-weight: 700;
+
+}
+
+QStatusBar QLabel#statusModePill[mode="dev"] {
+    background-color: #FEF3C7;
+    border: 1px solid #F59E0B;
+    color: #92400E;
+
+}
+
+QStatusBar QLabel#statusModePill[mode="prod"] {
+    background-color: #D1FAE5;
+    border: 1px solid #10B981;
+    color: #065F46;
+
+}
+
+QStatusBar QLabel#statusCameraLabel {
+    color: #334155;
+    font-family: "Consolas", monospace;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 0px 8px;
+
+}
+
+QStatusBar QLabel#statusClockLabel {
+    color: #64748B;
+    font-family: "Consolas", monospace;
+    font-size: 12px;
+    padding-left: 8px;
+
+}

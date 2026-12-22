@@ -65,7 +65,6 @@ private:
     void refreshCounters();
     void applyModeToUi();
     QString findI18nPath() const;
-    QString findThemePath() const;
     void refreshOverlays();
     QString findMesConfigPath() const;
     void initMes();

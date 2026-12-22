@@ -1,0 +1,190 @@
+
+
+/* ============================================================
+ * BUTTONS - QPushButton, QToolButton, QCheckBox
+# Most-used widget family. State variants (hover/pressed/disabled) live here too.
+ * ============================================================ */
+
+/* --- 4. ACTION BUTTONS --- */
+
+QPushButton {
+    background-color: #E8ECEF;
+    border: 2px solid #000;
+    border-radius: 12px;
+    padding: 12px 24px;
+    color: #1A1D20;
+    font-family: "Tektur", "Segoe UI", sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    min-height: 48px;
+    min-width: 120px;
+
+}
+
+QPushButton:hover {
+    background-color: #DCE2E8;
+    border-color: #8C959F;
+
+}
+
+QPushButton:pressed {
+    background-color: #CFD7DF;
+
+}
+
+QPushButton:disabled {
+    background-color: #F4F6F8;
+    border-color: #E1E4E8;
+    color: #A0A6AC;
+
+}
+
+/* Semantic action buttons (White text on solid background) */
+QPushButton#startButton, QPushButton#stopButton, QPushButton#simulatePassButton, QPushButton#simulateFailButton {
+    color: #FFFFFF;
+
+}
+
+QPushButton#captureButton {
+    background-color: #f5f5f5;
+    border-color: #000;
+
+}
+
+QPushButton#startButton {
+    background-color: #16c47f;
+    border-color: #000;
+
+}
+
+QPushButton#startButton:hover {
+    background-color: #13ad70;
+
+}
+
+QPushButton#startButton:disabled {
+    background-color: #C8CCD0;
+    color: #6F7378;
+    border-color: #B0B4B8;
+
+}
+
+QPushButton#stopButton, QPushButton#simulateFailButton {
+    background-color: #F93827;
+    border-color: #000;
+
+}
+
+QPushButton#stopButton:hover, QPushButton#simulateFailButton:hover {
+    background-color: #fa4f40;
+
+}
+
+QPushButton#stopButton:disabled {
+    background-color: #C8CCD0;
+    color: #6F7378;
+    border-color: #B0B4B8;
+
+}
+
+QPushButton#triggerButton {
+    background-color: #FF9D23;
+    border-color: #000;
+    color: #fff;
+
+}
+
+QPushButton#triggerButton:hover {
+    background-color: #ffa83d;
+
+}
+
+QPushButton#simulatePassButton {
+    background-color: #16c47f;
+    border-color: #000;
+
+}
+
+QPushButton#simulatePassButton:hover {
+    background-color: #1B5E20;
+
+}
+
+QPushButton#logoutButton {
+    min-width: 60px;
+    max-width: 80px;
+    min-height: 20px;
+    max-height: 20px;
+    padding: 0px 2px 4px 2px;
+    font-size: 14px;
+    border: 1px solid #000;
+
+}
+
+QPushButton#loginCloseButton {
+    background: transparent;
+    border: none;
+    color: #c53030;
+    font-size: 22pt;
+    font-weight: 300;
+    font-family: "Roboto Slab", "Segoe UI", "Arial", sans-serif;
+    padding: 0;
+    margin: 0px;
+    min-width: 36px;
+    max-width: 36px;
+    min-height: 36px;
+    max-height: 36px;
+
+}
+
+QPushButton#loginCloseButton:hover {
+    background-color: #fee2e2;
+    color: #fc8181;
+
+}
+
+/* Native checkbox - simple style */
+QCheckBox#loginRemember {
+    background: transparent;
+    color: #4a5568;
+    font-family: "Roboto Slab", "Segoe UI", "Arial", sans-serif;
+    font-size: 10pt;
+    spacing: 8px;
+    border: none;
+    margin-top: 12px;
+
+}
+
+/* Login button - USER WILL EDIT */
+QPushButton#loginButton {
+    background-color: #5C7057;
+    color: #ffffff;
+    font-family: "Roboto Slab", "Segoe UI", "Arial", sans-serif;
+    font-weight: 700;
+    font-size: 11pt;
+    letter-spacing: 0.5px;
+    border: 3px solid #D1EDD3;
+    border-radius: 24px;
+    padding: 8px 16px;
+    min-height: 32px;
+    max-width: 120px;
+    min-width: 76px;
+    margin-top: 4px;
+
+}
+
+QPushButton#loginButton:hover {
+    background-color: #89A482;
+
+}
+
+QPushButton#loginButton:pressed {
+    background-color: #D1EDD3;
+
+}
+
+QPushButton#loginButton:disabled {
+    background-color: #cbd5e0;
+    color: #edf2f7;
+
+}

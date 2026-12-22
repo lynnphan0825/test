@@ -1,5 +1,4 @@
 #include <QApplication>
-#include <QDir>
 #include <QIcon>
 
 #include "AuthService.h"
@@ -9,6 +8,7 @@
 #include "SessionManager.h"
 #include "aoi/CameraConfig.h"
 #include "ui/widgets/Toast.h"
+#include "services/ThemeLoader.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -18,24 +18,6 @@
 #include <QFont>
 #include <QTextStream>
 
-static void loadAppStylesheet() {
-    const QStringList candidates = {
-        QApplication::applicationDirPath() + "/theme.qss",
-        QApplication::applicationDirPath() + "/../theme.qss",
-        QDir::currentPath() + "/app/theme.qss",
-    };
-    for (const QString& path : candidates) {
-        if (!QFileInfo::exists(path)) continue;
-        QFile file(path);
-        if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-            qApp->setStyleSheet(QString::fromUtf8(file.readAll()));
-            file.close();
-            qInfo("Loaded stylesheet: %s", qUtf8Printable(path));
-            return;
-        }
-    }
-    qWarning("theme.qss not found in any candidate location");
-}
 
 static void loadAppIcon() {
     const QStringList candidates = {
@@ -77,15 +59,15 @@ static void loadFonts() {
 
 int main(int argc, char** argv) {
     QApplication app(argc, argv);
-
     loadAppIcon();
 
     LanguageManager::instance().setLanguage(Language::English);
     loadFonts();
 
+    aoi::ThemeLoader::applyTo(qApp);
+
     AuthService::instance().loadUsers();
 
-    loadAppStylesheet();
 
     aoi::CameraConfig cfg;
     cfg.source = "file";

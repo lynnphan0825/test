@@ -1,0 +1,81 @@
+
+
+/* ============================================================
+ * INPUTS - QComboBox, QLineEdit, QSpinBox, QDoubleSpinBox, QPlainTextEdit
+# Form widgets + their drop-down / arrow sub-controls.
+ * ============================================================ */
+
+QComboBox {
+    border: 1px solid #000;
+    border-radius: 4px;
+    padding: 6px 12px;
+    min-width: 76px;
+    
+
+}
+
+QComboBox:hover {
+    border-color: #1976D2;
+
+}
+
+QComboBox::drop-down {
+    border: none;
+    width: 24px;
+
+}
+
+QComboBox::down-arrow {
+    image: none;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 5px solid #5F6368;
+    margin-right: 8px;
+
+}
+
+QComboBox QAbstractItemView {
+    border: 1px solid #C4CDD5;
+    selection-background-color: #1976D2;
+    selection-color: #FFFFFF;
+
+}
+
+/* --- 7. LOG CONSOLE & TOOLTIPS --- */
+
+QPlainTextEdit {
+    border: 1px solid #D0D7DE;
+    border-radius: 4px;
+    padding: 8px;
+    color: #33383D;
+    font-size: 12px;
+
+}
+
+QPlainTextEdit:disabled {
+    background-color: #F4F6F8;
+    color: #A0A6AC;
+
+}
+
+QLineEdit#floatingEdit {
+    background-color: #f7fafc;
+    border: 1.5px solid #cbd5e0;
+    border-radius: 6px;
+    padding: 0px 12px;
+    color: #1a2942;
+    font-family: "Roboto Slab", "Segoe UI", "Arial", sans-serif;
+    font-size: 11pt;
+
+}
+
+QLineEdit#floatingEdit:focus {
+    background-color: #ffffff;
+    border: 2px solid #5C7057;
+
+}
+
+QLineEdit#floatingEdit::placeholder {
+    color: #a0aec0;
+
+}
