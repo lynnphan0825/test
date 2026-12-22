@@ -2,6 +2,7 @@
 #include "widgets/Toast.h"
 #include "AuthService.h"
 #include "SessionManager.h"
+#include "MesClient.h"
 
 #include <QApplication>
 #include <QDateTime>
@@ -57,6 +58,7 @@ MainWindow::MainWindow(aoi::CameraConfig cfg, QWidget* parent)
     setupCentralWidget();
     setupStatusBar();
     connectSignals();
+    initMes();
 
     thread_ = new FrameThread(cfg_, this);
     connect(thread_, &FrameThread::frameReady, this, &MainWindow::onFrame);
@@ -614,29 +616,68 @@ void MainWindow::onInspectionCompleted(InspectionResult result) {
                 .arg(r.pass ? QStringLiteral("yes") : QStringLiteral("no")));
         }
     }
-    QString shownProduct;
-    QString shownFcc;
-    QString shownSerial;
+
+    QString productName = currentProductType_;
+    QString fccId;
+    QString serialId;
     for (const auto& r : result.rois) {
-        if (r.type != QLatin1String("text")) continue;
-        // Assigned even when the field failed: the operator must see what this
-        // board actually produced (blank -> "---"), never the previous board's ID.
+        if (!r.error.isEmpty()) continue;
         if (r.name == QLatin1String("productName")) {
             infoPanel_->setProductName(r.text);
-            shownProduct = r.text;
-        } else if (r.name == QLatin1String("fccId")) {
+            if (!r.text.trimmed().isEmpty()) productName = r.text.trimmed();
+        }
+        else if (r.name == QLatin1String("fccId")) {
             infoPanel_->setFccId(r.text);
-            shownFcc = r.text;
-        } else if (r.name == QLatin1String("serialId")) {
+            fccId = r.text.trimmed();
+        }
+        else if (r.name == QLatin1String("serialId")) {
             infoPanel_->setSerialId(r.text);
-            shownSerial = r.text;
+            serialId = r.text.trimmed();
         }
     }
+
     log.info(QStringLiteral("[Panel] product=\"%1\" fcc=\"%2\" serial=\"%3\"")
-        .arg(shownProduct.isEmpty() ? QStringLiteral("---") : shownProduct)
-        .arg(shownFcc.isEmpty() ? QStringLiteral("---") : shownFcc)
-        .arg(shownSerial.isEmpty() ? QStringLiteral("---") : shownSerial));
+        .arg(productName.isEmpty() ? QStringLiteral("---") : productName)
+        .arg(fccId.isEmpty() ? QStringLiteral("---") : fccId)
+        .arg(serialId.isEmpty() ? QStringLiteral("---") : serialId));
+
+    if (diagnosticsPage_) {
+        diagnosticsPage_->setMesContext(serialId, productName);
+    }
+
+    if (mesClient_ && mesClient_->config().enabled) {
+        if (!result.overallPass && mesClient_->config().sendOnPassOnly) {
+            log.info(QStringLiteral("[MES] skipped (inspection NG)"));
+        }
+        else if (serialId.isEmpty()) {
+            log.warn(QStringLiteral("[MES] skipped (PASS but serialId is empty)"));
+            Toast::showMessage(this, QStringLiteral("MES skipped: empty serialId"),
+                Toast::Severity::Warning, 3500);
+        }
+        else {
+            MesPayload payload;
+            payload.serial = serialId;
+            payload.productId = productName;
+            payload.fccId = fccId;
+            payload.frameId = totalFrames_;
+            payload.status = result.overallPass ? QStringLiteral("OK") : QStringLiteral("NG");
+            payload.processingMs = result.elapsedMs;
+            payload.isTest = false;
+
+            for (const auto& r : result.rois) {
+                if (!r.pass) {
+                    MesDefect d;
+                    d.defectClass = r.name.isEmpty() ? r.type : (r.type + QLatin1Char(':') + r.name);
+                    d.confidence = r.score;
+                    payload.defects.push_back(d);
+                }
+            }
+
+            mesClient_->sendInspection(payload);
+        }
+    }
 }
+
 
 void MainWindow::onCountersChanged() {
     const auto& oee = OeeCounter::instance();
@@ -889,4 +930,114 @@ void MainWindow::updateFps() {
     fpsStartTime_ = now;
     diagnosticsPage_->setInputFps(currentFps_);
     diagnosticsPage_->setFramesReceived(totalFrames_);
+}
+
+QString MainWindow::findMesConfigPath() const {
+    const QStringList candidates = {
+        QApplication::applicationDirPath() + "/mes_config.json",
+        QApplication::applicationDirPath() + "/data/mes_config.json",
+        QApplication::applicationDirPath() + "/../data/mes_config.json",
+        QDir::currentPath() + "/data/mes_config.json",
+        QDir::currentPath() + "/app/mes_config.json",
+    };
+    for (const QString& path : candidates) {
+        if (QFile::exists(path)) return path;
+    }
+    return {};
+}
+
+void MainWindow::initMes() {
+    mesClient_ = new MesClient(this);
+
+    auto loadMes = [this](bool showToast) {
+        const QString path = findMesConfigPath();
+        QString err;
+        if (path.isEmpty() || !mesClient_->loadConfig(path, &err)) {
+            const QString msg = path.isEmpty() ? QStringLiteral("mes_config.json not found") : err;
+            AppLogger::instance().warn(QStringLiteral("[MES] %1").arg(msg));
+            diagnosticsPage_->setMesConfigInfo(mesClient_->config());
+            if (showToast) Toast::showMessage(this, msg, Toast::Severity::Warning, 3500);
+            return;
+        }
+        diagnosticsPage_->setMesConfigInfo(mesClient_->config());
+        if (showToast) {
+            Toast::showMessage(this, QStringLiteral("MES config reloaded"), Toast::Severity::Info, 2000);
+        }
+        };
+
+    loadMes(false);
+    diagnosticsPage_->setMesContext(QString(), currentProductType_);
+
+    connect(diagnosticsPage_, &DiagnosticsPage::reloadMesConfigRequested,
+        this, [loadMes]() { loadMes(true); });
+
+    connect(diagnosticsPage_, &DiagnosticsPage::testMesRequested,
+        this, [this](const QString& serial, const QString& product) {
+            MesPayload payload;
+            payload.serial = serial;
+            payload.productId = product;
+            payload.fccId = QStringLiteral("TEST_FCC");
+            payload.frameId = totalFrames_;
+            payload.status = QStringLiteral("OK");
+            payload.processingMs = 120;
+            payload.isTest = true;
+            mesClient_->sendInspection(payload);
+        });
+
+    connect(diagnosticsPage_, &DiagnosticsPage::queryMesRequested,
+        this, [this](const QString& serial) {
+            mesClient_->queryInspection(serial, /*byRequestId=*/false);
+        });
+
+    connect(mesClient_, &MesClient::sendingStarted,
+        this, [this](const QString& serial, const QString& preview, bool isTest, bool isQuery) {
+            AppLogger::instance().info(
+                QStringLiteral("[MES] %1%2 key=%3 payload=%4")
+                .arg(isQuery ? QStringLiteral("GET") : QStringLiteral("POST"), isTest ? QStringLiteral(" (TEST)") : QString(), serial, preview));
+            diagnosticsPage_->onMesSendingStarted(serial, preview);
+        });
+
+    connect(mesClient_, &MesClient::queryFinished,
+        this, [this](const MesResult& res) {
+            diagnosticsPage_->onMesQueryFinished(res);
+
+            if (res.ok || (res.httpOk && res.status == QLatin1String("NG"))) {
+                Toast::showMessage(
+                    this,
+                    QStringLiteral("MES Query (%1): status=%2 product=%3")
+                    .arg(res.serial)
+                    .arg(res.status)
+                    .arg(res.productId),
+                    Toast::Severity::Info,
+                    3000);
+            }
+            else {
+                Toast::showMessage(
+                    this,
+                    QStringLiteral("MES failed: %1").arg(res.message),
+                    Toast::Severity::Warning,
+                    3500);
+            }
+        });
+
+    connect(mesClient_, &MesClient::sendFinished,
+        this, [this](const MesResult& res) {
+            diagnosticsPage_->onMesSendFinished(res);
+
+            if (res.ok) {
+                Toast::showMessage(this,
+                    QStringLiteral("MES OK (%1): %2").arg(res.serial, res.message),
+                    Toast::Severity::Success, 2500);
+            }
+            else {
+                Toast::showMessage(this,
+                    QStringLiteral("MES ERROR: %1").arg(res.message),
+                    Toast::Severity::Error, 6000);
+                if (!res.isTest && mesClient_->config().failOnMesReject) {
+                    mainPage_->setResultState(ResultState::Fail);
+                }
+            }
+        });
+
+
 }

@@ -2,7 +2,7 @@ find_package(Qt6 REQUIRED COMPONENTS Core Widgets)
 
 include_directories(${CMAKE_SOURCE_DIR}/app/services)
 
-add_executable(aoi_tests test_filecamera.cpp)
+add_executable(aoi_tests test_filecamera.cpp "test_mesclient.cpp")
 target_link_libraries(aoi_tests PRIVATE aoi_core)
 
 add_test(
@@ -10,19 +10,19 @@ add_test(
   COMMAND aoi_tests "${CMAKE_SOURCE_DIR}/data/samples"
 )
 
-add_executable(test_productdata test_productdata.cpp)
+add_executable(test_productdata test_productdata.cpp "test_mesclient.cpp")
 target_link_libraries(test_productdata PRIVATE aoi_services)
 add_test(NAME productdata COMMAND test_productdata)
 
-add_executable(test_oeecounter test_oeecounter.cpp)
+add_executable(test_oeecounter test_oeecounter.cpp "test_mesclient.cpp")
 target_link_libraries(test_oeecounter PRIVATE aoi_services)
 add_test(NAME oeecounter COMMAND test_oeecounter)
 
-add_executable(test_applogger test_applogger.cpp)
+add_executable(test_applogger test_applogger.cpp "test_mesclient.cpp")
 target_link_libraries(test_applogger PRIVATE aoi_services)
 add_test(NAME applogger COMMAND test_applogger)
 
-add_executable(test_recipe test_recipe.cpp)
+add_executable(test_recipe test_recipe.cpp "test_mesclient.cpp")
 target_link_libraries(test_recipe PRIVATE aoi_services)
 add_test(
   NAME test_recipe
@@ -35,27 +35,27 @@ add_test(
 # Text rules are pure Qt Core logic, so this test needs no camera and no OCR.
 add_executable(test_textrules
     test_textrules.cpp
-    ${CMAKE_SOURCE_DIR}/app/services/TextRules.cpp)
+    ${CMAKE_SOURCE_DIR}/app/services/TextRules.cpp "test_mesclient.cpp")
 target_link_libraries(test_textrules PRIVATE Qt6::Core)
 add_test(NAME test_textrules COMMAND test_textrules)
 
 # Rolling cycle-time window: header-only arithmetic, no Qt needed.
-add_executable(test_cyclestats test_cyclestats.cpp)
+add_executable(test_cyclestats test_cyclestats.cpp "test_mesclient.cpp")
 target_include_directories(test_cyclestats PRIVATE ${CMAKE_SOURCE_DIR}/app/services)
 add_test(NAME test_cyclestats COMMAND test_cyclestats)
 
-add_executable(test_inspectionrunner test_inspectionrunner.cpp)
+add_executable(test_inspectionrunner test_inspectionrunner.cpp "test_mesclient.cpp")
 target_link_libraries(test_inspectionrunner PRIVATE aoi_services)
 add_test(NAME inspectionrunner COMMAND test_inspectionrunner)
 
 # Ink geometry rules are pure Qt Gui (QImage only): no camera, no OCR, no file IO.
-add_executable(test_inkrules test_inkrules.cpp)
+add_executable(test_inkrules test_inkrules.cpp "test_mesclient.cpp")
 target_link_libraries(test_inkrules PRIVATE aoi_services)
 add_test(NAME test_inkrules COMMAND test_inkrules)
 
 # The template matcher loads its template from a file, so this one needs the Qt GUI
 # platform plugin and runs on the offscreen platform like the toast test.
-add_executable(test_templatematcher test_templatematcher.cpp)
+add_executable(test_templatematcher test_templatematcher.cpp "test_mesclient.cpp")
 target_link_libraries(test_templatematcher PRIVATE aoi_services)
 add_test(NAME test_templatematcher COMMAND test_templatematcher)
 set_tests_properties(test_templatematcher PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
@@ -64,7 +64,7 @@ set_tests_properties(test_templatematcher PROPERTIES ENVIRONMENT "QT_QPA_PLATFOR
 # test runs on the offscreen platform.
 add_executable(test_toast
     test_toast.cpp
-    ${CMAKE_SOURCE_DIR}/app/ui/widgets/Toast.cpp)
+    ${CMAKE_SOURCE_DIR}/app/ui/widgets/Toast.cpp "test_mesclient.cpp")
 set_target_properties(test_toast PROPERTIES AUTOMOC ON)
 target_include_directories(test_toast PRIVATE ${CMAKE_SOURCE_DIR}/app/ui/widgets)
 target_link_libraries(test_toast PRIVATE Qt6::Widgets)
@@ -74,7 +74,7 @@ set_tests_properties(test_toast PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscree
 add_executable(verify_hikcamera
     verify_hikcamera_compiles.cpp
     ${CMAKE_SOURCE_DIR}/hal/src/HikCamera.cpp
-    mock/MockMvCamera.cpp)
+    mock/MockMvCamera.cpp "test_mesclient.cpp")
 target_include_directories(verify_hikcamera PRIVATE
     ${CMAKE_SOURCE_DIR}/hal/include
     ${CMAKE_SOURCE_DIR}/core/include
@@ -86,7 +86,7 @@ add_test(NAME hikcamera_compiles COMMAND verify_hikcamera)
 add_executable(verify_hikcamera_integration
     verify_hikcamera_integration.cpp
     ${CMAKE_SOURCE_DIR}/hal/src/HikCamera.cpp
-    mock/MockMvCamera.cpp)
+    mock/MockMvCamera.cpp "test_mesclient.cpp")
 target_include_directories(verify_hikcamera_integration PRIVATE
     ${CMAKE_SOURCE_DIR}/hal/include
     ${CMAKE_SOURCE_DIR}/core/include

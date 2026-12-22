@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "sendOnPassOnly": true,
+  "failOnMesReject": true,
+  "ignoreSslErrors": false,
+  "url": "http://127.0.0.1:5000/api/mes/check",
+  "payloadFormat": "json",
+  "timeoutMs": 5000,
+  "programId": "PARROT_AOI_V2",
+  "device": "AOI_STATION_01",
+  "tsp": "LABEL_CHECK_01",
+  "password": "dev_password_123"
+}

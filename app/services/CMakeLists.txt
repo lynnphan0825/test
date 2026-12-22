@@ -1,4 +1,4 @@
-find_package(Qt6 REQUIRED COMPONENTS Core Gui)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Network)
 
 set(CMAKE_AUTOMOC ON)
 
@@ -16,6 +16,8 @@ set(AOI_SERVICES_SRC
   StubOcrEngine.cpp
   TesseractCliEngine.cpp
   MotionService.cpp
+  MesClient.h
+  MesClient.cpp
 )
 
 add_library(aoi_services STATIC ${AOI_SERVICES_SRC})
@@ -29,10 +31,13 @@ if(MSVC)
   )
 endif()
 
-target_link_libraries(aoi_services PUBLIC aoi_core Qt6::Core Qt6::Gui)# Propagate Qt6 include dirs
+target_link_libraries(aoi_services PUBLIC aoi_core Qt6::Core Qt6::Gui Qt6::Network)
+
+# Propagate Qt6 include dirs
 get_target_property(_qtc_includes Qt6::Core INTERFACE_INCLUDE_DIRECTORIES)
 get_target_property(_qtg_includes Qt6::Gui INTERFACE_INCLUDE_DIRECTORIES)
-target_include_directories(aoi_services PUBLIC ${_qtc_includes} ${_qtg_includes})
+get_target_property(_qtn_includes Qt6::Network INTERFACE_INCLUDE_DIRECTORIES)
+target_include_directories(aoi_services PUBLIC ${_qtc_includes} ${_qtg_includes} ${_qtn_includes})
 target_include_directories(aoi_services PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
 # Recipe.cpp lives in this static lib, so the define has to be set here (a define on

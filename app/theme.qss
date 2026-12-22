@@ -2168,3 +2168,107 @@ QFrame#pageFrame[role="settings"] QLineEdit:disabled {
     border-color: #E2E8F0;
     color: #94A3B8;
 }
+
+/* ============================================================
+   22 MES TEST PANEL (inside DiagnosticsPage)
+   ============================================================ */
+
+QFrame#pageFrame[role="diagnostics"] QFrame#diagMesCard {
+    background-color: #FFFFFF;
+    border: 1px solid #D0D7DE;
+    border-radius: 10px;
+}
+
+QFrame#pageFrame[role="diagnostics"] QWidget#diagMesBody {
+    background-color: transparent;
+}
+
+QFrame#pageFrame[role="diagnostics"] QLabel#diagMesTitle {
+    color: #0F172A;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+QFrame#pageFrame[role="diagnostics"] QLabel#diagFieldCaption {
+    color: #475569;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+QFrame#pageFrame[role="diagnostics"] QLabel#diagEndpointBadge {
+    background-color: #F1F5F9;
+    color: #334155;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-family: "Consolas", monospace;
+    font-size: 11px;
+}
+
+QFrame#pageFrame[role="diagnostics"] QLabel#diagMesPill {
+    border-radius: 6px;
+    padding: 3px 10px;
+    font-family: "Consolas", monospace;
+    font-size: 11px;
+    font-weight: 700;
+    background-color: #F1F5F9;
+    border: 1px solid #CBD5E1;
+    color: #475569;
+}
+
+QFrame#pageFrame[role="diagnostics"] QLabel#diagMesPill[state="sending"] {
+    background-color: #DBEAFE;
+    border-color: #3B82F6;
+    color: #1E40AF;
+}
+
+QFrame#pageFrame[role="diagnostics"] QLabel#diagMesPill[state="ok"] {
+    background-color: #D1FAE5;
+    border-color: #10B981;
+    color: #065F46;
+}
+
+QFrame#pageFrame[role="diagnostics"] QLabel#diagMesPill[state="error"] {
+    background-color: #FEE2E2;
+    border-color: #EF4444;
+    color: #991B1B;
+}
+
+QFrame#pageFrame[role="diagnostics"] QLabel#diagIoTag {
+    color: #64748B;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+QFrame#pageFrame[role="diagnostics"] QLabel#diagIoText {
+    color: #0F172A;
+    background-color: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 5px;
+    padding: 4px 8px;
+    font-family: "Consolas", monospace;
+    font-size: 11px;
+}
+
+QFrame#pageFrame[role="diagnostics"] QPushButton#diagMesSendButton {
+    font-family: "Segoe UI", sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    min-height: 22px;
+    min-width: 110px;
+    padding: 5px 14px;
+    border-radius: 6px;
+    background-color: #1F6F5F;
+    border: 1px solid #18584B;
+    color: #FFFFFF;
+}
+
+QFrame#pageFrame[role="diagnostics"] QPushButton#diagMesSendButton:hover {
+    background-color: #195B4E;
+}
+
+QFrame#pageFrame[role="diagnostics"] QPushButton#diagMesSendButton:disabled {
+    background-color: #CBD5E1;
+    border-color: #CBD5E1;
+    color: #64748B;
+}

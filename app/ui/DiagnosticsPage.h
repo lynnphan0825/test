@@ -6,6 +6,8 @@
 #include <QString>
 #include <QVector>
 
+#include "MesClient.h"
+
 class QCheckBox;
 class QComboBox;
 class QLineEdit;
@@ -24,6 +26,19 @@ public:
     void appendLog(const QString& level, const QString& message);
     void retranslate();
 
+    void setMesConfigInfo(const MesConfig& cfg);
+    void setMesContext(const QString& serial, const QString& product);
+    void onMesSendingStarted(const QString& serial, const QString& requestPreview);
+    void onMesSendFinished(const MesResult& result);
+
+    void onMesQueryFinished(const MesResult& result);
+
+signals:
+    void testMesRequested(const QString& serial, const QString& product);
+    void reloadMesConfigRequested();
+    void queryMesRequested(const QString& serial);
+
+
 private:
     struct LogEntry {
         QString timestamp;
@@ -41,6 +56,7 @@ private:
     void onCopyLogs();
     void onClearLogs();
     void onOpenLogFolder();
+    void setMesPillState(const QString& text, const QString& state);
 
     QLabel* sourceCaption_ = nullptr;
     QLabel* sourceLabel_ = nullptr;
@@ -51,6 +67,20 @@ private:
     QLabel* framesCaption_ = nullptr;
     QLabel* framesLabel_ = nullptr;
 
+    // MES Test & Monitor
+    QLabel* mesEndpointBadge_ = nullptr;
+    QLabel* mesStatusPill_ = nullptr;
+    QLineEdit* mesSerialEdit_ = nullptr;
+    QLineEdit* mesProductEdit_ = nullptr;
+    QPushButton* mesTestButton_ = nullptr;
+    QPushButton* mesReloadButton_ = nullptr;
+    QPushButton* mesQueryButton_ = nullptr;
+    QLabel* mesRequestLabel_ = nullptr;
+    QLabel* mesResponseLabel_ = nullptr;
+    QString lastAutoSerial_;
+    QString lastAutoProduct_;
+
+    // Log viewer
     QComboBox* levelFilterCombo_ = nullptr;
     QLineEdit* searchEdit_ = nullptr;
     QLabel* warnBadge_ = nullptr;

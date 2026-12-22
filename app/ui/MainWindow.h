@@ -23,6 +23,7 @@ class DiagnosticsPage;
 class SettingsPage;
 class BoundedPage;
 class ProductData;
+class MesClient;
 
 enum class UserRole { Operator, Engineer };
 
@@ -66,6 +67,9 @@ private:
     QString findI18nPath() const;
     QString findThemePath() const;
     void refreshOverlays();
+    QString findMesConfigPath() const;
+    void initMes();
+    MesClient* mesClient_ = nullptr;
 
     aoi::CameraConfig cfg_;
     FrameThread* thread_ = nullptr;

@@ -14,6 +14,7 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QScrollBar>
+#include <QStyle>
 #include <QTextCharFormat>
 #include <QTextCursor>
 #include <QUrl>
@@ -36,7 +37,7 @@ DiagnosticsPage::DiagnosticsPage(QWidget* parent)
 
     auto* layout = new QVBoxLayout(this);
     layout->setSpacing(12);
-    layout->setContentsMargins(20, 18, 20, 18);
+    layout->setContentsMargins(20, 16, 20, 16);
 
     // ------------------------------------------------------------------
     // 1. Top 4 Telemetry KPI Cards
@@ -57,8 +58,8 @@ DiagnosticsPage::DiagnosticsPage(QWidget* parent)
         auto* card = new QFrame(this);
         card->setObjectName("diagKpiCard");
         auto* v = new QVBoxLayout(card);
-        v->setContentsMargins(14, 10, 14, 10);
-        v->setSpacing(4);
+        v->setContentsMargins(14, 9, 14, 9);
+        v->setSpacing(3);
         v->addWidget(cap);
         v->addWidget(val);
         return card;
@@ -71,7 +72,106 @@ DiagnosticsPage::DiagnosticsPage(QWidget* parent)
     layout->addLayout(kpiRow);
 
     // ------------------------------------------------------------------
-    // 2. Log Viewer Card (Toolbar + Color-coded Log + Log Path Footer)
+    // 2. MES Connection & Test Card
+    // ------------------------------------------------------------------
+    auto* mesCard = new QFrame(this);
+    mesCard->setObjectName("diagMesCard");
+    auto* mesCardLayout = new QVBoxLayout(mesCard);
+    mesCardLayout->setContentsMargins(1, 1, 1, 1);
+    mesCardLayout->setSpacing(0);
+
+    auto* mesHeader = new QFrame(mesCard);
+    mesHeader->setObjectName("diagCardHeader");
+    auto* mesHeaderLayout = new QHBoxLayout(mesHeader);
+    mesHeaderLayout->setContentsMargins(12, 8, 12, 8);
+    mesHeaderLayout->setSpacing(8);
+
+    auto* mesTitle = new QLabel(tr("MES connection"), mesHeader);
+    mesTitle->setObjectName("diagMesTitle");
+    mesEndpointBadge_ = new QLabel(tr("Not configured"), mesHeader);
+    mesEndpointBadge_->setObjectName("diagEndpointBadge");
+    mesStatusPill_ = new QLabel(tr("IDLE"), mesHeader);
+    mesStatusPill_->setObjectName("diagMesPill");
+    mesStatusPill_->setProperty("state", "idle");
+
+    mesReloadButton_ = new QPushButton(tr("Reload Config"), mesHeader);
+    mesReloadButton_->setObjectName("diagToolButton");
+    mesReloadButton_->setCursor(Qt::PointingHandCursor);
+
+    mesHeaderLayout->addWidget(mesTitle);
+    mesHeaderLayout->addWidget(mesEndpointBadge_);
+    mesHeaderLayout->addStretch(1);
+    mesHeaderLayout->addWidget(mesStatusPill_);
+    mesHeaderLayout->addWidget(mesReloadButton_);
+    mesCardLayout->addWidget(mesHeader);
+
+    auto* mesBody = new QWidget(mesCard);
+    mesBody->setObjectName("diagMesBody");
+    auto* mesBodyLayout = new QVBoxLayout(mesBody);
+    mesBodyLayout->setContentsMargins(12, 10, 12, 10);
+    mesBodyLayout->setSpacing(8);
+
+    auto* mesControlRow = new QHBoxLayout();
+    mesControlRow->setSpacing(8);
+
+    auto* serialCap = new QLabel(tr("Serial / ISN:"), mesBody);
+    serialCap->setObjectName("diagFieldCaption");
+    mesSerialEdit_ = new QLineEdit(QStringLiteral("TEST_ISN_001"), mesBody);
+    mesSerialEdit_->setMinimumWidth(180);
+    mesSerialEdit_->setMaximumWidth(260);
+    mesSerialEdit_->setPlaceholderText(tr("TEST_ISN_001 / FAIL_STATION / SLOW"));
+
+    auto* prodCap = new QLabel(tr("Product:"), mesBody);
+    prodCap->setObjectName("diagFieldCaption");
+    mesProductEdit_ = new QLineEdit(QStringLiteral("MVP_PRODUCT"), mesBody);
+    mesProductEdit_->setMinimumWidth(140);
+    mesProductEdit_->setMaximumWidth(220);
+
+    mesTestButton_ = new QPushButton(tr("Send"), mesBody);
+    mesTestButton_->setObjectName("diagMesSendButton");
+    mesTestButton_->setCursor(Qt::PointingHandCursor);
+
+    mesQueryButton_ = new QPushButton(tr("Get"), mesBody);
+    mesQueryButton_->setObjectName("diagToolButton");
+    mesQueryButton_->setCursor(Qt::PointingHandCursor);
+
+    mesControlRow->addWidget(serialCap);
+    mesControlRow->addWidget(mesSerialEdit_);
+    mesControlRow->addWidget(prodCap);
+    mesControlRow->addWidget(mesProductEdit_);
+    mesControlRow->addStretch(1);
+    mesControlRow->addWidget(mesTestButton_);
+    mesControlRow->addWidget(mesQueryButton_);
+    mesBodyLayout->addLayout(mesControlRow);
+
+
+    auto* mesIoRow = new QVBoxLayout();
+    mesIoRow->setSpacing(4);
+
+    auto makeIoLine = [mesBody](const QString& tag, QLabel*& outLabel) {
+        auto* row = new QHBoxLayout();
+        row->setSpacing(8);
+        auto* tagLbl = new QLabel(tag, mesBody);
+        tagLbl->setObjectName("diagIoTag");
+        tagLbl->setFixedWidth(56);
+        outLabel = new QLabel(QStringLiteral("--"), mesBody);
+        outLabel->setObjectName("diagIoText");
+        outLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        outLabel->setWordWrap(true);
+        row->addWidget(tagLbl, 0, Qt::AlignTop);
+        row->addWidget(outLabel, 1);
+        return row;
+        };
+
+    mesIoRow->addLayout(makeIoLine(tr("Sent:"), mesRequestLabel_));
+    mesIoRow->addLayout(makeIoLine(tr("Recv:"), mesResponseLabel_));
+    mesBodyLayout->addLayout(mesIoRow);
+
+    mesCardLayout->addWidget(mesBody);
+    layout->addWidget(mesCard);
+
+    // ------------------------------------------------------------------
+    // 3. Log Viewer Card
     // ------------------------------------------------------------------
     auto* logCard = new QFrame(this);
     logCard->setObjectName("diagCard");
@@ -79,24 +179,23 @@ DiagnosticsPage::DiagnosticsPage(QWidget* parent)
     logCardLayout->setContentsMargins(1, 1, 1, 1);
     logCardLayout->setSpacing(0);
 
-    // Log Toolbar
     auto* logHeader = new QFrame(logCard);
     logHeader->setObjectName("diagCardHeader");
     auto* toolbarLayout = new QHBoxLayout(logHeader);
-    toolbarLayout->setContentsMargins(12, 9, 12, 9);
+    toolbarLayout->setContentsMargins(12, 8, 12, 8);
     toolbarLayout->setSpacing(8);
 
     levelFilterCombo_ = new QComboBox(logHeader);
     levelFilterCombo_->addItem(tr("All Levels"), QStringLiteral("ALL"));
     levelFilterCombo_->addItem(tr("Warn & Error"), QStringLiteral("WARN"));
     levelFilterCombo_->addItem(tr("Error Only"), QStringLiteral("ERROR"));
-    levelFilterCombo_->setMinimumWidth(120);
+    levelFilterCombo_->setMinimumWidth(118);
 
     searchEdit_ = new QLineEdit(logHeader);
     searchEdit_->setPlaceholderText(tr("Filter log text..."));
     searchEdit_->setClearButtonEnabled(true);
-    searchEdit_->setMinimumWidth(180);
-    searchEdit_->setMaximumWidth(280);
+    searchEdit_->setMinimumWidth(170);
+    searchEdit_->setMaximumWidth(260);
 
     warnBadge_ = new QLabel(logHeader);
     warnBadge_->setObjectName("diagWarnBadge");
@@ -131,20 +230,18 @@ DiagnosticsPage::DiagnosticsPage(QWidget* parent)
     toolbarLayout->addWidget(openFolderButton_);
     logCardLayout->addWidget(logHeader);
 
-    // Log Text Area
     logEdit_ = new QPlainTextEdit(logCard);
     logEdit_->setObjectName("diagLogEdit");
     logEdit_->setReadOnly(true);
     logEdit_->setFrameShape(QFrame::NoFrame);
     logEdit_->setMaximumBlockCount(kMaxLogEntries);
-    logEdit_->setMinimumHeight(200);
+    logEdit_->setMinimumHeight(180);
     logCardLayout->addWidget(logEdit_, 1);
 
-    // Log File Path Footer
     auto* logFooter = new QFrame(logCard);
     logFooter->setObjectName("diagCardFooter");
     auto* footerLayout = new QHBoxLayout(logFooter);
-    footerLayout->setContentsMargins(12, 7, 12, 7);
+    footerLayout->setContentsMargins(12, 6, 12, 6);
     footerLayout->setSpacing(8);
 
     const QString logPath = AppLogger::instance().logFilePath();
@@ -166,9 +263,120 @@ DiagnosticsPage::DiagnosticsPage(QWidget* parent)
     connect(clearButton_, &QPushButton::clicked, this, &DiagnosticsPage::onClearLogs);
     connect(openFolderButton_, &QPushButton::clicked, this, &DiagnosticsPage::onOpenLogFolder);
 
+    connect(mesReloadButton_, &QPushButton::clicked,
+        this, &DiagnosticsPage::reloadMesConfigRequested);
+    connect(mesTestButton_, &QPushButton::clicked, this, [this]() {
+        const QString serial = mesSerialEdit_->text().trimmed();
+        if (serial.isEmpty()) {
+            Toast::showMessage(this, tr("Please enter a Serial / ISN to test"),
+                Toast::Severity::Warning, 2500);
+            return;
+        }
+        emit testMesRequested(serial, mesProductEdit_->text().trimmed());
+        });
+
+    connect(mesQueryButton_, &QPushButton::clicked, this, [this]() {
+        const QString serial = mesSerialEdit_->text().trimmed();
+        if (serial.isEmpty()) {
+            Toast::showMessage(this, tr("Please enter a Serial / ISN to test"),
+                Toast::Severity::Warning, 2500);
+            return;
+        }
+        emit queryMesRequested(serial);
+        });
+
     updateBadges();
     retranslate();
     renderValues();
+}
+
+void DiagnosticsPage::setMesConfigInfo(const MesConfig& cfg) {
+    if (!cfg.isValid()) {
+        mesEndpointBadge_->setText(tr("No URL configured"));
+        return;
+    }
+    const QString stateTag = cfg.enabled ? cfg.payloadFormat.toUpper() : tr("DISABLED");
+    mesEndpointBadge_->setText(QStringLiteral("%1  [%2]").arg(cfg.url, stateTag));
+}
+
+void DiagnosticsPage::setMesContext(const QString& serial, const QString& product) {
+    const QString s = serial.trimmed();
+    if (!s.isEmpty()) {
+        const QString cur = mesSerialEdit_->text().trimmed();
+        if (cur.isEmpty() || cur == QLatin1String("TEST_ISN_001") || cur == lastAutoSerial_) {
+            mesSerialEdit_->setText(s);
+            lastAutoSerial_ = s;
+        }
+    }
+    const QString p = product.trimmed();
+    if (!p.isEmpty()) {
+        const QString cur = mesProductEdit_->text().trimmed();
+        if (cur.isEmpty() || cur == QLatin1String("MVP_PRODUCT") || cur == lastAutoProduct_) {
+            mesProductEdit_->setText(p);
+            lastAutoProduct_ = p;
+        }
+    }
+}
+
+void DiagnosticsPage::onMesSendingStarted(const QString& serial, const QString& requestPreview) {
+    Q_UNUSED(serial);
+    mesTestButton_->setEnabled(false);
+    mesQueryButton_->setEnabled(false);
+    mesRequestLabel_->setText(requestPreview);
+    mesResponseLabel_->setText(tr("Waiting for MES response..."));
+    setMesPillState(tr("SENDING..."), QStringLiteral("sending"));
+}
+
+void DiagnosticsPage::onMesSendFinished(const MesResult& result) {
+    mesTestButton_->setEnabled(true);
+    mesQueryButton_->setEnabled(true);
+    mesRequestLabel_->setText(result.requestPreview);
+
+    if (result.timedOut) {
+        setMesPillState(QStringLiteral("TIMEOUT | %1 ms").arg(result.latencyMs), QStringLiteral("error"));
+        mesResponseLabel_->setText(result.message);
+        return;
+    }
+    if (result.networkError) {
+        setMesPillState(QStringLiteral("NET ERROR | HTTP %1").arg(result.httpStatus), QStringLiteral("error"));
+        mesResponseLabel_->setText(result.message);
+        return;
+    }
+
+    const QString summary = QStringLiteral("HTTP %1 | status=%2 | req=%3 | prod=%4 | frame=%5 | model=%6:%7 | defects=%8 | err=%9 | raw=%10")
+        .arg(result.httpStatus)
+        .arg(result.status)
+        .arg(result.requestId)
+        .arg(result.productId)
+        .arg(result.frameId)
+        .arg(result.modelId, result.modelVersion)
+        .arg(result.defects.size())
+        .arg(result.errorCode.isEmpty() ? QStringLiteral("-") : result.errorCode)
+        .arg(result.rawResponse);
+    mesResponseLabel_->setText(summary);
+
+    if (result.ok) {
+        setMesPillState(QStringLiteral("OK | HTTP %1 | %2 ms").arg(result.httpStatus).arg(result.latencyMs),
+            QStringLiteral("ok"));
+    }
+    else if (result.status == QLatin1String("NG")) {
+        setMesPillState(QStringLiteral("NG (HTTP %1) | %2").arg(result.httpStatus).arg(result.errorCode),
+            QStringLiteral("error"));
+    }
+    else {
+        setMesPillState(QStringLiteral("ERROR (HTTP %1) | %2").arg(result.httpStatus).arg(result.message),
+            QStringLiteral("error"));
+    }
+}
+
+void DiagnosticsPage::onMesQueryFinished(const MesResult& result) {
+    onMesSendFinished(result);
+}
+void DiagnosticsPage::setMesPillState(const QString& text, const QString& state) {
+    mesStatusPill_->setText(text);
+    mesStatusPill_->setProperty("state", state);
+    mesStatusPill_->style()->unpolish(mesStatusPill_);
+    mesStatusPill_->style()->polish(mesStatusPill_);
 }
 
 void DiagnosticsPage::setCameraSource(const QString& source) {
@@ -297,8 +505,6 @@ void DiagnosticsPage::rebuildLogView() {
 void DiagnosticsPage::updateBadges() {
     warnBadge_->setText(QString("Warn: %1").arg(warnCount_));
     errorBadge_->setText(QString("Error: %1").arg(errorCount_));
-    warnBadge_->setProperty("nonzero", warnCount_ > 0);
-    errorBadge_->setProperty("nonzero", errorCount_ > 0);
 }
 
 void DiagnosticsPage::onCopyLogs() {
@@ -319,8 +525,7 @@ void DiagnosticsPage::onClearLogs() {
 void DiagnosticsPage::onOpenLogFolder() {
     const QString path = AppLogger::instance().logFilePath();
     if (path.isEmpty()) return;
-    const QString dir = QFileInfo(path).absolutePath();
-    QDesktopServices::openUrl(QUrl::fromLocalFile(dir));
+    QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(path).absolutePath()));
 }
 
 void DiagnosticsPage::retranslate() {

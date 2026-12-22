@@ -14,7 +14,7 @@ if(NOT CMAKE_PREFIX_PATH)
   endforeach()
 endif()
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets Concurrent)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Concurrent Network)
 message(STATUS "Qt6 found at: ${Qt6_DIR}")
 
 add_subdirectory(services)
@@ -46,7 +46,8 @@ target_include_directories(aoi_app PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/auth
 )
 
-target_link_libraries(aoi_app PRIVATE aoi_core aoi_services Qt6::Widgets Qt6::Concurrent d3d11 dxgi dxguid d3d12)
+target_link_libraries(aoi_app PRIVATE aoi_core aoi_services Qt6::Widgets Qt6::Concurrent Qt6::Network d3d11 dxgi dxguid d3d12)
+
 
 if(MSVC)
   target_link_directories(aoi_app PUBLIC
