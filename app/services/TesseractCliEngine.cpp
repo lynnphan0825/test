@@ -6,11 +6,12 @@
 #include <QProcess>
 #include <QSettings>
 #include <QStandardPaths>
-#include <QTemporaryFile>
+#include <QTemporaryDir>
 #include <QUuid>
 #include <QCoreApplication>
 
 #include "AppLogger.h"
+#include "OcrParsing.h"
 
 namespace {
 
@@ -80,17 +81,29 @@ QString findTesseractExe() {
     return found;
 }
 
+namespace {
+
+QString readTextFile(const QString& path) {
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) return {};
+    return QString::fromUtf8(f.readAll());
+}
+
+} // namespace
+
 class TesseractCliEngine final : public IOcrEngine {
 public:
     QString name() const override { return QStringLiteral("TesseractCliEngine"); }
 
-    RoiResult recognize(const QString& name, const QImage& roi, const RoiDef& def,
-                        double) override {
-        RoiResult r;
-        r.name = name;
-        r.type = QStringLiteral("text");
-        if (roi.isNull()) {
-            r.error = QStringLiteral("empty ROI");
+    // One Tesseract process per line writes BOTH the hOCR (per-character
+    // confidences with lstm_choice_mode=2) and the TSV (word boxes + word
+    // confidence). The -c options MUST come before "hocr tsv"; placed after the
+    // config files Tesseract silently drops them from the hOCR output.
+    OcrLineResult recognizeLine(const QImage& lineImage,
+                                const OcrLineOptions& opts) const override {
+        OcrLineResult r;
+        if (lineImage.isNull()) {
+            r.error = QStringLiteral("empty line image");
             return r;
         }
         const QString exe = findTesseractExe();
@@ -99,25 +112,31 @@ public:
             return r;
         }
 
-        QTemporaryFile tmp(QDir::tempPath() + QStringLiteral("/aoi_ocr_XXXXXX.png"));
-        tmp.setAutoRemove(true);
-        if (!tmp.open()) {
-            r.error = QStringLiteral("cannot create temp file");
+        QTemporaryDir dir(QDir::tempPath() + QStringLiteral("/aoi_ocr_line_XXXXXX"));
+        if (!dir.isValid()) {
+            r.error = QStringLiteral("cannot create temp dir");
             return r;
         }
-        const QString tmpPath = tmp.fileName();
-        tmp.close();
-        if (!roi.save(tmpPath, "PNG")) {
+        // BMP instead of PNG: the per-line image is tiny either way, and BMP
+        // skips the (comparatively expensive) PNG encoder in every parallel call.
+        const QString imgPath = dir.filePath(QStringLiteral("line.bmp"));
+        if (!lineImage.save(imgPath, "BMP")) {
             r.error = QStringLiteral("cannot write temp image");
             return r;
         }
+        const QString base = dir.filePath(QStringLiteral("line"));
 
         QStringList args;
-        args << tmpPath << "stdout";
-        args << "--psm" << QString::number(def.psm);
-        if (!def.whitelist.isEmpty()) {
-            args << "-c" << QStringLiteral("tessedit_char_whitelist=") + def.whitelist;
+        args << imgPath << base
+             << "--psm" << QString::number(opts.psm)
+             << "--oem" << QStringLiteral("1")
+             << "-l" << QStringLiteral("eng")
+             << "--dpi" << QStringLiteral("300");
+        if (!opts.whitelist.isEmpty()) {
+            args << "-c" << QStringLiteral("tessedit_char_whitelist=") + opts.whitelist;
         }
+        args << "-c" << QStringLiteral("lstm_choice_mode=2")
+             << "hocr" << "tsv";
 
         QProcess proc;
         proc.start(exe, args);
@@ -135,10 +154,23 @@ public:
                 .arg(proc.exitCode()).arg(QString::fromUtf8(proc.readAllStandardError()));
             return r;
         }
-        const QString rawText = QString::fromUtf8(proc.readAllStandardOutput()).trimmed();
-        r.rawText = rawText;
-        r.text = rawText;
-        r.pass = !rawText.isEmpty();
+
+        const QString tsv = readTextFile(base + QStringLiteral(".tsv"));
+        const QString hocr = readTextFile(base + QStringLiteral(".hocr"));
+
+        QVector<OcrToken> tokens = parseTsvWords(tsv);
+        const QVector<HocrWord> words = parseHocrWords(hocr);
+        attachCharConfs(tokens, words);
+
+        OcrFilterOptions filter;
+        filter.minConf = opts.minConf;
+        filter.minAreaPx = opts.minAreaPx;
+        const FilteredOcrLine line = filterOcrTokens(tokens, filter);
+        r.text = line.text;
+        r.charConfLog = line.charConfLog;
+        r.dropped = line.droppedLog;
+        r.minCharConf = line.minCharConf;
+        r.meanCharConf = line.meanCharConf;
         return r;
     }
 };
@@ -154,7 +186,7 @@ std::unique_ptr<IOcrEngine> createOcrEngine() {
     }
     AppLogger::instance().info(
         QStringLiteral("[OCR] tesseract.exe not found (searched TESSERACT_EXE, app dir, "
-                       "Program Files, %LOCALAPPDATA%, registry, PATH); OCR will return "
-                       "placeholder fields"));
+                       "Program Files, %LOCALAPPDATA%, registry, PATH); OCR fields will "
+                       "report the OCR engine unavailable"));
     return nullptr;
 }

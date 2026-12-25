@@ -39,6 +39,7 @@ static void testRoundTrip() {
     text.minInkRatio = 0.03;
     text.refInkRatio = 0.0858;
     text.refInkWidth = 650;
+    text.faintInkFactor = 0.90;
     r.rois.push_back(text);
 
     RoiDef logo;
@@ -84,6 +85,7 @@ static void testRoundTrip() {
     CHECK(t.maxShiftPx == 0);
     CHECK(std::fabs(t.refInkRatio - 0.0858) < 1e-12);
     CHECK(t.refInkWidth == 650);
+    CHECK(std::fabs(t.faintInkFactor - 0.90) < 1e-12);
 
     const RoiDef& l = back.rois.at(1);
     CHECK(l.name == logo.name);

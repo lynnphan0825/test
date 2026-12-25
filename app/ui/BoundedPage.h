@@ -44,9 +44,17 @@ public:
 signals:
     void overlaysChanged();
     void recipeSaved(const QString& path);
+    // Product list changed (new recipe saved, renamed or deleted): MainWindow
+    // refreshes the InfoPanel product selector without a restart.
+    void productsChanged();
 
 private:
     void loadRecipe(const QString& product);
+    // Translates recipe_ ROIs to the live frame size (centred crop) so the
+    // editor, overlays and Save work in live-frame pixels. Returns true if the
+    // coordinates changed (dirty_ is left untouched: Save persists it).
+    bool applyLiveFrameToRecipe();
+    QString productNameError(const QString& name, bool renaming) const;
     void refreshTable();
     void loadDetailFromRecipe();
     void applyDetailToRecipe();
@@ -67,6 +75,9 @@ private:
     void onProductChanged(int index);
     void onTableItemChanged(QTableWidgetItem* item);
     void onTableSelectionChanged();
+    void onNewProduct();
+    void onRenameProduct();
+    void onDeleteProduct();
     void onAddField();
     void onDeleteField();
     void onDuplicateField();
@@ -91,6 +102,9 @@ private:
     QLabel* recipeSizeLabel_ = nullptr;
     QPushButton* saveButton_ = nullptr;
     QPushButton* reloadButton_ = nullptr;
+    QPushButton* newProductButton_ = nullptr;
+    QPushButton* renameProductButton_ = nullptr;
+    QPushButton* deleteProductButton_ = nullptr;
     QCheckBox* showOnMainCheck_ = nullptr;
     QLabel* mismatchBanner_ = nullptr;
 
@@ -137,6 +151,8 @@ private:
     QDoubleSpinBox* refInkRatioSpin_ = nullptr;
     QLabel* refInkWidthCaption_ = nullptr;
     QSpinBox* refInkWidthSpin_ = nullptr;
+    QLabel* faintInkFactorCaption_ = nullptr;
+    QDoubleSpinBox* faintInkFactorSpin_ = nullptr;
     QLabel* maxShiftCaption_ = nullptr;
     QSpinBox* maxShiftSpin_ = nullptr;
 

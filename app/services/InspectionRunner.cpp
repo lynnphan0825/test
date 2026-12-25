@@ -60,15 +60,37 @@ void InspectionRunner::startInspection(const QImage& frame, const QString& produ
     cycleTimer_.start();
     setState(InspectionState::Capturing);
 
-    QTimer::singleShot(400, this, [this, frame, productName]() {
+    QTimer::singleShot(capturingDelayMs_, this, [this, frame, productName]() {
         setState(InspectionState::Processing);
 
         const QImage frameCopy = frame;
         const Recipe recipe = loadRecipeOrDefault(productName);
 
-        (void)QtConcurrent::run([this, frameCopy, recipe]() {
+        // ROIs are authored in the recipe's reference frame (recipe.frameSize).
+        // When the live frame has another size (centred crop on the same sensor)
+        // shift them by half the delta; w/h stay the same.
+        QVector<RoiDef> rois = recipe.rois;
+        if (recipe.frameSize.isValid() && frame.size().isValid()
+            && recipe.frameSize != frame.size()) {
+            const QSize ref = recipe.frameSize;
+            const QSize actual = frame.size();
+            const QStringList outside = translateRoisToFrame(ref, actual, rois);
+            AppLogger::instance().info(
+                QStringLiteral("[Inspection] ROIs translated recipe frame %1x%2 -> live %3x%4 (dx=%5, dy=%6)")
+                    .arg(ref.width()).arg(ref.height())
+                    .arg(actual.width()).arg(actual.height())
+                    .arg((actual.width() - ref.width()) / 2)
+                    .arg((actual.height() - ref.height()) / 2));
+            for (const QString& name : outside) {
+                AppLogger::instance().warn(
+                    QStringLiteral("[Inspection] ROI '%1' is outside the live frame %2x%3 after translation")
+                        .arg(name).arg(actual.width()).arg(actual.height()));
+            }
+        }
+
+        (void)QtConcurrent::run([this, frameCopy, rois]() {
             static std::unique_ptr<IInspectionEngine> engine = createInspectionEngine();
-            InspectionResult result = engine->inspect(frameCopy, recipe.rois);
+            InspectionResult result = engine->inspect(frameCopy, rois);
             QMetaObject::invokeMethod(this, [this, result]() {
                 AppLogger::instance().info(QStringLiteral("[Inspection] scan complete in %1 ms (engine=%2, pass=%3)")
                     .arg(result.elapsedMs).arg("engine").arg(result.overallPass ? "yes" : "no"));

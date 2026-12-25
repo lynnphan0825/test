@@ -10,6 +10,7 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QRegularExpression>
+#include <QStringList>
 #include <QTimer>
 #include <QUrl>
 #include <QUrlQuery>
@@ -478,9 +479,14 @@ MesResult MesClient::parseResponse(int httpStatus,
         }
     }
 
-    // 2) XML response
+    // 2) XML response. Parsed token by token: readElementText() must not be
+    // called on container elements such as <MesResponse>, because it aborts
+    // with UnexpectedElementError when the element has child elements and the
+    // whole payload would be dropped.
     if (text.startsWith(QLatin1Char('<'))) {
         QXmlStreamReader xr(rawBody);
+        QStringList path;
+        QString leafText;
         bool inDefect = false;
         MesDefect currentDefect;
         QString msg;
@@ -488,12 +494,27 @@ MesResult MesClient::parseResponse(int httpStatus,
             const auto token = xr.readNext();
             if (token == QXmlStreamReader::StartElement) {
                 const QString name = xr.name().toString().toLower();
+                path.append(name);
+                leafText.clear();
                 if (name == QLatin1String("defect")) {
                     inDefect = true;
                     currentDefect = MesDefect{};
                 }
+            }
+            else if (token == QXmlStreamReader::Characters) {
+                if (!xr.isWhitespace()) leafText += xr.text().toString();
+            }
+            else if (token == QXmlStreamReader::EndElement) {
+                const QString name = path.isEmpty() ? QString() : path.takeLast();
+                const QString val = leafText.trimmed();
+                leafText.clear();
+                if (name == QLatin1String("defect")) {
+                    if (inDefect) {
+                        inDefect = false;
+                        r.defects.push_back(currentDefect);
+                    }
+                }
                 else if (inDefect) {
-                    const QString val = xr.readElementText().trimmed();
                     if (name == QLatin1String("class")) currentDefect.defectClass = val;
                     else if (name == QLatin1String("confidence")) currentDefect.confidence = val.toDouble();
                     else if (name == QLatin1String("bbox")) {
@@ -504,24 +525,17 @@ MesResult MesClient::parseResponse(int httpStatus,
                         }
                     }
                 }
-                else {
-                    const QString val = xr.readElementText().trimmed();
-                    if (name == QLatin1String("request_id") || name == QLatin1String("requestid")) r.requestId = val;
-                    else if (name == QLatin1String("machine_id") || name == QLatin1String("machineid")) r.machineId = val;
-                    else if (name == QLatin1String("product_id") || name == QLatin1String("productid")) r.productId = val;
-                    else if (name == QLatin1String("frame_id") || name == QLatin1String("frameid")) r.frameId = val.toULongLong();
-                    else if (name == QLatin1String("model_id") || name == QLatin1String("modelid")) r.modelId = val;
-                    else if (name == QLatin1String("model_version") || name == QLatin1String("modelversion")) r.modelVersion = val;
-                    else if (name == QLatin1String("processing_ms") || name == QLatin1String("processingms")) r.processingMs = val.toInt();
-                    else if (name == QLatin1String("error_code") || name == QLatin1String("errorcode")) r.errorCode = val;
-                    else if (name == QLatin1String("serial")) r.serial = val;
-                    else if (name == QLatin1String("status") || name == QLatin1String("result") || name == QLatin1String("code")) r.status = val.toUpper();
-                    else if (name == QLatin1String("message") || name == QLatin1String("msg") || name == QLatin1String("error")) msg = val;
-                }
-            }
-            else if (token == QXmlStreamReader::EndElement && xr.name().toString().compare(QLatin1String("defect"), Qt::CaseInsensitive) == 0) {
-                inDefect = false;
-                r.defects.push_back(currentDefect);
+                else if (name == QLatin1String("request_id") || name == QLatin1String("requestid")) r.requestId = val;
+                else if (name == QLatin1String("machine_id") || name == QLatin1String("machineid")) r.machineId = val;
+                else if (name == QLatin1String("product_id") || name == QLatin1String("productid")) r.productId = val;
+                else if (name == QLatin1String("frame_id") || name == QLatin1String("frameid")) r.frameId = val.toULongLong();
+                else if (name == QLatin1String("model_id") || name == QLatin1String("modelid")) r.modelId = val;
+                else if (name == QLatin1String("model_version") || name == QLatin1String("modelversion")) r.modelVersion = val;
+                else if (name == QLatin1String("processing_ms") || name == QLatin1String("processingms")) r.processingMs = val.toInt();
+                else if (name == QLatin1String("error_code") || name == QLatin1String("errorcode")) r.errorCode = val;
+                else if (name == QLatin1String("serial")) r.serial = val;
+                else if (name == QLatin1String("status") || name == QLatin1String("result") || name == QLatin1String("code")) r.status = val.toUpper();
+                else if (name == QLatin1String("message") || name == QLatin1String("msg") || name == QLatin1String("error")) msg = val;
             }
         }
         if (r.status == QLatin1String("1") || r.status == QLatin1String("OK") || r.status == QLatin1String("PASS")) {

@@ -13,6 +13,91 @@ QDialog#loginDialog {
 
 }
 
+/* 14b PRODUCT NAME DIALOG (Bounded -> New product / Rename) */
+QDialog#productNameDialog {
+    background-color: #FFFFFF;
+
+}
+
+QDialog#productNameDialog QLabel#productDialogTitle {
+    color: #0F172A;
+    font-size: 15px;
+    font-weight: 700;
+
+}
+
+QDialog#productNameDialog QLabel#productDialogHint {
+    color: #475569;
+    font-size: 12px;
+
+}
+
+QDialog#productNameDialog QLabel#productDialogError {
+    color: #DC2626;
+    font-size: 12px;
+    font-weight: 600;
+
+}
+
+QDialog#productNameDialog QLineEdit#productDialogEdit {
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    padding: 5px 10px;
+    min-height: 24px;
+    color: #1A1D20;
+    font-size: 13px;
+
+}
+
+QDialog#productNameDialog QLineEdit#productDialogEdit:focus {
+    border: 1.5px solid #1F6F5F;
+
+}
+
+QDialog#productNameDialog QPushButton {
+    font-family: "Tektur", "Segoe UI", sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    min-height: 20px;
+    min-width: 68px;
+    padding: 5px 14px;
+    border-radius: 6px;
+    border: 1px solid #CBD5E1;
+    background-color: #FFFFFF;
+    color: #334155;
+
+}
+
+QDialog#productNameDialog QPushButton:hover {
+    background-color: #F1F5F9;
+    border-color: #94A3B8;
+
+}
+
+QDialog#productNameDialog QPushButton:pressed {
+    background-color: #E2E8F0;
+
+}
+
+QDialog#productNameDialog QPushButton#productDialogOk {
+    background-color: #1F6F5F;
+    border-color: #18584B;
+    color: #FFFFFF;
+
+}
+
+QDialog#productNameDialog QPushButton#productDialogOk:hover {
+    background-color: #195B4E;
+    border-color: #13473D;
+
+}
+
+QDialog#productNameDialog QPushButton#productDialogOk:pressed {
+    background-color: #14493F;
+
+}
+
 /* ============================================================
    15 BOUNDED PAGE (Scoped to [role="bounded"])
    ============================================================ */
@@ -357,6 +442,58 @@ QFrame#pageFrame[role="bounded"] QPushButton#removeFieldButton:disabled {
 
 }
 
+/* Product lifecycle buttons next to the product selector (compact) */
+QFrame#pageFrame[role="bounded"] QPushButton#newProductButton,
+QFrame#pageFrame[role="bounded"] QPushButton#renameProductButton,
+QFrame#pageFrame[role="bounded"] QPushButton#deleteProductButton {
+    min-width: 0px;
+    padding: 5px 10px;
+
+}
+
+QFrame#pageFrame[role="bounded"] QPushButton#newProductButton {
+    background-color: #E6F4F1;
+    border-color: #1F6F5F;
+    color: #1F6F5F;
+
+}
+
+QFrame#pageFrame[role="bounded"] QPushButton#newProductButton:hover {
+    background-color: #D5ECE7;
+    border-color: #18584B;
+
+}
+
+QFrame#pageFrame[role="bounded"] QPushButton#newProductButton:pressed {
+    background-color: #C2E2DB;
+
+}
+
+QFrame#pageFrame[role="bounded"] QPushButton#deleteProductButton {
+    background-color: #FFFFFF;
+    border-color: #FECACA;
+    color: #DC2626;
+
+}
+
+QFrame#pageFrame[role="bounded"] QPushButton#deleteProductButton:hover {
+    background-color: #FEF2F2;
+    border-color: #EF4444;
+
+}
+
+QFrame#pageFrame[role="bounded"] QPushButton#deleteProductButton:pressed {
+    background-color: #FEE2E2;
+
+}
+
+QFrame#pageFrame[role="bounded"] QPushButton#deleteProductButton:disabled {
+    background-color: #F8FAFC;
+    border-color: #E2E8F0;
+    color: #94A3B8;
+
+}
+
 /* Table */
 QTableWidget#boundedTable,
 QTableWidget#boundedTable > QWidget {
@@ -617,83 +754,6 @@ QFrame#pageFrame[role="main"] QPushButton#stopButton:disabled {
     background-color: #E2E8F0;
     border-color: #CBD5E1;
     color: #94A3B8;
-
-}
-
-/* ============================================================
-   18 CAMERA PAGE (Scoped to [role="camera"])
-   ============================================================ */
-
-QFrame#pageFrame[role="camera"] QWidget#camSideColumn,
-QFrame#pageFrame[role="camera"] QLabel {
-    background-color: transparent;
-
-}
-
-QFrame#pageFrame[role="camera"] QFrame#camCard,
-QFrame#pageFrame[role="camera"] QFrame#camPreviewCard {
-    background-color: #FFFFFF;
-    border: 1px solid #D0D7DE;
-    border-radius: 10px;
-
-}
-
-QFrame#pageFrame[role="camera"] QFrame#camHairline {
-    background-color: #EEF2F6;
-    border: none;
-    max-height: 1px;
-
-}
-
-QFrame#pageFrame[role="camera"] QLabel#camKeyLabel {
-    color: #64748B;
-    font-size: 12px;
-    font-weight: 500;
-
-}
-
-QFrame#pageFrame[role="camera"] QLabel#camValueLabel {
-    color: #0F172A;
-    font-family: "Consolas", monospace;
-    font-size: 13px;
-    font-weight: 600;
-
-}
-
-QFrame#pageFrame[role="camera"] QFrame#camMetricTile {
-    background-color: #F8FAFC;
-    border: 1px solid #E2E8F0;
-    border-radius: 7px;
-
-}
-
-QFrame#pageFrame[role="camera"] QLabel#camTileCaption {
-    color: #64748B;
-    font-size: 11px;
-    font-weight: 600;
-
-}
-
-QFrame#pageFrame[role="camera"] QLabel#camTileValue {
-    color: #0F172A;
-    font-family: "Consolas", monospace;
-    font-size: 15px;
-    font-weight: 700;
-
-}
-
-QFrame#pageFrame[role="camera"] QFrame#camNoteBox {
-    background-color: #EFF6FF;
-    border: 1px solid #BFDBFE;
-    border-left: 4px solid #2563EB;
-    border-radius: 6px;
-
-}
-
-QFrame#pageFrame[role="camera"] QLabel#camNoteLabel {
-    color: #1E40AF;
-    font-size: 12px;
-    font-weight: 500;
 
 }
 

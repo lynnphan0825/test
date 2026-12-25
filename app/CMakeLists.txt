@@ -25,7 +25,6 @@ qt_add_executable(aoi_app
   ui/FrameView.cpp
   ui/InfoPanel.cpp
   ui/MainPage.cpp
-  ui/CameraPage.cpp
   ui/DiagnosticsPage.cpp
   ui/SettingsPage.cpp
   ui/BoundedPage.cpp
@@ -117,6 +116,9 @@ add_custom_target(aoi_assets
   COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
           "${CMAKE_SOURCE_DIR}/data/recipes"
           "$<TARGET_FILE_DIR:aoi_app>/data/recipes"
-  COMMENT "Syncing theme/, i18n, users.json, images, fonts, icons, data/samples and data/recipes to the output directory"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
+          "${CMAKE_SOURCE_DIR}/data/app_settings.json"
+          "$<TARGET_FILE_DIR:aoi_app>/data/app_settings.json"
+  COMMENT "Syncing theme/, i18n, users.json, images, fonts, icons, data/samples, data/recipes and data/app_settings.json to the output directory"
   VERBATIM)
 add_dependencies(aoi_app aoi_assets)

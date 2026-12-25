@@ -39,6 +39,11 @@ struct RoiDef {
     // serial print (SERIAL_PARTIAL) from a real offset. 0 = not configured.
     double refInkRatio = 0.0; // good sample's inkRatio (serial geometry)
     int    refInkWidth = 0;   // good sample's ink block width in px
+    // Multi-line text block only: a board whose inkRatio falls below
+    // faintInkFactor * refInkRatio is TEXT_FAINT even when the OCR still reads
+    // every line (faint print). 0 = ink gate disabled, so recipes written before
+    // this key keep the old behaviour.
+    double faintInkFactor = 0.0;
 };
 
 // One ROI result from a scan.
@@ -57,6 +62,11 @@ struct RoiResult {
     bool    matchPeakValid = false;
     int     matchDx = 0;
     int     matchDy = 0;
+    // Measured print density, carried so the ink calibration CSV can log the
+    // exact numbers behind each verdict. < 0 means "not measured" (e.g. logo,
+    // productName / fccId rows).
+    double  inkRatio = -1.0; // textBlock: block ink ratio; serial: geometry ink ratio
+    int     inkWidth = -1;   // serial geometry: ink block width in px
 };
 
 // Whole-inspection result.

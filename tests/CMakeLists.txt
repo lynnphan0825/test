@@ -1,4 +1,4 @@
-find_package(Qt6 REQUIRED COMPONENTS Core Widgets Network)
+find_package(Qt6 REQUIRED COMPONENTS Core Widgets Network Concurrent)
 
 include_directories(${CMAKE_SOURCE_DIR}/app/services)
 
@@ -18,9 +18,19 @@ add_executable(test_oeecounter test_oeecounter.cpp)
 target_link_libraries(test_oeecounter PRIVATE aoi_services)
 add_test(NAME oeecounter COMMAND test_oeecounter)
 
+# Camera settings persisted from Settings -> Apply (JSON next to the exe).
+add_executable(test_camera_settings test_camera_settings.cpp)
+target_link_libraries(test_camera_settings PRIVATE aoi_services)
+add_test(NAME camera_settings COMMAND test_camera_settings)
+
 add_executable(test_applogger test_applogger.cpp)
 target_link_libraries(test_applogger PRIVATE aoi_services)
 add_test(NAME applogger COMMAND test_applogger)
+
+# Recipe ROI coordinates follow the live frame size (centred crop translation).
+add_executable(test_roiframe test_roiframe.cpp)
+target_link_libraries(test_roiframe PRIVATE aoi_services)
+add_test(NAME roiframe COMMAND test_roiframe)
 
 add_executable(test_recipe test_recipe.cpp)
 target_link_libraries(test_recipe PRIVATE aoi_services)
@@ -102,3 +112,31 @@ add_executable(test_mesclient test_mesclient.cpp)
 target_link_libraries(test_mesclient PRIVATE aoi_services Qt6::Core Qt6::Network)
 add_test(NAME test_mesclient COMMAND test_mesclient)
 set_tests_properties(test_mesclient PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+# OCR preprocessing (gray -> polarity -> median -> line bands -> fit/pad) and
+# the whitelist rules: pure QImage logic, no OCR engine needed.
+add_executable(test_ocrpreprocess test_ocrpreprocess.cpp)
+target_link_libraries(test_ocrpreprocess PRIVATE aoi_services)
+add_test(NAME ocrpreprocess COMMAND test_ocrpreprocess)
+
+# Tesseract TSV + hOCR parsing and token filtering: pure string logic.
+add_executable(test_ocrparsing test_ocrparsing.cpp)
+target_link_libraries(test_ocrparsing PRIVATE aoi_services)
+add_test(NAME ocrparsing COMMAND test_ocrparsing)
+
+# End-to-end OCR pipeline on the 4 bundled sample frames (ok + 3 NG). Needs
+# tesseract.exe; when none is found the test prints SKIP and exits 0.
+add_executable(test_ocrsamples test_ocrsamples.cpp)
+target_link_libraries(test_ocrsamples PRIVATE aoi_services)
+add_test(NAME ocrsamples COMMAND test_ocrsamples "${CMAKE_SOURCE_DIR}/data")
+set_tests_properties(ocrsamples PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+# Ink calibration CSV: header once, quoting/escaping, blank cells for unmeasured values.
+add_executable(test_inkcalibration test_inkcalibration.cpp)
+target_link_libraries(test_inkcalibration PRIVATE aoi_services)
+add_test(NAME inkcalibration COMMAND test_inkcalibration)
+
+# app_settings.json: capturingDelayMs default 400, clamp 0..5000, corrupt file ignored.
+add_executable(test_appsettings test_appsettings.cpp)
+target_link_libraries(test_appsettings PRIVATE aoi_services)
+add_test(NAME appsettings COMMAND test_appsettings)

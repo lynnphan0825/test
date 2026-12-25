@@ -78,6 +78,7 @@ Recipe Recipe::loadFromJson(const QString& path, QString* error) {
         rd.maxShiftPx   = fo.value(QStringLiteral("maxShiftPx")).toInt(0);
         rd.refInkRatio  = fo.value(QStringLiteral("refInkRatio")).toDouble(0.0);
         rd.refInkWidth  = fo.value(QStringLiteral("refInkWidth")).toInt(0);
+        rd.faintInkFactor = fo.value(QStringLiteral("faintInkFactor")).toDouble(0.0);
         const auto roi = fo.value(QStringLiteral("roi")).toObject();
         rd.roi = QRect(
             roi.value(QStringLiteral("x")).toInt(0),
@@ -168,6 +169,9 @@ bool Recipe::saveToJson(const QString& path, QString* error) const {
         }
         if (rd.refInkWidth != 0) {
             fo.insert(QStringLiteral("refInkWidth"), rd.refInkWidth);
+        }
+        if (rd.faintInkFactor != 0.0) {
+            fo.insert(QStringLiteral("faintInkFactor"), rd.faintInkFactor);
         }
         if (!rd.expected.isEmpty()) {
             fo.insert(QStringLiteral("expected"), rd.expected);
@@ -261,4 +265,43 @@ QStringList Recipe::listAvailableProducts(QString* error) {
 
     if (error) *error = QStringLiteral("recipes directory not found (tried appDir/data/recipes, ../data/recipes, data/recipes)");
     return {};
+}
+
+namespace {
+
+bool rectFitsFrame(const QRect& rect, const QSize& frame) {
+    return rect.width() > 0 && rect.height() > 0
+        && rect.x() >= 0 && rect.y() >= 0
+        && rect.x() + rect.width() <= frame.width()
+        && rect.y() + rect.height() <= frame.height();
+}
+
+} // namespace
+
+QRect translateRectToFrame(const QSize& refFrame, const QSize& actualFrame, const QRect& rect) {
+    if (refFrame.width() <= 0 || refFrame.height() <= 0
+        || actualFrame.width() <= 0 || actualFrame.height() <= 0
+        || refFrame == actualFrame) {
+        return rect;
+    }
+    const int dx = (actualFrame.width() - refFrame.width()) / 2;
+    const int dy = (actualFrame.height() - refFrame.height()) / 2;
+    return rect.translated(dx, dy);
+}
+
+QStringList translateRoisToFrame(const QSize& refFrame, const QSize& actualFrame,
+                                 QVector<RoiDef>& rois) {
+    QStringList outside;
+    const bool translate = refFrame.width() > 0 && refFrame.height() > 0
+        && actualFrame.width() > 0 && actualFrame.height() > 0
+        && refFrame != actualFrame;
+    for (RoiDef& rd : rois) {
+        if (translate) {
+            rd.roi = translateRectToFrame(refFrame, actualFrame, rd.roi);
+        }
+        if (rd.enabled && !rectFitsFrame(rd.roi, actualFrame)) {
+            outside << rd.name;
+        }
+    }
+    return outside;
 }

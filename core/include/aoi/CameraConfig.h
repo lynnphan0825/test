@@ -20,7 +20,7 @@ namespace aoi {
         std::string filePattern; // file only
 
         // Acquisition parameters
-        std::int64_t exposureUs = 200000; // 400 ms
+        std::int64_t exposureUs = 200000; // 200 ms
         double gainDb = 3.0;
         int blackLevel = 0;
         bool autoWhiteBalanceOnce = true;

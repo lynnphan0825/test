@@ -18,11 +18,13 @@
 #include <QtConcurrent/QtConcurrent>
 
 #include "AppLogger.h"
+#include "AppSettingsStore.h"
 #include "BoundedPage.h"
-#include "CameraPage.h"
+#include "CameraSettingsStore.h"
 #include "DiagnosticsPage.h"
 #include "FrameThread.h"
 #include "InfoPanel.h"
+#include "InkCalibrationLog.h"
 #include "InspectionRunner.h"
 #include "LanguageManager.h"
 #include "MainPage.h"
@@ -42,6 +44,36 @@ namespace {
         return line;
     }
 
+    InkCalibrationRow buildInkCalibrationRow(const InspectionResult& result) {
+        InkCalibrationRow row;
+        row.timestamp = QDateTime::currentDateTime().toString(
+            QStringLiteral("yyyy-MM-dd HH:mm:ss.zzz"));
+        if (!result.valid) {
+            row.verdict = QStringLiteral("INVALID");
+            row.errors << (result.error.isEmpty() ? QStringLiteral("inspection invalid")
+                                                  : result.error);
+            return row;
+        }
+        row.verdict = result.overallPass ? QStringLiteral("PASS") : QStringLiteral("NG");
+        for (const auto& r : result.rois) {
+            if (r.name == QLatin1String("textBlock")) {
+                row.textBlockInkRatio = r.inkRatio;
+            }
+            else if (r.name == QLatin1String("serialId")) {
+                row.serial = r.text.trimmed();
+                row.serialInkRatio = r.inkRatio;
+                row.serialInkWidth = r.inkWidth;
+            }
+            if (!r.error.isEmpty()) {
+                row.errors << QStringLiteral("%1: %2").arg(r.name, r.error);
+            }
+            else if (!r.pass) {
+                row.errors << QStringLiteral("%1: failed").arg(r.name);
+            }
+        }
+        return row;
+    }
+
 }  // namespace
 
 MainWindow::MainWindow(aoi::CameraConfig cfg, QWidget* parent)
@@ -58,6 +90,29 @@ MainWindow::MainWindow(aoi::CameraConfig cfg, QWidget* parent)
     setupStatusBar();
     connectSignals();
     initMes();
+
+    // app_settings.json: capturing delay between Trigger and frame capture.
+    {
+        AppSettings settings;
+        QString appCfgErr;
+        const QString path = findAppSettingsFile();
+        if (path.isEmpty()) {
+            AppLogger::instance().info(
+                QStringLiteral("[Config] app_settings.json not found; using defaults (capturingDelayMs=%1)")
+                .arg(settings.capturingDelayMs));
+        }
+        else if (loadAppSettings(path, settings, &appCfgErr)) {
+            AppLogger::instance().info(
+                QStringLiteral("[Config] app settings loaded from %1 (capturingDelayMs=%2)")
+                .arg(path).arg(settings.capturingDelayMs));
+        }
+        else {
+            AppLogger::instance().warn(
+                QStringLiteral("[Config] app_settings.json invalid (%1); using defaults (capturingDelayMs=%2)")
+                .arg(appCfgErr).arg(settings.capturingDelayMs));
+        }
+        InspectionRunner::instance().setCapturingDelayMs(settings.capturingDelayMs);
+    }
 
     thread_ = new FrameThread(cfg_, this);
     connect(thread_, &FrameThread::frameReady, this, &MainWindow::onFrame);
@@ -158,26 +213,22 @@ void MainWindow::setupToolBar() {
 
     mainAction_ = new QAction(lm.text("nav.main"), this);
     mainAction_->setCheckable(true); mainAction_->setData(0);
-    cameraAction_ = new QAction(lm.text("nav.camera"), this);
-    cameraAction_->setCheckable(true); cameraAction_->setData(1);
     motionAction_ = new QAction(lm.text("nav.motion"), this);
-    motionAction_->setCheckable(true); motionAction_->setData(3);
+    motionAction_->setCheckable(true); motionAction_->setData(2);
     diagnosticsAction_ = new QAction(lm.text("nav.diagnostics"), this);
-    diagnosticsAction_->setCheckable(true); diagnosticsAction_->setData(4);
+    diagnosticsAction_->setCheckable(true); diagnosticsAction_->setData(3);
     boundedAction_ = new QAction(lm.text("nav.bounded"), this);
-    boundedAction_->setCheckable(true); boundedAction_->setData(5);
+    boundedAction_->setCheckable(true); boundedAction_->setData(4);
     settingsAction_ = new QAction(lm.text("nav.settings"), this);
-    settingsAction_->setCheckable(true); settingsAction_->setData(2);
+    settingsAction_->setCheckable(true); settingsAction_->setData(1);
 
     navGroup_->addAction(mainAction_);
-    navGroup_->addAction(cameraAction_);
     navGroup_->addAction(settingsAction_);
     navGroup_->addAction(motionAction_);
     navGroup_->addAction(diagnosticsAction_);
     navGroup_->addAction(boundedAction_);
 
     toolBar_->addAction(mainAction_);
-    toolBar_->addAction(cameraAction_);
     toolBar_->addAction(settingsAction_);
     toolBar_->addAction(motionAction_);
     toolBar_->addAction(diagnosticsAction_);
@@ -254,14 +305,12 @@ void MainWindow::setupCentralWidget() {
     layout->addWidget(stackedWidget_, 1);
 
     mainPage_ = new MainPage(this);
-    cameraPage_ = new CameraPage(this);
     settingsPage_ = new SettingsPage(this);
     motionPage_ = new MotionPage(this);
     diagnosticsPage_ = new DiagnosticsPage(this);
     boundedPage_ = new BoundedPage(this);
 
     stackedWidget_->addWidget(mainPage_);
-    stackedWidget_->addWidget(cameraPage_);
     stackedWidget_->addWidget(settingsPage_);
     stackedWidget_->addWidget(motionPage_);
     stackedWidget_->addWidget(diagnosticsPage_);
@@ -269,14 +318,6 @@ void MainWindow::setupCentralWidget() {
 
     const QString res = QString::number(cfg_.width > 0 ? cfg_.width : 5472) + " x " +
         QString::number(cfg_.height > 0 ? cfg_.height : 3648);
-
-    cameraPage_->setCameraSource(QString::fromStdString(cfg_.source));
-    cameraPage_->setCameraIp(QString::fromStdString(cfg_.ip));
-    cameraPage_->setCameraExposure(static_cast<int>(cfg_.exposureUs));
-    cameraPage_->setCameraGain(cfg_.gainDb);
-    cameraPage_->setCameraBlackLevel(cfg_.blackLevel);
-    cameraPage_->setCameraFrameRate(cfg_.frameRateFps);
-    cameraPage_->setCameraResolution(res);
 
     diagnosticsPage_->setCameraSource(QString::fromStdString(cfg_.source));
     diagnosticsPage_->setResolution(res);
@@ -308,14 +349,19 @@ void MainWindow::setupCentralWidget() {
                 cfg_.cropMode = cropMode;
                 cfg_.cropPct = cropPct;
 
-                cameraPage_->setCameraSource(type);
-                cameraPage_->setCameraIp(ip);
-                cameraPage_->setCameraExposure(exposureUs);
-                cameraPage_->setCameraGain(static_cast<float>(gainDb));
-                cameraPage_->setCameraBlackLevel(blackLevel);
-                cameraPage_->setCameraFrameRate(static_cast<float>(frameRateFps));
-
                 diagnosticsPage_->setCameraSource(type);
+
+                QString saveErr;
+                if (aoi::saveCameraSettings(aoi::cameraSettingsPath(), cfg_, &saveErr)) {
+                    AppLogger::instance().info(
+                        QStringLiteral("[Settings] camera saved: %1 (source=%2 ip=%3 exposure=%4us gain=%5dB cropMode=%6 cropPct=%7%)")
+                        .arg(aoi::cameraSettingsPath(), type, ip)
+                        .arg(cfg_.exposureUs).arg(cfg_.gainDb, 0, 'f', 1)
+                        .arg(cfg_.cropMode).arg(cfg_.cropPct));
+                } else {
+                    AppLogger::instance().warn(
+                        QStringLiteral("[Settings] camera settings not saved: %1").arg(saveErr));
+                }
 
                 if (thread_) {
                     thread_->applyConfig(cfg_);
@@ -411,16 +457,14 @@ void MainWindow::setUserRole(UserRole role) {
     currentRole_ = role;
     const bool isEngineer = (role == UserRole::Engineer);
 
-    cameraAction_->setEnabled(isEngineer);
     settingsAction_->setEnabled(isEngineer);
 
     auto& lm = LanguageManager::instance();
-    cameraAction_->setToolTip(isEngineer ? QString() : lm.text("tooltip.engineer_only"));
     settingsAction_->setToolTip(isEngineer ? QString() : lm.text("tooltip.engineer_only"));
 
     if (role == UserRole::Operator) {
         const int currentIndex = stackedWidget_->currentIndex();
-        if (currentIndex == 1 || currentIndex == 3 || currentIndex == 4 || currentIndex == 5) {
+        if (currentIndex == 1 || currentIndex == 2 || currentIndex == 3 || currentIndex == 4) {
             stackedWidget_->setCurrentIndex(0);
             mainAction_->setChecked(true);
         }
@@ -451,26 +495,30 @@ void MainWindow::applyModeToUi() {
         modeBtn->style()->polish(modeBtn);
     }
 
-    cameraAction_->setEnabled(isProd && currentRole_ == UserRole::Engineer);
-    settingsAction_->setEnabled(isProd && currentRole_ == UserRole::Engineer);
-
-    cameraAction_->setToolTip(isProd ? QString()
+    // Settings, Motion and Bounded are engineering pages: usable only in Prod
+    // mode by the Engineer role.
+    const bool engineering = isProd && currentRole_ == UserRole::Engineer;
+    const QString engineeringTip = isProd ? QString()
         : (currentRole_ == UserRole::Engineer ? lm.text("tooltip.prod_only")
-            : lm.text("tooltip.engineer_only")));
-    settingsAction_->setToolTip(isProd ? QString()
-        : (currentRole_ == UserRole::Engineer ? lm.text("tooltip.prod_only")
-            : lm.text("tooltip.engineer_only")));
+            : lm.text("tooltip.engineer_only"));
+    for (QAction* act : { settingsAction_, motionAction_, boundedAction_ }) {
+        if (!act) continue;
+        act->setEnabled(engineering);
+        act->setToolTip(engineeringTip);
+    }
+    if (!engineering && stackedWidget_ && stackedWidget_->currentIndex() != 0) {
+        stackedWidget_->setCurrentIndex(0);
+        if (mainAction_) mainAction_->setChecked(true);
+    }
 
     mainPage_->setProdMode(isProd);
     infoPanel_->setProdMode(isProd);
 
     mainPage_->setPreviewState(FrameView::State::NoSignal);
-    cameraPage_->setPreviewState(FrameView::State::NoSignal);
     resolutionReported_ = false;
     cameraConnected_ = false;
     latestFrame_ = {};
     mainPage_->setHint("");
-    cameraPage_->setHint("");
     previewVisible_ = true;
 
     if (statusMode_) {
@@ -488,7 +536,6 @@ void MainWindow::onCameraConnected(bool ok) {
     cameraConnected_ = ok;
     const auto state = ok ? FrameView::State::NoImage : FrameView::State::NoSignal;
     mainPage_->setPreviewState(state);
-    cameraPage_->setPreviewState(state);
 }
 
 void MainWindow::connectSignals() {
@@ -546,6 +593,20 @@ void MainWindow::connectSignals() {
     connect(boundedPage_, &BoundedPage::recipeSaved, this, [this](const QString& path) {
         AppLogger::instance().info(QString("Recipe saved from Bounded page: %1").arg(path));
         });
+    // Product created / renamed / deleted on the Bounded page: refresh the
+    // InfoPanel selector without restarting the app.
+    connect(boundedPage_, &BoundedPage::productsChanged, this, [this]() {
+        QString err;
+        const QStringList products = Recipe::listAvailableProducts(&err);
+        QString selected = currentProductType_;
+        if (!products.contains(selected)) {
+            selected = products.isEmpty() ? QString() : products.first();
+        }
+        infoPanel_->setProductTypes(products, selected);
+        currentProductType_ = selected;
+        AppLogger::instance().info(QStringLiteral("[Products] list refreshed: %1")
+            .arg(products.isEmpty() ? QStringLiteral("(none)") : products.join(QStringLiteral(", "))));
+        });
 }
 
 void MainWindow::onInspectionStateChanged(int stateInt) {
@@ -565,7 +626,6 @@ void MainWindow::onInspectionStateChanged(int stateInt) {
     if (state == InspectionState::Ready) {
         if (!latestFrame_.isNull() && previewVisible_) {
             if (stackedWidget_->currentIndex() == 0) mainPage_->setPreviewImage(latestFrame_);
-            if (stackedWidget_->currentIndex() == 1) cameraPage_->setPreviewImage(latestFrame_);
         }
         previewFrozen_ = false;
     }
@@ -573,6 +633,17 @@ void MainWindow::onInspectionStateChanged(int stateInt) {
 
 void MainWindow::onInspectionCompleted(InspectionResult result) {
     auto& log = AppLogger::instance();
+
+    // Calibration table: one row per Trigger with the raw ink numbers behind
+    // the verdict (batch real boards, then retune refInkRatio / faintInkFactor).
+    {
+        QString calErr;
+        if (!appendInkCalibrationRow(inkCalibrationCsvPath(),
+                                     buildInkCalibrationRow(result), &calErr)) {
+            log.warn(QStringLiteral("[Calibration] cannot append ink CSV: %1").arg(calErr));
+        }
+    }
+
     // The panel must never keep values from the previous board: clear it first and
     // let this scan fill in whatever it actually read. An empty value renders as
     // "---" through InfoPanel's own styling, so nothing is hidden from the operator.
@@ -764,14 +835,13 @@ void MainWindow::onCaptureSaved(const QString& path) {
 }
 
 void MainWindow::refreshOverlays() {
-    if (!boundedPage_ || !mainPage_ || !cameraPage_) return;
+    if (!boundedPage_ || !mainPage_) return;
 
     QVector<FrameView::Overlay> overlays;
     if (boundedPage_->overlayToMainEnabled()) {
         overlays = boundedPage_->overlays();
     }
     mainPage_->setOverlays(overlays);
-    cameraPage_->setOverlays(overlays);
 }
 
 void MainWindow::refreshCounters() { onCountersChanged(); }
@@ -829,13 +899,11 @@ void MainWindow::onFrame(const QImage& image, quint64 frameId) {
         const bool prodMode = ModeManager::instance().isProd();
         if (!firstFrameShown_ || prodMode) {
             if (stackedWidget_->currentIndex() == 0) mainPage_->setPreviewImage(image);
-            if (stackedWidget_->currentIndex() == 1) cameraPage_->setPreviewImage(image);
             firstFrameShown_ = true;
             previewFrozen_ = !prodMode;
         }
         else if (!previewFrozen_) {
             if (stackedWidget_->currentIndex() == 0) mainPage_->setPreviewImage(image);
-            if (stackedWidget_->currentIndex() == 1) cameraPage_->setPreviewImage(image);
             previewFrozen_ = true;
         }
     }
@@ -851,14 +919,11 @@ void MainWindow::setPreviewVisible(bool visible) {
     auto& lm = LanguageManager::instance();
     if (visible) {
         mainPage_->setHint("");
-        cameraPage_->setHint("");
     }
     else {
         const QString hint = lm.text("hint.click_start");
         mainPage_->setHint(hint);
-        cameraPage_->setHint(hint);
         mainPage_->setPreviewImage({});
-        cameraPage_->setPreviewImage({});
     }
 }
 
@@ -877,7 +942,6 @@ void MainWindow::onPageChanged(int index) {
 void MainWindow::onLanguageChanged() {
     auto& lm = LanguageManager::instance();
     mainAction_->setText(lm.text("nav.main"));
-    cameraAction_->setText(lm.text("nav.camera"));
     motionAction_->setText(lm.text("nav.motion"));
     diagnosticsAction_->setText(lm.text("nav.diagnostics"));
     boundedAction_->setText(lm.text("nav.bounded"));
@@ -888,7 +952,6 @@ void MainWindow::onLanguageChanged() {
 
     infoPanel_->retranslate();
     mainPage_->retranslate();
-    cameraPage_->retranslate();
     diagnosticsPage_->retranslate();
     settingsPage_->retranslate();
     boundedPage_->retranslate();
@@ -949,7 +1012,12 @@ void MainWindow::initMes() {
         QString err;
         if (path.isEmpty() || !mesClient_->loadConfig(path, &err)) {
             const QString msg = path.isEmpty() ? QStringLiteral("mes_config.json not found") : err;
-            AppLogger::instance().warn(QStringLiteral("[MES] %1").arg(msg));
+            // A failed (re)load must not keep an older enabled config: fall back
+            // to the safe default (enabled=false) so nothing is sent without a
+            // valid mes_config.json.
+            mesClient_->setConfig(MesConfig{});
+            AppLogger::instance().warn(
+                QStringLiteral("[MES] %1; MES disabled (enabled=false)").arg(msg));
             diagnosticsPage_->setMesConfigInfo(mesClient_->config());
             if (showToast) Toast::showMessage(this, msg, Toast::Severity::Warning, 3500);
             return;
@@ -997,6 +1065,11 @@ void MainWindow::initMes() {
             diagnosticsPage_->onMesQueryFinished(res);
 
             if (res.ok || (res.httpOk && res.status == QLatin1String("NG"))) {
+                AppLogger::instance().info(
+                    QStringLiteral("[MES] query OK key=%1 status=%2 product=%3 http=%4 latency=%5ms")
+                    .arg(res.serial, res.status, res.productId)
+                    .arg(res.httpStatus)
+                    .arg(res.latencyMs));
                 Toast::showMessage(
                     this,
                     QStringLiteral("MES Query (%1): status=%2 product=%3")
@@ -1007,6 +1080,15 @@ void MainWindow::initMes() {
                     3000);
             }
             else {
+                AppLogger::instance().warn(
+                    QStringLiteral("[MES] query FAILED key=%1 httpOk=%2 httpStatus=%3 timedOut=%4 networkError=%5 latency=%6ms msg=%7")
+                    .arg(res.serial)
+                    .arg(res.httpOk)
+                    .arg(res.httpStatus)
+                    .arg(res.timedOut)
+                    .arg(res.networkError)
+                    .arg(res.latencyMs)
+                    .arg(res.message));
                 Toast::showMessage(
                     this,
                     QStringLiteral("MES failed: %1").arg(res.message),
@@ -1020,11 +1102,27 @@ void MainWindow::initMes() {
             diagnosticsPage_->onMesSendFinished(res);
 
             if (res.ok) {
+                AppLogger::instance().info(
+                    QStringLiteral("[MES] send OK%1 key=%2 status=%3 http=%4 latency=%5ms msg=%6")
+                    .arg(res.isTest ? QStringLiteral(" (TEST)") : QString(), res.serial, res.status)
+                    .arg(res.httpStatus)
+                    .arg(res.latencyMs)
+                    .arg(res.message));
                 Toast::showMessage(this,
                     QStringLiteral("MES OK (%1): %2").arg(res.serial, res.message),
                     Toast::Severity::Success, 2500);
             }
             else {
+                AppLogger::instance().warn(
+                    QStringLiteral("[MES] send FAILED%1 key=%2 httpOk=%3 httpStatus=%4 timedOut=%5 networkError=%6 status=%7 latency=%8ms msg=%9")
+                    .arg(res.isTest ? QStringLiteral(" (TEST)") : QString(), res.serial)
+                    .arg(res.httpOk)
+                    .arg(res.httpStatus)
+                    .arg(res.timedOut)
+                    .arg(res.networkError)
+                    .arg(res.status)
+                    .arg(res.latencyMs)
+                    .arg(res.message));
                 Toast::showMessage(this,
                     QStringLiteral("MES ERROR: %1").arg(res.message),
                     Toast::Severity::Error, 6000);

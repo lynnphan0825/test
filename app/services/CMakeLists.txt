@@ -1,4 +1,4 @@
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Network Widgets)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Network Widgets Concurrent)
 
 set(CMAKE_AUTOMOC ON)
 
@@ -13,11 +13,15 @@ set(AOI_SERVICES_SRC
   TextRules.cpp
   QtTemplateMatcher.cpp
   InkRules.cpp
-  StubOcrEngine.cpp
+  OcrPreprocess.cpp
+  OcrParsing.cpp
   TesseractCliEngine.cpp
   MotionService.cpp
   MesClient.h
   MesClient.cpp
+  CameraSettingsStore.cpp
+  AppSettingsStore.cpp
+  InkCalibrationLog.cpp
   ThemeLoader.cpp)
 
 add_library(aoi_services STATIC ${AOI_SERVICES_SRC})
@@ -31,7 +35,7 @@ if(MSVC)
   )
 endif()
 
-target_link_libraries(aoi_services PUBLIC aoi_core Qt6::Core Qt6::Gui Qt6::Network Qt6::Widgets)
+target_link_libraries(aoi_services PUBLIC aoi_core Qt6::Core Qt6::Gui Qt6::Network Qt6::Widgets Qt6::Concurrent)
 
 # Propagate Qt6 include dirs
 get_target_property(_qtc_includes Qt6::Core INTERFACE_INCLUDE_DIRECTORIES)

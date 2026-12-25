@@ -17,7 +17,6 @@
 class FrameThread;
 class InfoPanel;
 class MainPage;
-class CameraPage;
 class MotionPage;
 class DiagnosticsPage;
 class SettingsPage;
@@ -76,7 +75,6 @@ private:
     QToolBar* toolBar_ = nullptr;
     QActionGroup* navGroup_ = nullptr;
     QAction* mainAction_ = nullptr;
-    QAction* cameraAction_ = nullptr;
     QAction* motionAction_ = nullptr;
     QAction* diagnosticsAction_ = nullptr;
     QAction* boundedAction_ = nullptr;
@@ -90,7 +88,6 @@ private:
     InfoPanel* infoPanel_ = nullptr;
     QStackedWidget* stackedWidget_ = nullptr;
     MainPage* mainPage_ = nullptr;
-    CameraPage* cameraPage_ = nullptr;
     MotionPage* motionPage_ = nullptr;
     DiagnosticsPage* diagnosticsPage_ = nullptr;
     SettingsPage* settingsPage_ = nullptr;

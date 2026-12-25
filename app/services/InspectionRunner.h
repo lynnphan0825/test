@@ -27,6 +27,11 @@ public:
     void forceResult(bool ok);
     InspectionState state() const { return state_; }
 
+    // Wait between Trigger and frame capture. Default 400 ms (safe); loaded from
+    // app_settings.json (capturingDelayMs) at startup.
+    void setCapturingDelayMs(int ms) { capturingDelayMs_ = qMax(0, ms); }
+    int capturingDelayMs() const { return capturingDelayMs_; }
+
     // Cycle time = trigger -> verdict, i.e. what the operator waits for. The
     // 1.5 s Pass/Fail dwell after the verdict is deliberately excluded.
     int lastCycleMs() const { return cycle_.last(); }
@@ -42,6 +47,7 @@ private:
     InspectionRunner() = default;
     void setState(InspectionState s);
     InspectionState state_ = InspectionState::Idle;
+    int capturingDelayMs_ = 400;
     CycleStats cycle_;
     QElapsedTimer cycleTimer_;
 };

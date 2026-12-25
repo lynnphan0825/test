@@ -89,9 +89,10 @@ static void testOpenGrabClose() {
 
     CHECK(cam.open(cfg));
     CHECK(MockMvCamera_OpenCount() == 1);
-    // open() now does StartGrabbing + clearRoi() (Stop+Start to clear sensor
-    // persistent ROI), so StartGrabbingCount >= 2.
-    CHECK(MockMvCamera_StartGrabbingCount() >= 2);
+    // open() now resets the sensor ROI while the stream is stopped
+    // (clearRoiStoppedLocked -> applyCenteredRoiStoppedLocked) and starts
+    // grabbing once at the end, so StartGrabbingCount is exactly 1.
+    CHECK(MockMvCamera_StartGrabbingCount() == 1);
 
     aoi::Frame f;
     CHECK(cam.grab(f, 500));

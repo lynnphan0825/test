@@ -10,11 +10,14 @@
                 "Made in Vietnam",
                 "FCC ID : 2AJZGBN2"
             ],
+            "faintInkFactor": 0.9,
             "ignoreTrailingPunct": false,
             "invert": true,
             "matchThreshold": 0.85,
+            "minInkRatio": 0.03,
             "name": "textBlock",
-            "psm": 4,
+            "psm": 7,
+            "refInkRatio": 0.1445,
             "roi": {
                 "h": 500,
                 "w": 670,

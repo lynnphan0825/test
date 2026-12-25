@@ -66,13 +66,14 @@ the deploy script copies the source directory into the output directory on every
 ## Files in this package
 
 ```
-aoi_app.exe                 - main binary (707 KB)
-aoi_core.lib                - core static lib (build-time only, not needed at runtime)
+aoi_app.exe                 - main binary
 Qt6*.dll                    - Qt 6.8 runtime DLLs
-theme.qss                   - stylesheet (industrial light theme)
+vc_redist.x64.exe           - VC++ runtime installer (needed on a fresh PC)
+theme/                      - stylesheet (6 *.qss files merged by ThemeLoader)
 i18n/                       - en/vi/zh translations
 platforms/, imageformats/, ... - Qt plugins
-data/samples/               - sample images (.bmp/.png/.jpg/.jpeg) + products.csv
+data/samples/               - products.csv only (add your own images for Dev mode)
+data/recipes/               - recipe JSON + logo templates
 start.bat                   - launcher
 README.txt                  - one-page summary
 ```

@@ -14,7 +14,9 @@ struct MesDefect {
 };
 
 struct MesConfig {
-    bool enabled = true;
+    // Disabled until a mes_config.json with "enabled": true is loaded: a missing
+    // or invalid config must never send requests to the default URL.
+    bool enabled = false;
     bool sendOnPassOnly = true;
     bool failOnMesReject = true;
     bool ignoreSslErrors = false;

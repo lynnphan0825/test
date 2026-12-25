@@ -3,6 +3,7 @@
 #include <QAction>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDialog>
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QFile>
@@ -13,6 +14,9 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QIcon>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonParseError>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
@@ -21,11 +25,14 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QScrollArea>
 #include <QSpinBox>
 #include <QSplitter>
 #include <QTableWidget>
 #include <QVBoxLayout>
+
+#include <functional>
 
 #include "AppLogger.h"
 #include "LanguageManager.h"
@@ -62,6 +69,7 @@ namespace {
         RowMinInk,
         RowRefInkRatio,
         RowRefInkWidth,
+        RowFaintInkFactor,
         RowMaxShift,
     };
 
@@ -81,6 +89,7 @@ namespace {
         RowMinInk,
         RowRefInkRatio,
         RowRefInkWidth,
+        RowFaintInkFactor,
     };
 
     constexpr DetailRow kLogoRows[] = {
@@ -125,6 +134,103 @@ namespace {
         return line;
     }
 
+    bool rectInsideFrame(const QRect& rect, const QSize& frame) {
+        return rect.width() > 0 && rect.height() > 0
+            && rect.x() >= 0 && rect.y() >= 0
+            && rect.x() + rect.width() <= frame.width()
+            && rect.y() + rect.height() <= frame.height();
+    }
+
+    // Rewrites only the "productName" field of a recipe file, keeping every other
+    // key untouched. Used when a product is renamed: the file moves, its content
+    // keeps describing the same recipe.
+    void rewriteRecipeProductName(const QString& path, const QString& productName) {
+        QFile in(path);
+        if (!in.open(QIODevice::ReadOnly)) return;
+        QJsonParseError pe{};
+        const QJsonDocument doc = QJsonDocument::fromJson(in.readAll(), &pe);
+        in.close();
+        if (pe.error != QJsonParseError::NoError || !doc.isObject()) return;
+        QJsonObject obj = doc.object();
+        obj.insert(QStringLiteral("productName"), productName);
+        QSaveFile out(path);
+        if (!out.open(QIODevice::WriteOnly)) return;
+        out.write(QJsonDocument(obj).toJson(QJsonDocument::Indented));
+        out.commit();
+    }
+
+    // Small modal dialog for "New product" / "Rename product". errorFor() returns
+    // an empty string when the typed name is acceptable, otherwise the message
+    // shown inline. Returns the accepted name or an empty string when cancelled.
+    QString askProductName(QWidget* parent, const QString& title, const QString& hint,
+                           const QString& initial,
+                           const std::function<QString(const QString&)>& errorFor) {
+        auto& lm = LanguageManager::instance();
+
+        QDialog dlg(parent);
+        dlg.setObjectName("productNameDialog");
+        dlg.setModal(true);
+        dlg.setMinimumWidth(400);
+        dlg.setWindowTitle(title);
+
+        auto* layout = new QVBoxLayout(&dlg);
+        layout->setContentsMargins(20, 18, 20, 16);
+        layout->setSpacing(10);
+
+        auto* titleLabel = new QLabel(title, &dlg);
+        titleLabel->setObjectName("productDialogTitle");
+        layout->addWidget(titleLabel);
+
+        auto* hintLabel = new QLabel(hint, &dlg);
+        hintLabel->setObjectName("productDialogHint");
+        hintLabel->setWordWrap(true);
+        layout->addWidget(hintLabel);
+
+        auto* edit = new QLineEdit(&dlg);
+        edit->setObjectName("productDialogEdit");
+        edit->setText(initial);
+        edit->selectAll();
+        layout->addWidget(edit);
+
+        auto* errorLabel = new QLabel(&dlg);
+        errorLabel->setObjectName("productDialogError");
+        errorLabel->setWordWrap(true);
+        errorLabel->setVisible(false);
+        layout->addWidget(errorLabel);
+
+        auto* buttonRow = new QHBoxLayout();
+        buttonRow->addStretch(1);
+        auto* cancelButton = new QPushButton(lm.text("bounded.dialog_cancel"), &dlg);
+        cancelButton->setObjectName("productDialogCancel");
+        auto* okButton = new QPushButton(lm.text("bounded.dialog_ok"), &dlg);
+        okButton->setObjectName("productDialogOk");
+        okButton->setDefault(true);
+        buttonRow->addWidget(cancelButton);
+        buttonRow->addWidget(okButton);
+        layout->addLayout(buttonRow);
+
+        auto tryAccept = [&]() {
+            const QString name = edit->text().trimmed();
+            const QString err = errorFor(name);
+            if (!err.isEmpty()) {
+                errorLabel->setText(err);
+                errorLabel->setVisible(true);
+                edit->setFocus();
+                return;
+            }
+            dlg.accept();
+        };
+        QObject::connect(okButton, &QPushButton::clicked, &dlg, tryAccept);
+        QObject::connect(cancelButton, &QPushButton::clicked, &dlg, &QDialog::reject);
+        QObject::connect(edit, &QLineEdit::returnPressed, &dlg, tryAccept);
+        QObject::connect(edit, &QLineEdit::textChanged, &dlg, [errorLabel](const QString&) {
+            errorLabel->setVisible(false);
+        });
+
+        if (dlg.exec() != QDialog::Accepted) return {};
+        return edit->text().trimmed();
+    }
+
 }  // namespace
 
 BoundedPage::BoundedPage(QWidget* parent)
@@ -149,6 +255,17 @@ BoundedPage::BoundedPage(QWidget* parent)
     productCombo_->setMinimumWidth(190);
     topRow->addWidget(productCaption_);
     topRow->addWidget(productCombo_);
+
+    // Product lifecycle actions live right next to the selector they act on.
+    newProductButton_ = new QPushButton(topBar);
+    newProductButton_->setObjectName("newProductButton");
+    renameProductButton_ = new QPushButton(topBar);
+    renameProductButton_->setObjectName("renameProductButton");
+    deleteProductButton_ = new QPushButton(topBar);
+    deleteProductButton_->setObjectName("deleteProductButton");
+    topRow->addWidget(newProductButton_);
+    topRow->addWidget(renameProductButton_);
+    topRow->addWidget(deleteProductButton_);
 
     topRow->addWidget(makeVDivider(topBar));
 
@@ -403,6 +520,14 @@ BoundedPage::BoundedPage(QWidget* parent)
     refInkWidthSpin_->setRange(0, 20000);
     detailLayout->addRow(refInkWidthCaption_, refInkWidthSpin_);
 
+    faintInkFactorCaption_ = new QLabel(detailBody_);
+    faintInkFactorCaption_->setObjectName("fieldCaption");
+    faintInkFactorSpin_ = new QDoubleSpinBox(detailBody_);
+    faintInkFactorSpin_->setRange(0.0, 1.0);
+    faintInkFactorSpin_->setSingleStep(0.05);
+    faintInkFactorSpin_->setDecimals(2);
+    detailLayout->addRow(faintInkFactorCaption_, faintInkFactorSpin_);
+
     maxShiftCaption_ = new QLabel(detailBody_);
     maxShiftCaption_->setObjectName("fieldCaption");
     maxShiftSpin_ = new QSpinBox(detailBody_);
@@ -449,6 +574,9 @@ BoundedPage::BoundedPage(QWidget* parent)
     connect(table_, &QTableWidget::itemSelectionChanged, this, &BoundedPage::onTableSelectionChanged);
     connect(saveButton_, &QPushButton::clicked, this, &BoundedPage::onSaveClicked);
     connect(reloadButton_, &QPushButton::clicked, this, &BoundedPage::onReloadClicked);
+    connect(newProductButton_, &QPushButton::clicked, this, &BoundedPage::onNewProduct);
+    connect(renameProductButton_, &QPushButton::clicked, this, &BoundedPage::onRenameProduct);
+    connect(deleteProductButton_, &QPushButton::clicked, this, &BoundedPage::onDeleteProduct);
     connect(addButton_, &QPushButton::clicked, this, &BoundedPage::onAddField);
     connect(removeButton_, &QPushButton::clicked, this, &BoundedPage::onDeleteField);
     connect(duplicateButton_, &QPushButton::clicked, this, &BoundedPage::onDuplicateField);
@@ -481,6 +609,8 @@ BoundedPage::BoundedPage(QWidget* parent)
         this, [this](double) { applyDetailToRecipe(); });
     connect(refInkWidthSpin_, QOverload<int>::of(&QSpinBox::valueChanged),
         this, [this](int) { applyDetailToRecipe(); });
+    connect(faintInkFactorSpin_, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+        this, [this](double) { applyDetailToRecipe(); });
     connect(maxShiftSpin_, QOverload<int>::of(&QSpinBox::valueChanged),
         this, [this](int) { applyDetailToRecipe(); });
 
@@ -489,9 +619,48 @@ BoundedPage::BoundedPage(QWidget* parent)
 }
 
 void BoundedPage::setFrameSize(const QSize& size, int cropPct) {
+    // Called for every incoming frame: only a real size change needs work.
+    if (size == frameSize_ && cropPct == frameCropPct_) return;
     frameSize_ = size;
     frameCropPct_ = cropPct;
+    if (applyLiveFrameToRecipe()) {
+        refreshTable();
+        refreshOverlays();
+    }
     renderFrameLabels();
+}
+
+// Keeps the in-memory recipe in the coordinate space of the live frame. The
+// recipe file records the frame it was authored against; when the camera
+// delivers another size (centred crop) the ROIs shift by half the size delta so
+// the editor, the overlay and Save all speak live-frame pixels. dirty_ is not
+// touched: a translation alone is a view normalisation, Save persists it.
+bool BoundedPage::applyLiveFrameToRecipe() {
+    if (frameSize_.width() <= 0 || frameSize_.height() <= 0) return false;
+    if (!recipe_.frameSize.isValid() || recipe_.frameSize == frameSize_) return false;
+
+    const QSize from = recipe_.frameSize;
+    QVector<RoiDef> rois = recipe_.rois;
+    const QStringList outside = translateRoisToFrame(from, frameSize_, rois);
+    const int dx = (frameSize_.width() - from.width()) / 2;
+    const int dy = (frameSize_.height() - from.height()) / 2;
+
+    AppLogger::instance().info(
+        QStringLiteral("[Bounded] recipe '%1' translated %2x%3 -> live %4x%5 (dx=%6, dy=%7)")
+            .arg(currentProduct_)
+            .arg(from.width()).arg(from.height())
+            .arg(frameSize_.width()).arg(frameSize_.height())
+            .arg(dx).arg(dy));
+    for (const QString& name : outside) {
+        AppLogger::instance().warn(
+            QStringLiteral("[Bounded] ROI '%1' is outside the live frame %2x%3 after translation")
+                .arg(name).arg(frameSize_.width()).arg(frameSize_.height()));
+    }
+
+    recipe_.rois = rois;
+    recipe_.frameSize = frameSize_;
+    recipe_.frameCropPct = frameCropPct_;
+    return true;
 }
 
 void BoundedPage::retranslate() {
@@ -502,6 +671,12 @@ void BoundedPage::retranslate() {
     saveButton_->setText(lm.text("bounded.save"));
     reloadButton_->setText(lm.text("bounded.reload"));
     showOnMainCheck_->setText(lm.text("bounded.show_on_main"));
+    newProductButton_->setText(lm.text("bounded.new_product"));
+    renameProductButton_->setText(lm.text("bounded.rename_product"));
+    deleteProductButton_->setText(lm.text("bounded.delete_product"));
+    newProductButton_->setToolTip(lm.text("bounded.new_product"));
+    renameProductButton_->setToolTip(lm.text("bounded.rename_product"));
+    deleteProductButton_->setToolTip(lm.text("bounded.delete_product"));
 
     table_->setHorizontalHeaderLabels(QStringList()
         << lm.text("bounded.col_name")
@@ -536,6 +711,7 @@ void BoundedPage::retranslate() {
     minInkCaption_->setText(lm.text("bounded.min_ink"));
     refInkRatioCaption_->setText(lm.text("bounded.ref_ink_ratio"));
     refInkWidthCaption_->setText(lm.text("bounded.ref_ink_width"));
+    faintInkFactorCaption_->setText(lm.text("bounded.faint_ink_factor"));
     maxShiftCaption_->setText(lm.text("bounded.max_shift"));
     browseAction_->setToolTip(lm.text("bounded.template"));
 
@@ -598,6 +774,7 @@ void BoundedPage::loadRecipe(const QString& product) {
     }
 
     dirty_ = false;
+    applyLiveFrameToRecipe();
     refreshTable();
     renderFrameLabels();
     renderWriteTarget();
@@ -791,6 +968,7 @@ void BoundedPage::loadDetailFromRecipe() {
         minInkSpin_->setValue(rd.minInkRatio);
         refInkRatioSpin_->setValue(rd.refInkRatio);
         refInkWidthSpin_->setValue(rd.refInkWidth);
+        faintInkFactorSpin_->setValue(rd.faintInkFactor);
         maxShiftSpin_->setValue(rd.maxShiftPx);
     }
     else {
@@ -833,6 +1011,7 @@ void BoundedPage::applyDetailToRecipe() {
     rd.minInkRatio = minInkSpin_->value();
     rd.refInkRatio = refInkRatioSpin_->value();
     rd.refInkWidth = refInkWidthSpin_->value();
+    rd.faintInkFactor = faintInkFactorSpin_->value();
     rd.maxShiftPx = maxShiftSpin_->value();
 
     updatingTable_ = true;
@@ -910,6 +1089,194 @@ void BoundedPage::onDuplicateField() {
     refreshOverlays();
 }
 
+// Product name doubles as the recipe file name (<name>.json), the product
+// selector entry and the MES productId, so it is restricted to ASCII letters,
+// digits, '_' and '-' and must not collide with another recipe (Windows file
+// names are case-insensitive).
+QString BoundedPage::productNameError(const QString& name, bool renaming) const {
+    auto& lm = LanguageManager::instance();
+    if (name.isEmpty()) return lm.text("bounded.name_empty");
+
+    static const QRegularExpression pattern(QStringLiteral("^[A-Za-z0-9_-]{1,48}$"));
+    if (!pattern.match(name).hasMatch()) return lm.text("bounded.name_invalid");
+
+    if (renaming && name.compare(currentProduct_, Qt::CaseInsensitive) == 0) {
+        return lm.text("bounded.name_same");
+    }
+
+    QStringList taken = Recipe::listAvailableProducts();
+    for (int i = 0; i < productCombo_->count(); ++i) {
+        taken << productCombo_->itemText(i);
+    }
+    for (const QString& p : taken) {
+        if (p.isEmpty()) continue;
+        if (renaming && p.compare(currentProduct_, Qt::CaseInsensitive) == 0) continue;
+        if (p.compare(name, Qt::CaseInsensitive) == 0) return lm.text("bounded.name_exists").arg(p);
+    }
+    return {};
+}
+
+void BoundedPage::onNewProduct() {
+    auto& lm = LanguageManager::instance();
+
+    const QString base = currentProduct_.isEmpty() ? QStringLiteral("product") : currentProduct_;
+    QString suggestion = base + QStringLiteral("_copy");
+    for (int i = 2; i < 1000 && !productNameError(suggestion, false).isEmpty(); ++i) {
+        suggestion = base + QStringLiteral("_copy%1").arg(i);
+    }
+
+    const QString name = askProductName(this, lm.text("bounded.new_product_title"),
+        lm.text("bounded.new_product_hint").arg(currentProduct_.isEmpty() ? QStringLiteral("--") : currentProduct_),
+        suggestion,
+        [this](const QString& n) { return productNameError(n, false); });
+    if (name.isEmpty()) return;
+
+    // Clone from the recipe currently on screen (unsaved edits included); the
+    // new product exists only in memory until Save writes <name>.json.
+    const QString source = currentProduct_;
+    Recipe clone = recipe_;
+    clone.productName = name;
+    if (frameSize_.isValid()) {
+        clone.frameSize = frameSize_;
+        clone.frameCropPct = frameCropPct_;
+    }
+    if (clone.rois.isEmpty()) {
+        RoiDef rd;
+        rd.name = QStringLiteral("field_1");
+        rd.type = QStringLiteral("text");
+        rd.psm = 7;
+        rd.enabled = true;
+        rd.roi = QRect(20, 20, 200, 100);
+        clone.rois.push_back(rd);
+    }
+
+    recipe_ = clone;
+    currentProduct_ = name;
+    dirty_ = true;
+
+    loadingProducts_ = true;
+    productCombo_->addItem(name);
+    productCombo_->setCurrentIndex(productCombo_->count() - 1);
+    loadingProducts_ = false;
+
+    refreshTable();
+    renderFrameLabels();
+    renderWriteTarget();
+    refreshOverlays();
+
+    AppLogger::instance().info(QStringLiteral("[Bounded] new product '%1' cloned from '%2' (unsaved)")
+        .arg(name, source.isEmpty() ? QStringLiteral("(blank)") : source));
+    Toast::showMessage(this, lm.text("bounded.new_product_created").arg(name),
+        Toast::Severity::Success, 3500);
+}
+
+void BoundedPage::onRenameProduct() {
+    auto& lm = LanguageManager::instance();
+    if (currentProduct_.isEmpty()) return;
+
+    const QString oldName = currentProduct_;
+    const QString newName = askProductName(this, lm.text("bounded.rename_product_title"),
+        lm.text("bounded.rename_product_hint").arg(oldName), oldName,
+        [this](const QString& n) { return productNameError(n, true); });
+    if (newName.isEmpty() || newName == oldName) return;
+
+    QStringList dirs;
+    for (const QString& d : { Recipe::recipesWriteDir(), Recipe::recipesDir() }) {
+        if (!d.isEmpty() && !dirs.contains(d)) dirs << d;
+    }
+
+    struct Move { QString oldPath; QString newPath; };
+    QVector<Move> moves;
+    for (const QString& dir : dirs) {
+        const QString oldPath = dir + QLatin1Char('/') + oldName + QStringLiteral(".json");
+        const QString newPath = dir + QLatin1Char('/') + newName + QStringLiteral(".json");
+        if (!QFile::exists(oldPath)) continue;
+        if (QFile::exists(newPath)) {
+            const QString msg = lm.text("bounded.rename_failed").arg(QDir::toNativeSeparators(newPath));
+            AppLogger::instance().error(QStringLiteral("[Bounded] %1").arg(msg));
+            Toast::showMessage(this, msg, Toast::Severity::Error, 5000);
+            return;
+        }
+        moves.push_back({ oldPath, newPath });
+    }
+
+    // Rename the file(s) on disk (source recipes dir + build mirror) when present;
+    // an unsaved product exists only in the combo, so this list is just empty.
+    QVector<Move> done;
+    for (const Move& m : moves) {
+        if (!QFile::rename(m.oldPath, m.newPath)) {
+            for (const Move& d : done) QFile::rename(d.newPath, d.oldPath);
+            const QString msg = lm.text("bounded.rename_failed").arg(QDir::toNativeSeparators(m.oldPath));
+            AppLogger::instance().error(QStringLiteral("[Bounded] %1").arg(msg));
+            Toast::showMessage(this, msg, Toast::Severity::Error, 5000);
+            return;
+        }
+        rewriteRecipeProductName(m.newPath, newName);
+        done.push_back(m);
+    }
+
+    recipe_.productName = newName;
+    currentProduct_ = newName;
+
+    loadingProducts_ = true;
+    const int idx = productCombo_->findText(oldName);
+    if (idx >= 0) {
+        productCombo_->setItemText(idx, newName);
+        productCombo_->setCurrentIndex(idx);
+    }
+    else {
+        productCombo_->addItem(newName);
+        productCombo_->setCurrentIndex(productCombo_->count() - 1);
+    }
+    loadingProducts_ = false;
+
+    renderWriteTarget();
+    AppLogger::instance().info(QStringLiteral("[Bounded] product renamed: %1 -> %2").arg(oldName, newName));
+    Toast::showMessage(this, lm.text("bounded.renamed").arg(oldName, newName),
+        Toast::Severity::Success, 3000);
+    emit productsChanged();
+}
+
+void BoundedPage::onDeleteProduct() {
+    auto& lm = LanguageManager::instance();
+    if (currentProduct_.isEmpty()) return;
+
+    const QString name = currentProduct_;
+    const auto answer = QMessageBox::question(this, lm.text("bounded.delete_product"),
+        lm.text("bounded.delete_confirm").arg(name),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (answer != QMessageBox::Yes) return;
+
+    QStringList dirs;
+    for (const QString& d : { Recipe::recipesWriteDir(), Recipe::recipesDir() }) {
+        if (!d.isEmpty() && !dirs.contains(d)) dirs << d;
+    }
+    // Recipe files go to the Recycle Bin, never a hard delete.
+    for (const QString& dir : dirs) {
+        const QString path = dir + QLatin1Char('/') + name + QStringLiteral(".json");
+        if (!QFile::exists(path)) continue;
+        if (!QFile::moveToTrash(path)) {
+            const QString msg = lm.text("bounded.delete_failed").arg(QDir::toNativeSeparators(path));
+            AppLogger::instance().error(QStringLiteral("[Bounded] %1").arg(msg));
+            Toast::showMessage(this, msg, Toast::Severity::Error, 5000);
+            return;
+        }
+    }
+
+    AppLogger::instance().info(QStringLiteral("[Bounded] product deleted: %1").arg(name));
+    Toast::showMessage(this, lm.text("bounded.deleted").arg(name), Toast::Severity::Success, 2500);
+
+    // Drop the deleted product and open the next one (or an empty editor).
+    dirty_ = false;
+    const int removedIndex = productCombo_->findText(name);
+    loadingProducts_ = true;
+    if (removedIndex >= 0) productCombo_->removeItem(removedIndex);
+    loadingProducts_ = false;
+    currentProduct_.clear();
+    reloadProducts();
+    emit productsChanged();
+}
+
 void BoundedPage::onBrowseTemplate() {
     const QString path = QFileDialog::getOpenFileName(this,
         LanguageManager::instance().text("bounded.template"),
@@ -944,6 +1311,9 @@ void BoundedPage::onSaveClicked() {
         recipe_.frameSize = frameSize_;
         recipe_.frameCropPct = frameCropPct_;
     }
+    // The product name is the file stem; keep the JSON field in sync (matters
+    // for a product cloned on the New product button).
+    recipe_.productName = currentProduct_;
 
     const QString path = dir + QLatin1Char('/') + currentProduct_ + QStringLiteral(".json");
     QString err;
@@ -953,12 +1323,21 @@ void BoundedPage::onSaveClicked() {
         return;
     }
 
+    // A newly created product was not in the selector list yet: add it now.
+    loadingProducts_ = true;
+    if (productCombo_->findText(currentProduct_) < 0) {
+        productCombo_->addItem(currentProduct_);
+        productCombo_->setCurrentIndex(productCombo_->count() - 1);
+    }
+    loadingProducts_ = false;
+
     dirty_ = false;
     renderWriteTarget();
     renderFrameLabels();
     Toast::showMessage(this, lm.text("bounded.saved").arg(QFileInfo(path).fileName()),
         Toast::Severity::Success, 3000);
     emit recipeSaved(path);
+    emit productsChanged();
 }
 
 void BoundedPage::onReloadClicked() {
@@ -1068,13 +1447,31 @@ void BoundedPage::renderFrameLabels() {
     recipeSizeLabel_->setText(recipe_.frameSize.isValid() ? sizeText(recipe_.frameSize)
         : QStringLiteral("--"));
 
+    // Enabled ROIs that no longer fit the live frame (e.g. after a frame-size
+    // translation or a smaller crop): the operator must see this before saving.
+    QStringList outside;
+    if (hasFrame) {
+        for (const RoiDef& rd : recipe_.rois) {
+            if (!rd.enabled) continue;
+            if (!rectInsideFrame(rd.roi, frameSize_)) outside << rd.name;
+        }
+    }
+
     const bool mismatch = hasFrame && recipe_.frameSize.isValid()
         && frameSize_ != recipe_.frameSize;
-    mismatchBanner_->setVisible(mismatch);
-    if (mismatch) {
+    if (!outside.isEmpty()) {
+        mismatchBanner_->setVisible(true);
+        mismatchBanner_->setText(lm.text("bounded.roi_outside")
+            .arg(outside.join(QStringLiteral(", ")), sizeText(frameSize_)));
+    }
+    else if (mismatch) {
+        mismatchBanner_->setVisible(true);
         mismatchBanner_->setText(lm.text("bounded.frame_mismatch")
             .arg(sizeText(recipe_.frameSize))
             .arg(sizeText(frameSize_)));
+    }
+    else {
+        mismatchBanner_->setVisible(false);
     }
 }
 
@@ -1087,4 +1484,8 @@ void BoundedPage::renderWriteTarget() {
     writeTargetLabel_->setText(text);
     dirtyBadge_->setText(lm.text("bounded.unsaved"));
     dirtyBadge_->setVisible(dirty_);
+
+    const bool hasProduct = !currentProduct_.isEmpty();
+    renameProductButton_->setEnabled(hasProduct);
+    deleteProductButton_->setEnabled(hasProduct);
 }

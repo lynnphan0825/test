@@ -2,6 +2,7 @@
 
 #include <QVector>
 
+#include <algorithm>
 #include <cmath>
 
 namespace {
@@ -227,4 +228,57 @@ SerialGeometry analyzeSerialGeometry(const QImage& roi, int minMarginPx, double 
         g.problems << QStringLiteral("SERIAL_OFFSET");
     }
     return g;
+}
+
+TextBlockInk analyzeTextBlockInk(const QImage& darkOnLight, const QVector<TextLineBand>& bands,
+                                 double minInkRatio, double refInkRatio, double faintInkFactor) {
+    TextBlockInk out;
+    out.bandCount = bands.size();
+    if (darkOnLight.isNull() || bands.isEmpty()) {
+        if (minInkRatio > 0.0) out.problems << QStringLiteral("TEXT_NOT_PRINTED");
+        return out;
+    }
+    const QImage gray = toGray(darkOnLight);
+    const int w = gray.width();
+    const int h = gray.height();
+    if (w <= 0 || h <= 0) return out;
+
+    int hist[256] = { 0 };
+    for (int y = 0; y < h; ++y) {
+        const uchar* line = gray.constScanLine(y);
+        for (int x = 0; x < w; ++x) ++hist[line[x]];
+    }
+    const double p2 = histogramPercentile(hist, w * h, 2.0);
+    const double p50 = histogramPercentile(hist, w * h, 50.0);
+    const double tightThr = p2 + 0.22 * (p50 - p2);
+
+    qint64 bandPixels = 0;
+    qint64 inkPixels = 0;
+    for (const TextLineBand& b : bands) {
+        const int y0 = std::max(0, b.y0);
+        const int y1 = std::min(h, b.y1);
+        if (y1 <= y0) continue;
+        bandPixels += static_cast<qint64>(y1 - y0) * w;
+        for (int y = y0; y < y1; ++y) {
+            const uchar* line = gray.constScanLine(y);
+            for (int x = 0; x < w; ++x) {
+                if (static_cast<double>(line[x]) < tightThr) ++inkPixels;
+            }
+        }
+    }
+    out.inkRatio = bandPixels > 0 ? static_cast<double>(inkPixels) / static_cast<double>(bandPixels)
+                                  : 0.0;
+
+    if (minInkRatio > 0.0 && out.inkRatio < minInkRatio) {
+        out.problems << QStringLiteral("TEXT_NOT_PRINTED");
+    }
+    if (refInkRatio > 0.0 && faintInkFactor > 0.0) {
+        const double limit = faintInkFactor * refInkRatio;
+        if (out.inkRatio < limit) {
+            out.problems << QStringLiteral("TEXT_FAINT (inkRatio=%1 < %2)")
+                                .arg(out.inkRatio, 0, 'f', 4)
+                                .arg(limit, 0, 'f', 4);
+        }
+    }
+    return out;
 }

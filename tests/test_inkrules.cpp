@@ -182,6 +182,74 @@ void testFaintPrintIsPartial() {
     CHECK(hasProblem(legacy.problems, "SERIAL_OFFSET"));
 }
 
+// Multi-line text block ink gate (TEXT_FAINT / TEXT_NOT_PRINTED): the ink only
+// counts inside the detected text bands, and a block with less ink than
+// faintInkFactor * refInkRatio is reported even when the OCR reads every line.
+QImage makeTextBlock(int barHeight, int barWidth = 180) {
+    QImage img = makeImage(200, 120, 200);
+    fillRect(img, QRect(10, 10, barWidth, barHeight), 60);
+    fillRect(img, QRect(10, 40, barWidth, barHeight), 60);
+    fillRect(img, QRect(10, 70, barWidth, barHeight), 60);
+    return img;
+}
+
+void testTextBlockInkGate() {
+    const QImage good = makeTextBlock(10);
+    const QVector<TextLineBand> goodBands = detectLineBands(good);
+    CHECK(goodBands.size() == 3);
+
+    const TextBlockInk ref = analyzeTextBlockInk(good, goodBands, 0.03, 0.0, 0.0);
+    std::fprintf(stderr, "textBlock ink gate: good inkRatio=%.4f bands=%d problems=[%s]\n",
+                 ref.inkRatio, ref.bandCount, qPrintable(ref.problems.join(QStringLiteral(","))));
+    CHECK(ref.bandCount == 3);
+    CHECK(ref.inkRatio > 0.6);
+    CHECK(ref.problems.isEmpty());
+
+    // Good block stays below the faint limit (factor 0.90 of its own ratio).
+    const TextBlockInk goodGate =
+        analyzeTextBlockInk(good, goodBands, 0.03, ref.inkRatio, 0.90);
+    CHECK(goodGate.problems.isEmpty());
+
+    // Faint block: same lines but about half the ink width (a thin/faint
+    // print) -> clearly less ink -> TEXT_FAINT.
+    const QImage faint = makeTextBlock(10, 100);
+    const QVector<TextLineBand> faintBands = detectLineBands(faint);
+    CHECK(!faintBands.isEmpty());
+    const TextBlockInk faintInk =
+        analyzeTextBlockInk(faint, faintBands, 0.03, ref.inkRatio, 0.90);
+    std::fprintf(stderr,
+                 "textBlock ink gate: faint inkRatio=%.4f (ref %.4f, limit %.4f) problems=[%s]\n",
+                 faintInk.inkRatio, ref.inkRatio, 0.9 * ref.inkRatio,
+                 qPrintable(faintInk.problems.join(QStringLiteral(","))));
+    CHECK(faintInk.inkRatio < ref.inkRatio);
+    CHECK(faintInk.inkRatio < 0.90 * ref.inkRatio);
+    CHECK(faintInk.problems.join(QStringLiteral(" | ")).contains(QStringLiteral("TEXT_FAINT")));
+    CHECK(!hasProblem(faintInk.problems, "TEXT_NOT_PRINTED"));
+
+    // Factor 0 or no reference disables the faint gate.
+    const TextBlockInk noGate =
+        analyzeTextBlockInk(faint, faintBands, 0.03, ref.inkRatio, 0.0);
+    CHECK(noGate.problems.isEmpty());
+    const TextBlockInk noRef =
+        analyzeTextBlockInk(faint, faintBands, 0.03, 0.0, 0.90);
+    CHECK(noRef.problems.isEmpty());
+
+    // No text bands at all (blank block) -> TEXT_NOT_PRINTED.
+    const TextBlockInk blank = analyzeTextBlockInk(makeImage(200, 120, 200), {}, 0.03, ref.inkRatio, 0.90);
+    CHECK(hasProblem(blank.problems, "TEXT_NOT_PRINTED"));
+
+    // Empty margins around the bands do not dilute the ratio: the same bars on
+    // a taller background report the same inkRatio.
+    QImage tall = makeImage(200, 240, 200);
+    fillRect(tall, QRect(10, 100, 180, 10), 60);
+    fillRect(tall, QRect(10, 130, 180, 10), 60);
+    fillRect(tall, QRect(10, 160, 180, 10), 60);
+    const QVector<TextLineBand> tallBands = detectLineBands(tall);
+    CHECK(tallBands.size() == 3);
+    const TextBlockInk tallInk = analyzeTextBlockInk(tall, tallBands, 0.03, 0.0, 0.0);
+    CHECK(std::fabs(tallInk.inkRatio - ref.inkRatio) < 0.05);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -193,6 +261,7 @@ int main(int argc, char** argv) {
     testMarginsRelativeToRoi();
     testBrightRatioHalf();
     testFaintPrintIsPartial();
+    testTextBlockInkGate();
 
     if (fail) {
         std::fprintf(stderr, "FAILED %d check(s)\n", fail);

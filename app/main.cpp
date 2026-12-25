@@ -8,6 +8,7 @@
 #include "SessionManager.h"
 #include "aoi/CameraConfig.h"
 #include "ui/widgets/Toast.h"
+#include "services/CameraSettingsStore.h"
 #include "services/ThemeLoader.h"
 
 #include <QCoreApplication>
@@ -71,9 +72,27 @@ int main(int argc, char** argv) {
 
     aoi::CameraConfig cfg;
     cfg.source = "file";
+
+    // Settings -> Apply is persisted next to the executable (camera_settings.json).
+    // It overrides the defaults above; a missing file just keeps the defaults.
+    {
+        QString err;
+        const QString settingsPath = aoi::cameraSettingsPath();
+        if (aoi::loadCameraSettings(settingsPath, cfg, &err)) {
+            qInfo("[Config] camera settings loaded from %s (source=%s ip=%s cropMode=%d cropPct=%d)",
+                  qUtf8Printable(settingsPath), cfg.source.c_str(), cfg.ip.c_str(),
+                  cfg.cropMode, cfg.cropPct);
+        } else if (!err.isEmpty()) {
+            qWarning("[Config] camera settings ignored (%s): %s",
+                     qUtf8Printable(settingsPath), qUtf8Printable(err));
+        }
+    }
+
     if (argc > 1) {
+        // An explicit image/folder argument always forces the file source.
+        cfg.source = "file";
         cfg.filePattern = argv[1];
-    } else {
+    } else if (cfg.source == "file") {
         QDir baseDir(QApplication::applicationDirPath());
         const QStringList candidates = {
             "data/samples",

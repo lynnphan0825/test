@@ -42,11 +42,30 @@ if exist "%OUT_ZIP%" del "%OUT_ZIP%"
 
 echo === Copying executable + assets ===
 copy /Y "%APP_DIR%\aoi_app.exe"       "%OUT_DIR%\" >nul
-copy /Y "%APP_DIR%\theme.qss"         "%OUT_DIR%\" >nul
 copy /Y "%APP_DIR%\users.json"        "%OUT_DIR%\" >nul
 copy /Y "%APP_DIR%\*.dll"             "%OUT_DIR%\" >nul
-copy /Y "%BUILD_DIR%\core\aoi_core.lib"     "%OUT_DIR%\" >nul 2>&1
-copy /Y "%BUILD_DIR%\tests\aoi_tests.exe"   "%OUT_DIR%\" >nul 2>&1
+if exist "%APP_DIR%\vc_redist.x64.exe" copy /Y "%APP_DIR%\vc_redist.x64.exe" "%OUT_DIR%\" >nul
+
+REM Stale artifacts from older packages: the old single theme.qss (superseded
+REM by the theme\ directory loaded by ThemeLoader), and the build-only files
+REM aoi_core.lib / aoi_tests.exe that no longer ship.
+if exist "%OUT_DIR%\theme.qss" del /F /Q "%OUT_DIR%\theme.qss" >nul 2>&1
+if exist "%OUT_DIR%\aoi_core.lib" del /F /Q "%OUT_DIR%\aoi_core.lib" >nul 2>&1
+if exist "%OUT_DIR%\aoi_tests.exe" del /F /Q "%OUT_DIR%\aoi_tests.exe" >nul 2>&1
+
+REM camera_settings.json is per-station runtime state written by Settings -> Apply
+REM (saved next to aoi_app.exe). Never ship the developer's file in the zip.
+if exist "%OUT_DIR%\camera_settings.json" del /F /Q "%OUT_DIR%\camera_settings.json" >nul 2>&1
+
+REM Stylesheet: ThemeLoader reads every *.qss inside theme\ (merged in name
+REM order). Recreate the folder so removed/renamed .qss files do not linger.
+if exist "%OUT_DIR%\theme" rmdir /S /Q "%OUT_DIR%\theme"
+if exist "%APP_DIR%\theme" (
+    xcopy /E /I /Y "%APP_DIR%\theme" "%OUT_DIR%\theme\" >nul
+    echo [OK] Copied theme\
+) else (
+    echo [WARN] %APP_DIR%\theme not found - the app will start without a stylesheet
+)
 
 REM Hikrobot MVS SDK runtime DLL - DO NOT copy into the package.
 REM aoi_app.exe must load MvCameraControl.dll from the system install path
@@ -143,10 +162,20 @@ REM you want Dev (file camera) mode on the AOI PC.
 if not exist "%OUT_DIR%\data\samples" mkdir "%OUT_DIR%\data\samples"
 if exist "%AOI_ROOT%\data\samples\products.csv" copy /Y "%AOI_ROOT%\data\samples\products.csv" "%OUT_DIR%\data\samples\" >nul
 for %%E in (bmp png jpg jpeg) do if exist "%OUT_DIR%\data\samples" del /F /Q /S "%OUT_DIR%\data\samples\*.%%E" >nul 2>&1
+REM Drop sub-folders left empty by the image cleanup (ok\, ng\ from older packages)
+for /D %%D in ("%OUT_DIR%\data\samples\*") do rmdir /S /Q "%%~fD" >nul 2>&1
 echo [OK] data\samples: products.csv only ^(sample images excluded^)
 
-REM Recipe configs (parrot_x100.json + logo templates) for InspectionRunner
+REM Recipe configs (parrot_x100.json + logo templates) for InspectionRunner.
+REM Recreate the folder so renamed/deleted templates (old logo_template*.png)
+REM do not linger from earlier packages.
+if exist "%OUT_DIR%\data\recipes" rmdir /S /Q "%OUT_DIR%\data\recipes"
 if exist "%AOI_ROOT%\data\recipes" xcopy /E /I /Y "%AOI_ROOT%\data\recipes" "%OUT_DIR%\data\recipes\" >nul
+
+REM App settings (capturingDelayMs between Trigger and frame capture): always ship
+REM the default file so the station can tune it without rebuilding.
+if exist "%OUT_DIR%\app_settings.json" del /F /Q "%OUT_DIR%\app_settings.json" >nul 2>&1
+if exist "%AOI_ROOT%\data\app_settings.json" copy /Y "%AOI_ROOT%\data\app_settings.json" "%OUT_DIR%\data\app_settings.json" >nul
 
 REM Production-deploy guide for the operator at the AOI PC
 if exist "%AOI_ROOT%\PRODUCTION_DEPLOY.md" copy /Y "%AOI_ROOT%\PRODUCTION_DEPLOY.md" "%OUT_DIR%\PRODUCTION_DEPLOY.md" >nul
@@ -172,15 +201,15 @@ REM README
     echo.
     echo Folder structure:
     echo   aoi_app.exe                  - main binary
-    echo   aoi_core.lib                 - core static lib
-    echo   aoi_tests.exe                - test runner
     echo   Qt6*.dll                     - Qt runtime
+    echo   vc_redist.x64.exe            - VC++ runtime installer ^(fresh PCs^)
     echo   platforms\ imageformats\ ... - Qt plugins
     echo   i18n\                        - translations ^(en/vi/zh^)
-    echo   theme.qss                    - stylesheet
+    echo   theme\                       - stylesheet ^(6 *.qss files, merged by ThemeLoader^)
     echo   Tesseract-OCR\               - bundled OCR engine ^(optional^)
     echo   data\samples\                - products.csv only (add images for Dev mode)
     echo   data\recipes\                - recipe configs ^(parrot_x100.json + templates^)
+    echo   data\app_settings.json       - capturingDelayMs config ^(default 400^)
     echo   start.bat                    - launcher
     echo.
     echo Build mode:

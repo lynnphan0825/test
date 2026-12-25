@@ -39,6 +39,10 @@ namespace {
 
                         const QByteArray body = buf->mid(hdrEnd + 4, contentLen);
                         const bool isGet = hdr.startsWith("GET ");
+                        // Drop the request bytes now: sendHttp() below can close the
+                        // socket synchronously, and its disconnected handler deletes
+                        // buf. Touching buf after sendHttp() would be a use-after-free.
+                        buf->clear();
 
                         auto sendHttp = [sock](const QByteArray& respBody, const char* ct) {
                             QByteArray resp;
@@ -84,7 +88,6 @@ namespace {
                             storedJson = body;
                             sendHttp(body, "application/json");
                         }
-                        buf->clear();
                         });
                     connect(sock, &QTcpSocket::disconnected, sock, [sock, buf]() {
                         delete buf;
@@ -98,12 +101,16 @@ namespace {
     MesResult waitSend(MesClient& client, const MesPayload& p) {
         QEventLoop loop;
         MesResult out;
+        bool done = false;
         auto c = QObject::connect(&client, &MesClient::sendFinished, [&](const MesResult& r) {
             out = r;
+            done = true;
             loop.quit();
             });
         client.sendInspection(p);
-        loop.exec();
+        // An invalid URL finishes synchronously inside sendInspection(), where
+        // QEventLoop::quit() would be lost before exec() starts the loop.
+        if (!done) loop.exec();
         QObject::disconnect(c);
         return out;
     }
@@ -111,12 +118,14 @@ namespace {
     MesResult waitQuery(MesClient& client, const QString& serial) {
         QEventLoop loop;
         MesResult out;
+        bool done = false;
         auto c = QObject::connect(&client, &MesClient::queryFinished, [&](const MesResult& r) {
             out = r;
+            done = true;
             loop.quit();
             });
         client.queryInspection(serial);
-        loop.exec();
+        if (!done) loop.exec();
         QObject::disconnect(c);
         return out;
     }
@@ -125,6 +134,17 @@ namespace {
 
 int main(int argc, char** argv) {
     QCoreApplication app(argc, argv);
+
+    // Missing mes_config.json must leave MES disabled: the default config must
+    // never send requests to the fallback URL.
+    {
+        assert(!MesConfig{}.enabled);
+        MesClient fresh;
+        assert(!fresh.config().enabled);
+        QString err;
+        assert(!fresh.loadConfig(QStringLiteral("Z:/no/such/dir/mes_config.json"), &err));
+        assert(!fresh.config().enabled);
+    }
 
     LoopbackMesServer server;
     assert(server.listen(QHostAddress::LocalHost, 0));

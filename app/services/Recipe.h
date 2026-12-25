@@ -37,3 +37,16 @@ struct Recipe {
 };
 
 Recipe makeDefaultRecipe();
+
+// Recipe ROIs are pixels of the frame the recipe was authored against
+// (Recipe::frameSize). MVS crops are centred on the same sensor, so a camera
+// frame of another size only moves the origin: x/y shift by half the size
+// difference while w/h stay the same (the print is not scaled). refFrame
+// invalid, actualFrame invalid or equal to refFrame => the rect is unchanged.
+QRect translateRectToFrame(const QSize& refFrame, const QSize& actualFrame, const QRect& rect);
+
+// Applies translateRectToFrame() to every ROI in place. Returns the names of the
+// enabled ROIs whose rect is not fully inside actualFrame afterwards (empty =
+// all fit). Disabled fields are translated too but never reported.
+QStringList translateRoisToFrame(const QSize& refFrame, const QSize& actualFrame,
+                                 QVector<RoiDef>& rois);

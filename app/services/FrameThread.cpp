@@ -53,6 +53,28 @@ QString cameraLastError(aoi::ICamera* cam) {
     return {};
 }
 
+// Reconnect policy: a hardware camera that fails to open is retried up to
+// kMaxConnectRetries times, waiting 1 s, 2 s, 3 s between attempts; after that
+// the thread gives up (failed + connected(false)) and waits for the user to
+// press Apply on the Settings page (applyConfig restarts run()).
+constexpr int kMaxConnectRetries = 3;
+constexpr int kRetryDelayMs[kMaxConnectRetries] = { 1000, 2000, 3000 };
+// Consecutive grab() failures before the link is treated as lost and the
+// camera is reopened (single dropped frames or lost packets do not count).
+constexpr int kGrabFailBeforeReconnect = 3;
+constexpr int kGrabFailSleepMs = 200;
+
+// Sleep in short slices so requestStop() does not wait out a full backoff.
+bool sleepInterruptible(const std::atomic_bool& stop, int ms) {
+    constexpr int kSliceMs = 50;
+    for (int waited = 0; waited < ms; waited += kSliceMs) {
+        if (stop.load()) return false;
+        const int slice = (ms - waited) < kSliceMs ? (ms - waited) : kSliceMs;
+        QThread::msleep(static_cast<unsigned long>(slice));
+    }
+    return !stop.load();
+}
+
 } // namespace
 
 FrameThread::FrameThread(aoi::CameraConfig cfg, QObject* parent)
@@ -74,43 +96,71 @@ void FrameThread::run() {
         return;
     }
 
-    if (!camera->open(cfg_)) {
-        QString detail = cameraLastError(camera.get());
-        if (detail.isEmpty()) {
-            detail = QStringLiteral("%1: failed to open").arg(QString::fromLatin1(camera->name()));
-        }
-        emit failed(detail);
-        emit connected(false);
-        return;
-    }
+    const bool retryOpen = (cfg_.source == "gigE");
+    const int maxRetries = retryOpen ? kMaxConnectRetries : 0;
 
-    emit connected(true);
+    // Open the camera, retrying with a growing delay for hardware sources.
+    // The file source (folder of images) fails immediately: retrying a missing
+    // folder just delays the error.
+    auto openWithRetries = [this, &camera, maxRetries]() -> bool {
+        for (int attempt = 0; !stop_.load(); ++attempt) {
+            if (camera->open(cfg_)) return true;
 
-    aoi::Frame frame;
-    QString lastError;
-    int failStreak = 0;
-    while (!stop_.load()) {
-        if (!camera->grab(frame, 2000)) {
-            const QString err = cameraLastError(camera.get());
-            ++failStreak;
-            // A persistent failure must not flood the log: report a new message
-            // immediately, then repeat the same one only every 50 attempts.
-            if (!err.isEmpty() && (err != lastError || failStreak % 50 == 0)) {
-                emit failed(err);
-                lastError = err;
+            QString detail = cameraLastError(camera.get());
+            if (detail.isEmpty()) {
+                detail = QStringLiteral("%1: failed to open").arg(QString::fromLatin1(camera->name()));
             }
-            QThread::msleep(200);
-            continue;
+            emit failed(detail);
+            if (attempt >= maxRetries) {
+                emit connected(false);
+                return false;
+            }
+            const int delayMs = kRetryDelayMs[attempt];
+            std::fprintf(stderr, "[FrameThread] open failed (%s) - retry %d/%d in %d ms\n",
+                qUtf8Printable(detail), attempt + 1, maxRetries, delayMs);
+            if (!sleepInterruptible(stop_, delayMs)) return false;
         }
-        lastError.clear();
-        failStreak = 0;
-        const QImage image = toQImage(frame);
-        if (!image.isNull()) {
-            emit frameReady(image, static_cast<quint64>(frame.frameId));
-        };
-    }
+        return false;
+    };
 
-    camera->close();
+    while (!stop_.load()) {
+        if (!openWithRetries()) return;
+        emit connected(true);
+
+        aoi::Frame frame;
+        int grabFailStreak = 0;
+        QString lastGrabErr;
+        bool linkLost = false;
+        while (!stop_.load()) {
+            if (!camera->grab(frame, 2000)) {
+                const QString err = cameraLastError(camera.get());
+                ++grabFailStreak;
+                if (!err.isEmpty()) lastGrabErr = err;
+                if (grabFailStreak >= kGrabFailBeforeReconnect) {
+                    std::fprintf(stderr,
+                        "[FrameThread] %d consecutive grab failures (%s) - link lost, reconnecting\n",
+                        grabFailStreak, qUtf8Printable(lastGrabErr));
+                    emit failed(QStringLiteral("camera link lost (%1); reconnecting").arg(lastGrabErr));
+                    linkLost = true;
+                    break;
+                }
+                if (!sleepInterruptible(stop_, kGrabFailSleepMs)) break;
+                continue;
+            }
+            grabFailStreak = 0;
+            lastGrabErr.clear();
+
+            const QImage image = toQImage(frame);
+            if (!image.isNull()) {
+                emit frameReady(image, static_cast<quint64>(frame.frameId));
+            }
+        }
+
+        camera->close();
+        if (!linkLost) break; // stop requested
+        // Loop back: openWithRetries() reopens with the 1/2/3 s backoff and gives
+        // up with failed() + connected(false) when the camera stays unreachable.
+    }
 }
 
 void FrameThread::applyConfig(aoi::CameraConfig cfg) {
